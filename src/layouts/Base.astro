@@ -46,12 +46,14 @@ const year = new Date().getFullYear();
       <button class="menu-btn" aria-expanded="false" aria-controls="nav"><span class="sr-only">{t('nav.menu')}</span>☰</button>
       <nav id="nav" class="nav">
         <a href={u(`${lang}/products/`)}>{t('nav.products')}</a>
-        <a href={u(`${lang}/#meet`)} data-feature="meet">{t('nav.meet')}</a>
+        <a href={u(`${lang}/community/`)} data-feature="community">{t('nav.community')}</a>
+        <a href={u(`${lang}/meet/`)} data-feature="meet">{t('nav.meet')}</a>
         <a href={u(`${lang}/gold/`)} data-feature="gold" class="nav-gold">★ Gold</a>
         <a href={u(`${lang}/rep/`)} data-feature="reps">{t('nav.reps')}</a>
         <a href={u(`${lang}/#app`)} class="nav-app">📲 {t('nav.app')}</a>
         <a href={u(`${lang}/admin/`)} data-admin-link class="hidden">{t('nav.admin')}</a>
         <a href={u(`${lang}/login/`)} data-login-link class="btn btn-primary btn-sm">{t('nav.login')}</a>
+        <a href={u(`${lang}/notifications/`)} data-bell class="bell hidden" aria-label={t('soc.notifications')}>🔔<b class="admin-nb hidden"></b></a>
         <a href={u(`${lang}/account/`)} data-account-link class="btn btn-ghost btn-sm hidden">{t('nav.account')}</a>
         <div class="langs" aria-label={t('footer.language')}>
           {languages.map((l) => (
@@ -208,12 +210,20 @@ const year = new Date().getFullYear();
         if (!p) return;
         document.querySelector('[data-login-link]')?.classList.add('hidden');
         document.querySelector('[data-account-link]')?.classList.remove('hidden');
+        // Okunmamış bildirim + mesaj sayısı
+        const bell = document.querySelector<HTMLElement>('[data-bell]');
+        if (bell) {
+          bell.classList.remove('hidden');
+          sb()?.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', p.id).eq('read', false).then(({ count }) => {
+            if (count) { const b = bell.querySelector('b')!; b.textContent = String(count > 99 ? '99+' : count); b.classList.remove('hidden'); }
+          });
+        }
         if (p.role !== 'admin') return;
         const link = document.querySelector<HTMLElement>('[data-admin-link]')!;
         link.classList.remove('hidden');
         // Yönetici hatırlatmaları: menüdeki "Yönetim" yanında sayı
         sb()?.rpc('admin_reminders').then(({ data: r }) => {
-          const n = r ? Number(r.apps) + Number(r.rate_sync) + Number(r.unmatched) + (r.report_due ? 1 : 0) + (r.ping_setup ? 1 : 0) : 0;
+          const n = r ? Number(r.apps) + Number(r.rate_sync) + Number(r.unmatched) + (r.report_due ? 1 : 0) + (r.ping_setup ? 1 : 0) + Number(r.reports || 0) : 0;
           if (n > 0) link.insertAdjacentHTML('beforeend', ` <b class="admin-nb" title="${document.documentElement.lang === 'tr' ? 'Hatırlatma' : 'Reminders'}">${n}</b>`);
         });
       });

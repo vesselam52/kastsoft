@@ -1,0 +1,65 @@
+---
+// Topluluk akışı: gönderiler, yorumlar, beğeniler
+import Base from '../../layouts/Base.astro';
+import SocialNav from '../../components/SocialNav.astro';
+import { languages, useT, type Lang } from '../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('soc.community')} path="community/">
+  <section class="section wrap soc">
+    <SocialNav lang={lang} active="community" />
+    <div id="app" class="soc-main">
+      <h1>👥 {t('soc.community')}</h1>
+      <div id="compose"></div>
+      <div class="chips tabs" role="tablist">
+        <button class="chip" data-scope="all" aria-pressed="true">{t('soc.feed.all')}</button>
+        <button class="chip" data-scope="following" aria-pressed="false">{t('soc.feed.following')}</button>
+      </div>
+      <div id="feed" class="feed"><div class="skeleton"></div><div class="skeleton"></div></div>
+      <button class="btn btn-ghost hidden" id="more">{t('soc.loadMore')}</button>
+    </div>
+  </section>
+</Base>
+<script>
+  import { sb } from '../../lib/supabase';
+  import { t, esc } from '../../lib/lang';
+  import { gate, composer, postHtml, wirePosts, errText, type Post } from '../../lib/social';
+  const app = document.getElementById('app')!;
+  gate(app).then((m) => {
+  if (m) {
+    const feed = document.getElementById('feed')!; const more = document.getElementById('more')!;
+    let scope = 'all'; let last: string | null = null;
+    const isAdmin = m.role === 'admin';
+    const load = async (reset = false) => {
+      if (reset) { last = null; feed.innerHTML = '<div class="skeleton"></div>'; }
+      const { data, error } = await sb()!.rpc('feed', { scope, target: null, before: last, lim: 20 });
+      if (reset) feed.innerHTML = '';
+      if (error) { feed.innerHTML = `<p class="notice err">${esc(errText(error))}</p>`; return; }
+      const rows = (data ?? []) as Post[];
+      feed.insertAdjacentHTML('beforeend', rows.map((p) => postHtml(p, isAdmin)).join(''));
+      if (!feed.children.length) feed.innerHTML = `<p class="notice">${esc(t(scope === 'all' ? 'soc.feed.empty' : 'soc.feed.emptyFollowing'))}</p>`;
+      last = rows.length ? rows[rows.length - 1].created_at : last;
+      more.classList.toggle('hidden', rows.length < 20);
+    };
+    composer(document.getElementById('compose')!, m, null, (p) => { feed.querySelector('.notice')?.remove(); feed.insertAdjacentHTML('afterbegin', postHtml(p, isAdmin)); });
+    wirePosts(feed, m);
+    document.querySelectorAll<HTMLButtonElement>('[data-scope]').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-scope]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      scope = b.dataset.scope!; load(true);
+    }));
+    more.addEventListener('click', () => load());
+    load(true).then(async () => {
+      const id = location.hash.slice(1);
+      if (!/^[0-9a-f-]{36}$/.test(id)) return;
+      const { data } = await sb()!.rpc('feed', { scope: 'post', target: id, before: null, lim: 1 });
+      if (!data?.length) return;
+      feed.querySelector(`[data-post="${id}"]`)?.remove();
+      feed.insertAdjacentHTML('afterbegin', postHtml(data[0], isAdmin));
+      const el = feed.querySelector<HTMLElement>(`[data-post="${id}"]`)!; el.classList.add('hl');
+      el.querySelector<HTMLElement>('[data-cm]')?.click(); el.scrollIntoView({ block: 'center' });
+    });
+  }
+  });
+</script>

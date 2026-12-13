@@ -1,0 +1,70 @@
+---
+// Tanış: yeni insanlarla tanış, uyum skoru
+import Base from '../../layouts/Base.astro';
+import SocialNav from '../../components/SocialNav.astro';
+import { languages, useT, type Lang } from '../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('nav.meet')} path="meet/">
+  <section class="section wrap soc">
+    <SocialNav lang={lang} active="meet" />
+    <div class="soc-main">
+      <h1>💞 {t('soc.meet.title')}</h1>
+      <p class="muted">{t('soc.meet.text')}</p>
+      <div id="app"><div class="skeleton"></div></div>
+    </div>
+  </section>
+</Base>
+<script>
+  import { sb } from '../../lib/supabase';
+  import { t, esc, href, pageLang } from '../../lib/lang';
+  import { gate, avatar, nameHtml, errText, toast, profUrl, msgUrl, giftDialog, tokensOn, type Me } from '../../lib/social';
+  const app = document.getElementById('app')!;
+  const c = sb()!;
+  const looking = ['friends', 'chat', 'gaming', 'meet'];
+  let gf = '', lf = '';
+
+  async function draw(m: Me) {
+    const { data: s } = await c.from('social_profiles').select('meet_enabled').eq('user_id', m.id).maybeSingle();
+    if (!s?.meet_enabled) {
+      app.innerHTML = `<div class="card gate"><h2>👋 ${esc(t('soc.meet.joinTitle'))}</h2><p class="muted">${esc(t('soc.meet.joinText'))}</p>
+        <button class="btn btn-primary" data-join>💞 ${esc(t('soc.meet.join'))}</button>
+        <a class="btn btn-ghost" href="${esc(href(`${pageLang()}/u/`))}">✏️ ${esc(t('soc.editProfile'))}</a></div>`;
+      app.querySelector('[data-join]')!.addEventListener('click', async () => {
+        const { error } = await c.from('social_profiles').upsert({ user_id: m.id, meet_enabled: true });
+        if (error) return toast(errText(error), 'err');
+        draw(m);
+      });
+      return;
+    }
+    app.innerHTML = `<div class="row filt">
+      <select id="gf"><option value="">${esc(t('soc.meet.everyone'))}</option>${['female', 'male', 'other'].map((g) => `<option value="${g}" ${gf === g ? 'selected' : ''}>${esc(t('soc.g.' + g))}</option>`).join('')}</select>
+      <select id="lf"><option value="">${esc(t('soc.meet.anyGoal'))}</option>${looking.map((x) => `<option value="${x}" ${lf === x ? 'selected' : ''}>${esc(t('soc.look.' + x))}</option>`).join('')}</select>
+      <span class="sp"></span><button class="btn btn-ghost btn-sm" data-off>${esc(t('soc.meet.hideMe'))}</button></div>
+      <div class="meet-grid" id="grid"><div class="skeleton"></div></div>`;
+    const grid = document.getElementById('grid')!;
+    const { data, error } = await c.rpc('meet_suggestions', { lim: 40, gender_f: gf, looking_f: lf });
+    if (error) { grid.innerHTML = `<p class="notice err">${esc(errText(error))}</p>`; return; }
+    grid.innerHTML = (data ?? []).map((p: any) => `<div class="card mcard">
+      <a href="${esc(profUrl(p.username))}" class="mtop">${avatar(p, 84)}<span class="score" style="--s:${p.score}">${p.score}%</span></a>
+      <div>${nameHtml(p)}${p.age ? `, ${p.age}` : ''}</div>
+      <div class="muted small">${p.city ? '📍 ' + esc(p.city) + ' · ' : ''}${esc(t('soc.look.' + p.meet_looking))}</div>
+      <div class="compat small">💞 ${esc(t('soc.compat').replace('{n}', String(p.score)))}</div>
+      ${(p.common ?? []).length ? `<div class="chips small">${p.common.map((x: string) => `<span class="chip">${esc(x.replace(/^p:/, '📦 '))}</span>`).join('')}</div>` : ''}
+      ${p.bio ? `<p class="small">${esc(p.bio.slice(0, 120))}</p>` : ''}
+      <div class="row"><a class="btn btn-primary btn-sm" href="${esc(msgUrl(p.username))}">👋 ${esc(t('soc.meet.hi'))}</a>
+        ${tokensOn() ? `<button class="btn btn-ghost btn-sm" data-gift="${p.id}" data-n="${esc(p.display_name || p.username)}">🎁</button>` : ''}
+        <a class="btn btn-ghost btn-sm" href="${esc(profUrl(p.username))}">${esc(t('soc.profile'))}</a></div></div>`).join('')
+      || `<p class="notice">${esc(t('soc.meet.none'))}</p>`;
+    grid.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-gift]'); if (b) giftDialog(b.dataset.gift!, b.dataset.n!, 'profile'); });
+    (document.getElementById('gf') as HTMLSelectElement).addEventListener('change', (e) => { gf = (e.target as HTMLSelectElement).value; draw(m); });
+    (document.getElementById('lf') as HTMLSelectElement).addEventListener('change', (e) => { lf = (e.target as HTMLSelectElement).value; draw(m); });
+    app.querySelector('[data-off]')!.addEventListener('click', async () => {
+      if (!confirm(t('soc.meet.hideConfirm'))) return;
+      await c.from('social_profiles').update({ meet_enabled: false }).eq('user_id', m.id); draw(m);
+    });
+  }
+  gate(app).then((m) => { if (m) draw(m); });
+</script>

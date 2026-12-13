@@ -1,0 +1,100 @@
+---
+// Özel mesajlar
+import Base from '../../layouts/Base.astro';
+import SocialNav from '../../components/SocialNav.astro';
+import { languages, useT, type Lang } from '../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('soc.messages')} path="messages/" noindex>
+  <section class="section wrap soc">
+    <SocialNav lang={lang} active="messages" />
+    <div id="app" class="soc-main">
+      <div class="dm">
+        <aside class="dm-list card" id="list"><div class="skeleton"></div></aside>
+        <div class="dm-chat card" id="chat"><p class="muted center">{t('soc.pickChat')}</p></div>
+      </div>
+    </div>
+  </section>
+</Base>
+<script>
+  import { sb } from '../../lib/supabase';
+  import { t, esc, pageLang } from '../../lib/lang';
+  import { gate, avatar, nameHtml, ago, textHtml, errText, toast, reportDialog, giftDialog, profUrl, tokensOn, type Me } from '../../lib/social';
+  const app = document.getElementById('app')!;
+  const c = sb()!;
+  let open: { id: string; username: string; display_name: string | null } | null = null;
+
+  async function list(m: Me) {
+    const el = document.getElementById('list')!;
+    const { data, error } = await c.rpc('my_conversations');
+    if (error) { el.innerHTML = `<p class="notice err">${esc(errText(error))}</p>`; return; }
+    el.innerHTML = `<h2 class="h-sm">💬 ${esc(t('soc.messages'))}</h2>` + ((data ?? []).map((x: any) => `<button class="dm-item ${open?.id === x.other ? 'on' : ''}" data-u="${esc(x.username)}">
+      ${avatar(x, 40)}<span class="dm-meta">${nameHtml(x, false)}<span class="muted small">${x.last_mine ? esc(t('soc.you')) + ': ' : ''}${esc((x.last_body || '').slice(0, 40))}</span></span>
+      <span class="small muted">${esc(ago(x.last_at))}${x.unread ? `<b class="nb">${x.unread}</b>` : ''}</span></button>`).join('')
+      || `<p class="muted small">${esc(t('soc.noChats'))}</p>`);
+  }
+
+  async function chat(m: Me, uname: string) {
+    const el = document.getElementById('chat')!;
+    const { data: p } = await c.from('pub_profiles').select('id, username, display_name, avatar_url, is_verified, gold').ilike('username', uname).maybeSingle();
+    if (!p) { el.innerHTML = `<p class="notice">${esc(t('soc.noUser'))}</p>`; return; }
+    open = p as any;
+    history.replaceState(null, '', `?to=${encodeURIComponent(p.username)}`);
+    el.innerHTML = `<header class="dm-head"><a href="${esc(profUrl(p.username))}">${avatar(p, 38)}</a>${nameHtml(p)}
+      <span class="sp"></span>${tokensOn() ? `<button class="icon-btn" data-gift title="${esc(t('soc.gift'))}">🎁</button>` : ''}
+      <button class="icon-btn" data-report title="${esc(t('soc.report'))}">⚑</button></header>
+      <div class="dm-msgs" id="msgs"><div class="skeleton"></div></div>
+      <form class="dm-form"><input name="b" maxlength="2000" autocomplete="off" required placeholder="${esc(t('soc.typeMsg'))}"><button class="btn btn-primary">${esc(t('soc.send'))}</button></form>`;
+    const box = document.getElementById('msgs')!;
+    const { data } = await c.from('messages').select('*').or(`and(sender.eq.${m.id},recipient.eq.${p.id}),and(sender.eq.${p.id},recipient.eq.${m.id})`).order('created_at', { ascending: false }).limit(200);
+    box.innerHTML = (data ?? []).reverse().map((x: any) => bubble(x, m)).join('') || `<p class="muted small center">${esc(t('soc.sayHi'))}</p>`;
+    box.scrollTop = box.scrollHeight;
+    markRead(m, p.id);
+    el.querySelector('[data-gift]')?.addEventListener('click', () => giftDialog(p.id, p.display_name || p.username, 'message', (emoji) => send(m, emoji)));
+    el.querySelector('[data-report]')!.addEventListener('click', () => reportDialog('user', p.id, p.id));
+    box.addEventListener('click', (e) => { const r = (e.target as HTMLElement).closest<HTMLElement>('[data-rm]'); if (r) reportDialog('message', r.dataset.rm!, p.id); });
+    el.querySelector('form')!.addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = e.target as HTMLFormElement; const inp = f.elements.namedItem('b') as HTMLInputElement;
+      const body = inp.value.trim(); if (!body) return; inp.value = '';
+      if (!(await send(m, body))) inp.value = body;
+    });
+    list(m);
+  }
+
+  async function send(m: Me, body: string) {
+    if (!open) return false;
+    const { data, error } = await c.from('messages').insert({ recipient: open.id, body }).select('*').single();
+    if (error) { toast(errText(error), 'err'); return false; }
+    const box = document.getElementById('msgs')!; box.querySelector('.center')?.remove();
+    box.insertAdjacentHTML('beforeend', bubble(data, m)); box.scrollTop = box.scrollHeight;
+    return true;
+  }
+
+  const bubble = (x: any, m: Me) => `<div class="bub ${x.sender === m.id ? 'me' : ''}" data-id="${x.id}">${/^\p{Extended_Pictographic}+$/u.test(x.body) ? `<span class="big">${esc(x.body)}</span>` : textHtml(x.body)}
+    <small>${esc(new Date(x.created_at).toLocaleTimeString(pageLang(), { hour: '2-digit', minute: '2-digit' }))}${x.sender === m.id ? (x.read_at ? ' ✓✓' : ' ✓') : ` <button class="link-btn" data-rm="${x.id}" title="${esc(t('soc.report'))}">⚑</button>`}</small></div>`;
+
+  async function markRead(m: Me, other: string) {
+    await c.from('messages').update({ read_at: new Date().toISOString() }).eq('recipient', m.id).eq('sender', other).is('read_at', null);
+    await c.from('notifications').update({ read: true }).eq('user_id', m.id).eq('kind', 'message').eq('actor', other);
+  }
+
+  gate(app).then((m) => {
+    if (!m) return;
+    app.querySelector('.dm')?.classList.remove('hidden');
+    if (!document.getElementById('list')) app.innerHTML = '';
+    const to = new URLSearchParams(location.search).get('to');
+    list(m); if (to) chat(m, to);
+    document.getElementById('list')!.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-u]'); if (b) chat(m, b.dataset.u!); });
+    // Canlı mesaj
+    c.channel('dm-' + m.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `recipient=eq.${m.id}` }, (ev: any) => {
+      const x = ev.new;
+      if (open && x.sender === open.id) {
+        const box = document.getElementById('msgs')!; box.querySelector('.center')?.remove();
+        box.insertAdjacentHTML('beforeend', bubble(x, m)); box.scrollTop = box.scrollHeight; markRead(m, x.sender);
+      }
+      list(m);
+    }).subscribe();
+  });
+</script>

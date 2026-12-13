@@ -286,6 +286,15 @@ const entities: Record<string, () => Entity> = {
       { k: 'price', type: 'number', step: '0.01' }, { k: 'currency', type: 'select', options: currencies }, { k: 'sort', type: 'number', step: '1' },
       { k: 'gumroad_url', type: 'url', full: true }, { k: 'active', type: 'bool' }],
   }),
+  gifts: () => ({
+    table: 'gifts', title: a('nav.gifts'), hint: a('hint.gifts'), order: [['sort', true]],
+    rowTitle: (r) => `${r.emoji} ${tl(r.name) || r.slug}`, rowSub: (r) => `${r.price} 🪙 · ${a('gf.cat.' + r.category)}`, badges: (r) => [yesNo(r.active, 'active', 'passive')],
+    defaults: { emoji: '🎁', price: 1, category: 'fun', sort: 200, active: true },
+    fields: [{ k: 'emoji', type: 'text', required: true }, { k: 'name', type: 'i18n', required: true }, { k: 'slug', type: 'slug', from: 'name', required: true },
+      { k: 'price', type: 'number', step: '0.05', label: a('f.gift_price') },
+      { k: 'category', type: 'select', options: () => ['fun', 'romantic', 'special'].map((x) => [x, a('gf.cat.' + x)] as [string, string]) },
+      { k: 'sort', type: 'number', step: '1' }, { k: 'active', type: 'bool' }],
+  }),
   repApps: () => ({
     table: 'rep_applications', title: a('nav.repApps'), hint: a('hint.repApps'), noCreate: true,
     load: async () => {
@@ -659,6 +668,7 @@ export async function refreshBadges() {
     if (n > 0) link.insertAdjacentHTML('beforeend', `<b class="nb">${n}</b>`);
   };
   set('repApps', r.apps);
+  set('reports', r.reports ?? 0);
   set('gumroad', r.rate_sync + r.unmatched + (r.report_due ? 1 : 0) + (r.ping_setup ? 1 : 0));
   return r;
 }
@@ -894,9 +904,50 @@ async function goldPage() {
   });
 }
 
+// ─── Moderasyon: şikayetler ──────────────────────────────────────────────
+async function reportsPage(st = 'open') {
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.reports'))}</h2></div><p class="muted">${esc(a('loading'))}</p>`;
+  const [{ data, error }, { data: cs }] = await Promise.all([c.rpc('admin_reports', { st }), c.rpc('community_stats')]);
+  if (error) { main().innerHTML += `<p class="notice err">${esc(errMsg(error))}</p>`; return; }
+  const base = href(`${L}/`);
+  const link = (r: any) => r.target_kind === 'post' ? `${base}community/#${r.target_id}` : r.target_kind === 'group' ? '' : '';
+  const statBox = cs ? `<div class="stat-row">${[['posts', '📝'], ['posts_7d', '🗓️'], ['comments', '💬'], ['messages_7d', '✉️'], ['groups', '🫂'], ['meet', '💞'], ['friendships', '🤝'], ['gifts', '🎁']]
+    .map(([k, ic]) => `<div class="card stat"><span class="muted small">${ic} ${esc(a('cs.' + k))}</span><b>${esc(String((cs as any)[k] ?? 0))}</b></div>`).join('')}</div>` : '';
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.reports'))}</h2>
+    <select id="rst">${['open', 'resolved', 'dismissed', 'all'].map((x) => `<option value="${x}" ${x === st ? 'selected' : ''}>${esc(a('rp.st.' + x))}</option>`).join('')}</select></div>
+    <p class="muted">${esc(a('hint.reports'))}</p>${statBox}
+    <div class="rlist">${(data ?? []).map((r: any) => `<div class="card rcard" data-r="${r.id}">
+      <div class="row"><b>${esc(a('rp.kind.' + r.target_kind))}</b> · <span class="badge badge-accent">${esc(a('rp.reason.' + r.reason))}</span>
+        <span class="muted small">${esc(fmtDate(r.created_at))} · ${esc(a('rp.by'))} @${esc(r.reporter_name ?? '?')}</span>
+        ${r.status !== 'open' ? `<span class="badge">${esc(a('rp.st.' + r.status))}</span>` : ''}</div>
+      <p>${esc(a('rp.target'))}: ${r.target_name ? `<a href="${esc(base)}u/?n=${encodeURIComponent(r.target_name)}" target="_blank">@${esc(r.target_name)}</a>` : '—'}
+        ${r.target_blocked ? ` <span class="badge badge-accent">${esc(a('rp.blocked'))}</span>` : ''}${r.open_count > 1 ? ` <span class="badge badge-accent">${esc(a('rp.openCount').replace('{n}', r.open_count))}</span>` : ''}</p>
+      ${r.content != null ? `<blockquote class="rq">${esc(r.content)}</blockquote>` : r.target_kind !== 'user' ? `<p class="muted small">${esc(a('rp.gone'))}</p>` : ''}
+      ${r.content_hidden ? `<p class="small">🙈 ${esc(a('rp.hidden'))}</p>` : ''}
+      ${r.details ? `<p class="small">💬 ${esc(r.details)}</p>` : ''}${r.admin_note ? `<p class="small muted">📝 ${esc(r.admin_note)}</p>` : ''}
+      ${link(r) ? `<a class="small" target="_blank" href="${esc(link(r))}">${esc(a('rp.open'))} ↗</a>` : ''}
+      <div class="form-btns">
+        ${['post', 'comment', 'group'].includes(r.target_kind) && r.content != null ? `<button class="btn btn-sm btn-ghost" data-a="${r.content_hidden ? 'unhide' : 'hide'}">${esc(a(r.content_hidden ? 'rp.unhide' : 'rp.hide'))}</button>` : ''}
+        ${r.target_kind === 'user' ? `<button class="btn btn-sm btn-ghost" data-a="hide">${esc(a('rp.clearProfile'))}</button>` : ''}
+        ${r.target_kind !== 'user' && r.content != null ? `<button class="btn btn-sm btn-ghost" data-a="delete">🗑 ${esc(a('rp.delete'))}</button>` : ''}
+        ${r.target_user ? `<button class="btn btn-sm ${r.target_blocked ? 'btn-ghost' : 'btn-primary'}" data-a="${r.target_blocked ? 'unblock' : 'block'}">${esc(a(r.target_blocked ? 'rp.unblock' : 'rp.block'))}</button>` : ''}
+        ${r.status === 'open' ? `<button class="btn btn-sm btn-ghost" data-a="dismiss">✓ ${esc(a('rp.dismiss'))}</button>` : ''}
+      </div></div>`).join('') || `<p class="notice ok">${esc(a('rp.none'))}</p>`}</div>`;
+  (document.getElementById('rst') as HTMLSelectElement).addEventListener('change', (e) => reportsPage((e.target as HTMLSelectElement).value));
+  main().querySelector('.rlist')!.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (!b) return;
+    const act = b.dataset.a!;
+    if (['delete', 'block'].includes(act) && !confirm(a('rp.confirm.' + act))) return;
+    const id = b.closest<HTMLElement>('[data-r]')!.dataset.r!;
+    const { error } = await c.rpc('moderate', { report: id, act, note: null });
+    if (error) return toast(errMsg(error), 'err');
+    toast(a('saved')); refreshBadges(); reportsPage(st);
+  });
+}
+
 // ─── Yönlendirme ──────────────────────────────────────────────────────────
 const routes: Record<string, () => void> = {
-  dashboard, settings, stats: statsPage, translations, audit, soon, gumroad, gold: goldPage,
+  dashboard, settings, stats: statsPage, translations, audit, soon, gumroad, gold: goldPage, reports: () => reportsPage(),
   ...Object.fromEntries(Object.keys(entities).map((k) => [k, () => crud(entities[k]())])),
 };
 

@@ -67,7 +67,9 @@ const t = useT(lang);
     }
 
     // "Temsilci ol"dan gelip giriş yapanı başvuru formuna geri götür
-    if (sessionStorage.getItem('ks_next') === 'rep') { sessionStorage.removeItem('ks_next'); location.href = href(`${lang}/rep/#apply`); return; }
+    const nx = sessionStorage.getItem('ks_next');
+    if (nx === 'rep') { sessionStorage.removeItem('ks_next'); location.href = href(`${lang}/rep/#apply`); return; }
+    if (nx && nx.startsWith('/') && !nx.startsWith('//')) { sessionStorage.removeItem('ks_next'); location.href = nx; return; }
 
     box.innerHTML = `
       <div class="acc-head">

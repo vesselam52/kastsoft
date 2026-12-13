@@ -1,0 +1,33 @@
+---
+// Topluluk sayfalarının yan menüsü
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang; active: string }
+const { lang, active } = Astro.props;
+const t = useT(lang);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+const items: [string, string, string][] = [
+  ['community', '👥', 'soc.community'], ['meet', '💞', 'nav.meet'], ['messages', '💬', 'soc.messages'],
+  ['groups', '🫂', 'soc.groups'], ['notifications', '🔔', 'soc.notifications'], ['me', '🙂', 'soc.myProfile'],
+];
+---
+<nav class="soc-nav" aria-label={t('soc.community')}>
+  {items.map(([id, ic, key]) => (
+    <a href={id === 'me' ? `${base}${lang}/u/` : `${base}${lang}/${id}/`} aria-current={active === id ? 'page' : undefined} data-sn={id}>
+      <span>{ic}</span><span>{t(key)}</span><b class="nb hidden"></b>
+    </a>
+  ))}
+</nav>
+<script>
+  import { sb } from '../lib/supabase';
+  const c = sb();
+  if (c) c.auth.getSession().then(async ({ data: { session } }) => {
+    if (!session) return;
+    const [{ count: n }, { data: conv }] = await Promise.all([
+      c.from('notifications').select('id', { count: 'exact', head: true }).eq('read', false).neq('kind', 'message'),
+      c.rpc('my_conversations'),
+    ]);
+    const m = (conv ?? []).reduce((s: number, x: any) => s + (x.unread || 0), 0);
+    const set = (id: string, v: number) => { const b = document.querySelector<HTMLElement>(`[data-sn="${id}"] .nb`); if (b && v > 0) { b.textContent = String(v); b.classList.remove('hidden'); } };
+    set('notifications', n ?? 0); set('messages', m);
+  });
+</script>

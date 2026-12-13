@@ -1,0 +1,39 @@
+---
+// Bildirimler
+import Base from '../../layouts/Base.astro';
+import SocialNav from '../../components/SocialNav.astro';
+import { languages, useT, type Lang } from '../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('soc.notifications')} path="notifications/" noindex>
+  <section class="section wrap soc">
+    <SocialNav lang={lang} active="notifications" />
+    <div id="app" class="soc-main"><div class="skeleton"></div></div>
+  </section>
+</Base>
+<script>
+  import { sb } from '../../lib/supabase';
+  import { t, esc, href, pageLang } from '../../lib/lang';
+  import { gate, avatar, ago, notifText, profUrl, msgUrl, type Me } from '../../lib/social';
+  const app = document.getElementById('app')!;
+  const c = sb()!;
+  const ic: Record<string, string> = { follow: '👤', friend_request: '➕', friend_accept: '🤝', like: '♥', comment: '💬', message: '✉️', gift: '🎁', system: '📣' };
+
+  async function draw(m: Me) {
+    const { data } = await c.from('notifications').select('*').eq('user_id', m.id).order('created_at', { ascending: false }).limit(100);
+    const ids = [...new Set((data ?? []).map((x: any) => x.actor).filter(Boolean))];
+    const { data: ps } = ids.length ? await c.from('pub_profiles').select('id, username, display_name, avatar_url').in('id', ids) : { data: [] as any[] };
+    const by = Object.fromEntries((ps ?? []).map((p: any) => [p.id, p]));
+    const link = (n: any, p: any) => n.kind === 'message' && p ? msgUrl(p.username)
+      : (n.kind === 'like' || n.kind === 'comment') ? href(`${pageLang()}/community/#${n.ref}`) : p ? profUrl(p.username) : '#';
+    app.innerHTML = `<div class="section-head"><h1>🔔 ${esc(t('soc.notifications'))}</h1>${(data ?? []).length ? `<button class="btn btn-ghost btn-sm" data-clear>${esc(t('soc.clearAll'))}</button>` : ''}</div>
+      <div class="nlist">${(data ?? []).map((n: any) => { const p = by[n.actor] ?? { username: 'KastSoft' };
+        return `<a class="card nitem ${n.read ? '' : 'unread'}" href="${esc(link(n, by[n.actor]))}">${avatar(p, 40)}<span>${ic[n.kind] ?? '•'} ${esc(notifText(n, p.display_name || p.username))}<br><span class="muted small">${esc(ago(n.created_at))}</span></span></a>`; }).join('')
+        || `<p class="notice">${esc(t('soc.noNotifs'))}</p>`}</div>`;
+    app.querySelector('[data-clear]')?.addEventListener('click', async () => { await c.from('notifications').delete().eq('user_id', m.id); draw(m); });
+    await c.from('notifications').update({ read: true }).eq('user_id', m.id).eq('read', false).neq('kind', 'message');
+  }
+  gate(app).then((m) => { if (m) draw(m); });
+</script>

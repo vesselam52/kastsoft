@@ -1,0 +1,100 @@
+---
+// Gruplar: liste, kur, grup sayfası (?g=slug)
+import Base from '../../layouts/Base.astro';
+import SocialNav from '../../components/SocialNav.astro';
+import { languages, useT, type Lang } from '../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('soc.groups')} path="groups/">
+  <section class="section wrap soc">
+    <SocialNav lang={lang} active="groups" />
+    <div id="app" class="soc-main"><div class="skeleton"></div></div>
+  </section>
+</Base>
+<script>
+  import { sb } from '../../lib/supabase';
+  import { t, esc, href, pageLang } from '../../lib/lang';
+  import { gate, composer, postHtml, wirePosts, errText, toast, reportDialog, type Me, type Post } from '../../lib/social';
+  const app = document.getElementById('app')!;
+  const c = sb()!;
+  const gUrl = (s: string) => href(`${pageLang()}/groups/?g=${s}`);
+  const slugify = (s: string) => s.toLowerCase().replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+    .normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+
+  async function listPage(m: Me) {
+    const [{ data: gs }, { data: mine }, { data: counts }] = await Promise.all([
+      c.from('groups').select('*').eq('hidden', false).order('created_at', { ascending: false }).limit(200),
+      c.from('group_members').select('group_id').eq('user_id', m.id),
+      c.from('group_members').select('group_id'),
+    ]);
+    const my = new Set((mine ?? []).map((x: any) => x.group_id));
+    const cnt: Record<string, number> = {}; (counts ?? []).forEach((x: any) => { cnt[x.group_id] = (cnt[x.group_id] || 0) + 1; });
+    const sorted = (gs ?? []).sort((a: any, b: any) => Number(my.has(b.id)) - Number(my.has(a.id)) || (cnt[b.id] || 0) - (cnt[a.id] || 0));
+    app.innerHTML = `<div class="section-head"><h1>🫂 ${esc(t('soc.groups'))}</h1><button class="btn btn-primary" data-new>➕ ${esc(t('soc.newGroup'))}</button></div>
+      <div id="newg"></div>
+      <input class="search" id="q" placeholder="${esc(t('soc.searchGroups'))}">
+      <div class="glist" id="gl">${sorted.map((g: any) => `<a class="card gcard" href="${esc(gUrl(g.slug))}" data-name="${esc(g.name.toLowerCase())}">
+        <b>${esc(g.name)}</b>${g.is_private ? ' 🔒' : ''}${my.has(g.id) ? ` <span class="badge badge-accent">${esc(t('soc.member'))}</span>` : ''}
+        <p class="muted small">${esc((g.description || '').slice(0, 140))}</p><span class="small muted">👥 ${cnt[g.id] || 0}</span></a>`).join('') || `<p class="notice">${esc(t('soc.noGroups'))}</p>`}</div>`;
+    document.getElementById('q')!.addEventListener('input', (e) => { const q = (e.target as HTMLInputElement).value.toLowerCase();
+      document.querySelectorAll<HTMLElement>('.gcard').forEach((x) => x.classList.toggle('hidden', !x.dataset.name!.includes(q))); });
+    app.querySelector('[data-new]')!.addEventListener('click', () => {
+      const box = document.getElementById('newg')!; if (box.innerHTML) { box.innerHTML = ''; return; }
+      box.innerHTML = `<form class="card form-grid"><div class="field full"><label>${esc(t('soc.g.name'))}</label><input name="name" required minlength="3" maxlength="80"></div>
+        <div class="field full"><label>${esc(t('soc.g.desc'))}</label><textarea name="description" maxlength="1000" rows="3"></textarea></div>
+        <div class="field full"><label><input type="checkbox" name="is_private"> 🔒 ${esc(t('soc.g.private'))}</label></div>
+        <div class="form-btns full"><button class="btn btn-primary">${esc(t('soc.g.create'))}</button></div></form>`;
+      box.querySelector('form')!.addEventListener('submit', async (e) => {
+        e.preventDefault(); const fd = new FormData(e.target as HTMLFormElement);
+        const name = String(fd.get('name')).trim(); let slug = slugify(name); if (slug.length < 3) slug = `grup-${Date.now().toString(36)}`;
+        let { data, error } = await c.from('groups').insert({ name, slug, description: String(fd.get('description') || '').trim() || null, is_private: fd.has('is_private') }).select('slug').single();
+        if (error && /duplicate|unique/i.test(error.message)) ({ data, error } = await c.from('groups').insert({ name, slug: `${slug.slice(0, 33)}-${Math.random().toString(36).slice(2, 7)}`, description: String(fd.get('description') || '').trim() || null, is_private: fd.has('is_private') }).select('slug').single());
+        if (error) return toast(errText(error), 'err');
+        location.href = gUrl(data!.slug);
+      });
+    });
+  }
+
+  async function groupPage(m: Me, slug: string) {
+    const { data: g } = await c.from('groups').select('*').eq('slug', slug).maybeSingle();
+    if (!g) { app.innerHTML = `<p class="notice">${esc(t('soc.noGroup'))}</p>`; return; }
+    document.title = `${g.name} · KastSoft`;
+    const { data: mem } = await c.from('group_members').select('user_id, role').eq('group_id', g.id);
+    const isMember = (mem ?? []).some((x: any) => x.user_id === m.id);
+    const isOwner = g.owner === m.id;
+    const canSee = !g.is_private || isMember || m.role === 'admin';
+    app.innerHTML = `<a class="link small" href="${esc(href(`${pageLang()}/groups/`))}">← ${esc(t('soc.groups'))}</a>
+      <div class="card ghead"><h1>${esc(g.name)}${g.is_private ? ' 🔒' : ''}</h1><p class="muted">${esc(g.description || '')}</p>
+      <div class="row"><span class="muted">👥 ${(mem ?? []).length} ${esc(t('soc.members'))}</span><span class="sp"></span>
+        ${isOwner ? `<button class="btn btn-ghost btn-sm" data-delg>🗑 ${esc(t('soc.g.delete'))}</button>`
+          : isMember ? `<button class="btn btn-ghost btn-sm" data-leave>${esc(t('soc.g.leave'))}</button>`
+          : g.is_private ? `<span class="muted small">${esc(t('soc.g.privateNote'))}</span>` : `<button class="btn btn-primary btn-sm" data-join>➕ ${esc(t('soc.g.join'))}</button>`}
+        ${isOwner ? '' : `<button class="icon-btn" data-rep title="${esc(t('soc.report'))}">⚑</button>`}</div></div>
+      ${isMember ? '<div id="compose"></div>' : ''}<div class="feed" id="feed"></div>`;
+    const feed = document.getElementById('feed')!;
+    if (canSee) {
+      const { data } = await c.rpc('feed', { scope: 'group', target: g.id, before: null, lim: 50 });
+      feed.innerHTML = (data ?? []).map((x: Post) => postHtml(x, m.role === 'admin' || isOwner)).join('') || `<p class="notice">${esc(t('soc.noPosts'))}</p>`;
+      wirePosts(feed, m);
+    }
+    if (isMember) composer(document.getElementById('compose')!, m, g.id, (x) => { feed.querySelector('.notice')?.remove(); feed.insertAdjacentHTML('afterbegin', postHtml(x, true)); });
+    app.querySelector('.ghead')!.addEventListener('click', async (e) => {
+      const el = e.target as HTMLElement; let res: any;
+      if (el.closest('[data-join]')) res = await c.from('group_members').insert({ group_id: g.id, user_id: m.id });
+      else if (el.closest('[data-leave]')) res = await c.from('group_members').delete().eq('group_id', g.id).eq('user_id', m.id);
+      else if (el.closest('[data-delg]')) { if (!confirm(t('soc.g.confirmDelete'))) return; res = await c.from('groups').delete().eq('id', g.id); if (!res.error) { location.href = href(`${pageLang()}/groups/`); return; } }
+      else if (el.closest('[data-rep]')) return reportDialog('group', g.id, g.owner);
+      else return;
+      if (res.error) return toast(errText(res.error), 'err');
+      groupPage(m, slug);
+    });
+  }
+
+  gate(app).then((m) => {
+    if (!m) return;
+    const g = new URLSearchParams(location.search).get('g');
+    g ? groupPage(m, g) : listPage(m);
+  });
+</script>
