@@ -734,5 +734,13 @@
   "un.err.RESERVED": "Bu ad ayrılmış, başka bir ad seç.",
   "un.err.BAD": "Bu ad uygun değil, başka bir ad seç.",
   "un.err.TAKEN": "Bu kullanıcı adı alınmış, başka bir tane dene.",
-  "un.err.WAIT": "Kullanıcı adını haftada bir değiştirebilirsin. Bir sonraki değişiklik: {d}"
+  "un.err.WAIT": "Kullanıcı adını haftada bir değiştirebilirsin. Bir sonraki değişiklik: {d}",
+  "share.btn": "Paylaş",
+  "share.title": "Paylaş",
+  "share.copy": "Bağlantıyı kopyala",
+  "share.copied": "Kopyalandı",
+  "share.site": "Siteyi paylaş",
+  "share.siteText": "KastSoft: uygulamalar, oyunlar ve yeni insanlarla tanışma bir arada",
+  "share.games": "Oyunları paylaş",
+  "share.gamesText": "KastSoft'ta okey, batak, tavla ve satranç oynayalım!"
 }

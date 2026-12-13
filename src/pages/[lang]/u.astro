@@ -14,6 +14,7 @@ const t = useT(lang);
   </section>
 </Base>
 <script>
+  import { shareBtn } from '../../lib/share';
   import { sb } from '../../lib/supabase';
   import { t, esc, href, pageLang, safeUrl } from '../../lib/lang';
   import { gate, avatar, nameHtml, postHtml, wirePosts, composer, errText, toast, reportDialog, giftDialog, uploadImage, msgUrl, profUrl, tokensOn, flyGift, type Post, type Me } from '../../lib/social';
@@ -55,7 +56,7 @@ const t = useT(lang);
         <span><b>${p.following}</b> ${esc(t('soc.following'))}</span><span><b>${p.friends}</b> ${esc(t('soc.friendsN'))}</span></div>
       ${gameLine ? `<div class="stats small" title="${esc(t('gm.stats'))}">🎮 ${gameLine}</div>` : ''}
       ${Object.keys(gcount).length ? `<div class="gifts-got" title="${esc(t('soc.giftsGot'))}">🎁 ${Object.entries(gcount).map(([e, n]) => `<span>${e}${n > 1 ? `<small>×${n}</small>` : ''}</span>`).join('')}</div>` : ''}
-      <div class="prof-act">${p.me
+      <div class="prof-act">${shareBtn(location.origin + profUrl(p.username), '@' + p.username + ' · KastSoft', 'btn btn-ghost')}${p.me
         ? `<button class="btn btn-primary" data-edit>✏️ ${esc(t('soc.editProfile'))}</button>`
         : blocked ? (p.i_blocked ? `<button class="btn btn-ghost" data-unblock>${esc(t('soc.unblock'))}</button>` : `<p class="muted">${esc(t('soc.unavailable'))}</p>`)
         : `<button class="btn ${p.i_follow ? 'btn-ghost' : 'btn-primary'}" data-follow>${esc(t(p.i_follow ? 'soc.unfollow' : 'soc.follow'))}</button>

@@ -8,7 +8,8 @@ const t = useT(lang);
 ---
 <Base lang={lang} title={t('gm.title')} path="games/">
   <section class="section wrap gm-lobby">
-    <div class="section-head"><div><h1>🎮 {t('gm.title')}</h1><p class="muted" style="margin:0">{t('gm.text')}</p></div>
+    <div class="section-head"><div><h1>🎮 {t('gm.title')}</h1><p class="muted" style="margin:0">{t('gm.text')}</p>
+      <button type="button" class="btn btn-ghost btn-sm" style="margin-top:.5rem" data-share data-text={t('share.gamesText')}>🔗 {t('share.games')}</button></div>
       <form id="join" class="row"><input name="code" maxlength="6" placeholder={t('gm.codePh')} style="width:9rem;text-transform:uppercase"><button class="btn btn-ghost">{t('gm.join')}</button></form></div>
     <div id="mine"></div>
     <div class="gm-cards" id="games"><div class="skeleton"></div><div class="skeleton"></div></div>

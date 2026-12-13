@@ -131,7 +131,8 @@ export function postHtml(p: Post, isAdmin = false): string {
     ${safeUrl(p.image_url) ? `<img class="pimg" src="${esc(p.image_url)}" alt="" loading="lazy">` : ''}
     <footer><button class="act ${p.liked ? 'on' : ''}" data-like>♥ <span>${p.likes}</span></button>
       <button class="act" data-cm>💬 <span>${p.comments}</span></button>
-      ${p.mine ? '' : `<button class="act" data-gift title="${esc(t('soc.gift'))}">🎁</button>`}</footer>
+      ${p.mine ? '' : `<button class="act" data-gift title="${esc(t('soc.gift'))}">🎁</button>`}
+      <button class="act" data-share data-url="${esc(profUrl(p.username))}" data-text="${esc('@' + p.username + ': ' + p.body.slice(0, 90))}" title="${esc(t('share.btn'))}">🔗</button></footer>
     <div class="cms hidden" data-cms></div>
   </article>`;
 }

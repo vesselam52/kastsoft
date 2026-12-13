@@ -734,5 +734,13 @@
   "un.err.RESERVED": "This name is reserved, pick another.",
   "un.err.BAD": "This name isn't allowed, pick another.",
   "un.err.TAKEN": "This username is taken, try another.",
-  "un.err.WAIT": "You can change your username once a week. Next change: {d}"
+  "un.err.WAIT": "You can change your username once a week. Next change: {d}",
+  "share.btn": "Share",
+  "share.title": "Share",
+  "share.copy": "Copy link",
+  "share.copied": "Copied",
+  "share.site": "Share the site",
+  "share.siteText": "KastSoft: apps, games and meeting new people in one place",
+  "share.games": "Share games",
+  "share.gamesText": "Let's play okey, batak, backgammon and chess on KastSoft!"
 }

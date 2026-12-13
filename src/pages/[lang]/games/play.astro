@@ -10,6 +10,7 @@ const t = useT(lang);
   <section class="section wrap gm-room" id="app"><div class="skeleton"></div></section>
 </Base>
 <script>
+  import { shareIt } from '../../../lib/share';
   import { sb } from '../../../lib/supabase';
   import { t, esc, href, pageLang } from '../../../lib/lang';
   import { gate, avatar, toast, giftDialog, tokensOn, errText, type Me } from '../../../lib/social';
@@ -59,9 +60,8 @@ const t = useT(lang);
     document.title = `${g.name[L] || g.name.tr} · KastSoft`;
     const link = `${location.origin}${href(`${L}/games/play/?r=${r.id}`)}`;
     document.getElementById('g-code')!.innerHTML = `${esc(t('gm.code'))}: <b>${esc(r.code)}</b> <button class="btn btn-ghost btn-sm" data-copy>🔗 ${esc(t('gm.invite'))}</button>`;
-    document.querySelector<HTMLElement>('[data-copy]')!.onclick = () => {
-      const text = t('gm.inviteText').replace('{g}', g.name[L] || g.name.tr).replace('{c}', r.code) + ' ' + link;
-      if (navigator.share) navigator.share({ text }).catch(() => {}); else navigator.clipboard.writeText(text).then(() => toast(t('gm.copied')));
+    document.querySelector<HTMLElement>('[data-copy]')!.onclick = (e) => {
+      shareIt(link, t('gm.inviteText').replace('{g}', g.name[L] || g.name.tr).replace('{c}', r.code), e.currentTarget as HTMLElement);
     };
     const st = r.status === 'waiting' ? t('gm.waiting') : r.status === 'finished' ? t('gm.finished') : (engine.status?.(ctx(document.createElement('div'))) ?? '');
     const turnName = r.status === 'playing' ? ` · ${t('gm.turn')}: <b>${esc(ctl.seatName(r.turn))}</b>` : '';

@@ -72,7 +72,7 @@ const year = new Date().getFullYear();
       <div>
         <Logo size={28} />
         <p class="muted small" style="margin-top:.6rem">{t('footer.tagline')}</p>
-        <p class="foot-links small"><a href={u(`${lang}/blog/`)} data-feature="blog">📰 Blog</a> · <a href={u(`${lang}/events/`)} data-feature="events">🔴 {t('ev.title')}</a> · <a href={u(`${lang}/ideas/`)} data-feature="ideas">💡 {t('idea.title')}</a></p>
+        <p class="foot-links small"><button type="button" class="link-plain" data-share data-url={u(`${lang}/`)} data-text={t('share.siteText')}>🔗 {t('share.site')}</button> · <a href={u(`${lang}/blog/`)} data-feature="blog">📰 Blog</a> · <a href={u(`${lang}/events/`)} data-feature="events">🔴 {t('ev.title')}</a> · <a href={u(`${lang}/ideas/`)} data-feature="ideas">💡 {t('idea.title')}</a></p>
         <form class="nl-form" data-nl><label for="nl-e" class="small">✉️ {t('nl.title')}</label>
           <div><input id="nl-e" type="email" required maxlength="200" placeholder={t('nl.ph')}><button class="btn btn-sm btn-primary">{t('nl.btn')}</button></div>
           <span class="nl-msg small muted"></span></form>
@@ -105,6 +105,7 @@ const year = new Date().getFullYear();
     import { initPwa, installApp, isStandalone, onChange } from '../lib/pwa';
     // Telefona kurulabilir uygulama
     initPwa();
+    import('../lib/share').then((m) => m.initShare());
     const refreshApp = () => {
       const inApp = isStandalone();
       document.querySelectorAll('[data-install]').forEach((b) => b.classList.toggle('hidden', inApp));

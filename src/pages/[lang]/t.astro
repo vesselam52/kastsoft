@@ -20,6 +20,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
 </Base>
 
 <script>
+  import { shareBtn } from '../../lib/share';
   import { sb } from '../../lib/supabase';
   import { esc, href, pageLang, safeUrl, t } from '../../lib/lang';
   import { setRef } from '../../lib/ref';
@@ -48,7 +49,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
     const av = safeUrl(r.avatar_url) ? `<img class="rc-av" src="${esc(r.avatar_url)}" alt="">` : `<span class="rc-av">${esc(name.charAt(0).toUpperCase())}</span>`;
     head.innerHTML = `${av}<div><h1>${esc(name)}${r.verified ? ' <span class="tick">✔</span>' : ''}</h1>
       <p class="muted" style="margin:.2rem 0 .6rem">@${esc(r.username)} · ${levelIcon[r.level] ?? ''} ${esc(t('rep.lvl.' + r.level))} · ${esc(t('shop.rep'))}</p>
-      ${r.bio ? `<p style="margin:0;white-space:pre-line">${esc(r.bio)}</p>` : ''}</div>`;
+      ${r.bio ? `<p style="margin:0;white-space:pre-line">${esc(r.bio)}</p>` : ''}
+      <div style="margin-top:.6rem">${shareBtn(location.href, name + ' · KastSoft')}</div></div>`;
     const { products } = await fetchProducts();
     const picks: string[] = r.picks ?? [];
     const list = picks.length ? picks.map((s) => products.find((p) => p.slug === s)).filter(Boolean) as typeof products : products.filter((p) => p.featured);

@@ -15,6 +15,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
 </Base>
 
 <script>
+  import { shareBtn } from '../../lib/share';
   import { fetchProduct, formatPrice } from '../../lib/products';
   import { coverHtml, badgesHtml } from '../../lib/render';
   import { esc, href, pageLang, safeUrl, t } from '../../lib/lang';
@@ -80,6 +81,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
             ${buy ? `<a class="link" href="${esc(withOfferCode(buy, k.code))}" target="_blank" rel="noopener">${esc(t('store.useCode'))} →</a>` : ''}</div>`).join('')}
           ${play ? `<a class="btn btn-block" href="${esc(href(`${lang}/play/?p=${encodeURIComponent(p.slug)}`))}" style="margin-top:.6rem">▶ ${esc(t('product.playNow'))}</a>` : ''}
           ${demo ? `<a class="btn btn-ghost btn-block" href="${esc(demo)}" target="_blank" rel="noopener" style="margin-top:.6rem">${esc(t('product.demo'))}</a>` : ''}
+          <div style="margin-top:.6rem">${shareBtn(location.href, title + ' · KastSoft', 'btn btn-ghost btn-block')}</div>
           <button class="fav-btn" id="fav" aria-pressed="${favs.has(p.slug)}" style="margin-top:.8rem">${favs.has(p.slug) ? '♥' : '♡'} ${esc(t('store.fav'))}</button>
           <p class="muted small" style="margin-top:1rem">🔒 ${esc(t('product.secure'))}</p>
           ${currentRef() ? `<p class="small" style="color:var(--ok)">${esc(t('product.refNote'))}</p>` : ''}
