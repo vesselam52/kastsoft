@@ -35,11 +35,15 @@ Sonra tarayıcıda http://localhost:4321 adresini aç.
 
 ## GitHub Pages'e yayın
 
-1. GitHub'da `kastsoft` adında depo aç ve kodu gönder.
-2. Depo **Settings > Pages > Source**: "GitHub Actions" seç.
-3. **Settings > Secrets and variables > Actions > Variables** kısmına `PUBLIC_SUPABASE_URL` ve `PUBLIC_SUPABASE_ANON_KEY` ekle.
-4. Her `main` gönderiminde site otomatik yayınlanır: `https://vesselam52.github.io/kastsoft/`
-5. Alan adı alınınca (ör. kastsoft.app) `BASE_PATH` değişkenini `/` ve `SITE_URL`'yi alan adı yap.
+Kod: https://github.com/vesselam52/kastsoft
+
+```powershell
+npm run deploy
+```
+
+Bu komut siteyi derler ve `gh-pages` dalına yükler. Site: https://vesselam52.github.io/kastsoft/ (1-2 dakikada güncellenir). Supabase bilgileri `.env` dosyasından alınır.
+
+Alan adı alınınca (ör. kastsoft.app): `BASE_PATH=/` ve `SITE_URL=https://kastsoft.app` ile yayınla.
 
 ## Temsilci linkleri nasıl çalışır
 
