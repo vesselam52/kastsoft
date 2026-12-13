@@ -27,13 +27,16 @@ Sonra tarayıcıda http://localhost:4321 adresini aç.
 | `supabase/005_gumroad_ilet.sql` | Ping'i Gumroad'daki önceki adrese (KAST lisans sistemi) de iletme |
 | `supabase/006_magaza.sql` | Satın alımlar (Kütüphanem), yorum/puan, favoriler, Gold üyelik |
 | `supabase/007_jeton.sql` | Jeton hareketleri: Gumroad'dan jeton paketi satılınca jeton otomatik yüklenir |
+| `supabase/008_basvuru_gumroad.sql` | Temsilci başvurusunda Gumroad e-postası |
+| `supabase/009_topluluk.sql` | Topluluk ve Tanış: profil, takip, arkadaşlık, gönderi, mesaj, grup, bildirim, engelle/şikayet, uyum skoru, sanal hediyeler |
+| `supabase/010_moderasyon.sql` | Şikayet yönetimi, topluluk istatistikleri |
 | `supabase/functions/gumroad-ping/` | Gumroad Ping alıcısı (Edge Function, "Verify JWT" kapalı) |
 | `tasarim-onerileri/` | Marka kararı ve logolar |
 
 ## Supabase kurulumu (bir kez)
 
 1. https://supabase.com adresinde ücretsiz proje aç.
-2. **SQL Editor > New query** içine `supabase/schema.sql` dosyasının tamamını yapıştır, **Run**. Sonra aynısını sırayla `002_yonetim.sql`, `003_temsilci.sql`, `004_gumroad.sql`, `005_gumroad_ilet.sql`, `006_magaza.sql` ve `007_jeton.sql` için yap. Edge Functions bölümünde `gumroad-ping` adıyla `supabase/functions/gumroad-ping/index.ts` içeriğini yayınla ve ayarlarından JWT doğrulamasını kapat; Ping adresi panelde Gumroad bağlantısı bölümünde görünür.
+2. **SQL Editor > New query** içine `supabase/schema.sql` dosyasının tamamını yapıştır, **Run**. Sonra aynısını sırayla `002_yonetim.sql`, `003_temsilci.sql`, `004_gumroad.sql`, `005_gumroad_ilet.sql`, `006_magaza.sql`, `007_jeton.sql`, `008_basvuru_gumroad.sql`, `009_topluluk.sql` ve `010_moderasyon.sql` için yap. Edge Functions bölümünde `gumroad-ping` adıyla `supabase/functions/gumroad-ping/index.ts` içeriğini yayınla ve ayarlarından JWT doğrulamasını kapat; Ping adresi panelde Gumroad bağlantısı bölümünde görünür.
 3. **Project Settings > API** sayfasından `Project URL` ve `anon public` anahtarını al.
 4. Proje klasöründe `.env` dosyası oluştur (`.env.example` örneğine bak) ve bu iki değeri yaz.
 5. **Authentication > URL Configuration** kısmına sitenin adresini ekle (ör. `https://vesselam52.github.io/kastsoft/**` ve `http://localhost:4321/**`).
