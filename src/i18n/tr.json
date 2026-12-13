@@ -318,7 +318,7 @@
   "store.goldLoginFirst": "Önce giriş yap ki Gold hesabına kendiliğinden tanımlansın.",
   "rep.tok.t": "Jeton paketleri",
   "rep.tok.d": "Sattırdığın her jeton paketinde, seviyeden bağımsız",
-  "rep.sim.tok": "Ayda kaç jeton paketi? (ort. ₺99)",
+  "rep.sim.tok": "Ayda kaç jeton paketi? (ort. $25)",
   "rep.sim.tokOut": "Jeton paketlerinden ek kazanç",
   "rep.sim.perMonth": "ay",
   "rep.pay.t": "Kazancını nasıl alırsın?",

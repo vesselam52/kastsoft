@@ -106,7 +106,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
     const m = (s * p * r) / 100;
     $('o-month').textContent = money(m); $('o-year').textContent = money(m * 12);
     const tk = Number($<HTMLInputElement>('s-tok').value); $('v-tok').textContent = String(tk);
-    $('o-tok').textContent = money((tk * 99 * lv.rate_tokens) / 100, 'TRY') + ' / ' + t('rep.sim.perMonth');
+    $('o-tok').textContent = money((tk * 25 * lv.rate_tokens) / 100) + ' / ' + t('rep.sim.perMonth');
   }
   function tokens(on: boolean) {
     ['tok-rate', 'tok-f', 'o-tok-l'].forEach((id) => $(id).classList.toggle('hidden', !on));
