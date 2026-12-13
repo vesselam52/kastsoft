@@ -2,14 +2,14 @@
 // (eksik anahtarlar Türkçe gösterilir).
 export const adminDict: Record<string, Record<string, string>> = {
   tr: {
-    'gold.isOn': '● Gold açık', 'gold.isOff': 'Gold kapalı', 'gold.todoTitle': 'Gumroad\'da da şunları güncelle', 'gold.todoDone': 'Gumroad\'da yaptım',
+    'gold.isOn': '● Gold açık', 'gold.isOff': 'Gold kapalı', 'gold.todoTitle': 'Bir adım kaldı: Gumroad\'da da değişmesi gerekenler', 'gold.todoDone': 'Tamam, yapıldı', 'gold.todoHelp': 'Bunu kendin yapmak zorunda değilsin: bana (Claude\'a) "Gumroad\'ı güncelle" yazman yeterli, ben yaparım. Yapılınca "Tamam, yapıldı"ya bas.',
     'gold.sStatus': 'Durum', 'gold.enabled': 'Gold açık (sitede Gold sayfası ve menüde ★ Gold görünür)', 'gold.sPrice': 'Gumroad ürünü ve fiyat',
     'gold.sProducts': 'Gold\'a dahil (Gold üyelere ücretsiz) ürünler', 'gold.productsHint': 'İşaretlediğin ürünler Gold üyelere ücretsiz kodla, diğerleri indirim koduyla verilir.',
     'gold.freeProduct': 'zaten ücretsiz', 'gold.sPage': 'Gold sayfasındaki yazılar', 'gold.needUrl': 'Gold\'u açmak için Gumroad linki gerekli.',
-    'gold.syncNote': 'Gumroad fiyat ve kodların değiştirilmesine dışarıdan izin vermiyor. Burada fiyatı, ürünleri ya da yüzdeyi değiştirince üstte "Gumroad\'da da şunları güncelle" listesi çıkar; Gumroad\'da yapınca "Gumroad\'da yaptım"a bas.',
-    'gold.tPrice': 'Gumroad > Products > KastSoft Gold: aylık fiyatı {p} yap.', 'gold.tYearly': 'Gumroad > Products > KastSoft Gold: yıllık seçenek ekle, fiyatı {p} yap.',
-    'gold.tFree': 'Gumroad > Discounts > {c}: ürün listesini şöyle yap: {list}.', 'gold.tDisc': 'Gumroad > Discounts > {c}: ürün listesini Gold\'a dahil olmayan ücretli ürünler yap.',
-    'gold.tPercent': 'Gumroad > Discounts > {c}: indirimi %{n} yap.', 'gold.tCode': 'Gumroad > Discounts: "{c}" kodu Gumroad\'da var olmalı (yoksa oluştur).',
+    'gold.syncNote': 'Burada fiyatı, ücretsiz ürünleri ya da indirimi değiştirince Gumroad\'da da değişmesi gerekir. Üstte kısa bir liste çıkar; bana "Gumroad\'ı güncelle" yazman yeterli.',
+    'gold.tPrice': 'Gumroad\'daki Gold aylık fiyatı {p} olmalı.', 'gold.tYearly': 'Gumroad\'da Gold için {p} fiyatlı yıllık seçenek olmalı.',
+    'gold.tFree': 'Gold üyelere ücretsiz kod ({c}) şu ürünlerde geçerli olmalı: {list}.', 'gold.tDisc': 'İndirim kodu ({c}) geri kalan bütün ücretli ürünlerde geçerli olmalı.',
+    'gold.tPercent': 'İndirim kodu ({c}) %{n} indirim yapmalı.', 'gold.tCode': '"{c}" kodu Gumroad\'da oluşturulmalı.',
 
     'nav.gold': 'Gold üyelik', 'nav.reviews': 'Yorumlar', 'nav.purchases': 'Satın alımlar',
     'hint.reviews': 'Ürünü satın alanların yorumları. Uygunsuz olanı "Gizle" ile kaldır, istersen cevap yaz (ürün sayfasında "KastSoft:" olarak görünür).',
@@ -131,7 +131,7 @@ export const adminDict: Record<string, Record<string, string>> = {
     'soon.ideas': 'İstek kutusu ve oylama', 'soon.ai': 'Yapay zekâ asistanı Kast', 'soon.push': 'Uygulamaya anlık bildirim',
   },
   en: {
-    'gold.isOn': '● Gold on', 'gold.isOff': 'Gold off', 'gold.todoTitle': 'Also update these on Gumroad', 'gold.todoDone': 'Done on Gumroad',
+    'gold.isOn': '● Gold on', 'gold.isOff': 'Gold off', 'gold.todoTitle': 'One step left: changes needed on Gumroad', 'gold.todoDone': 'OK, done', 'gold.todoHelp': 'You don\'t have to do this yourself: just tell Claude "update Gumroad". Press "OK, done" afterwards.',
     'gold.sStatus': 'Status', 'gold.enabled': 'Gold on (Gold page and ★ Gold menu item visible)', 'gold.sPrice': 'Gumroad product and price',
     'gold.sProducts': 'Gold-included (free for Gold) products', 'gold.productsHint': 'Checked products are free for Gold members via the free code; others use the discount code.',
     'gold.freeProduct': 'already free', 'gold.sPage': 'Gold page texts', 'gold.needUrl': 'A Gumroad link is required to turn Gold on.',

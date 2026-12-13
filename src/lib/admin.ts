@@ -813,7 +813,7 @@ async function goldPage() {
   main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.gold'))}</h2><div class="sec-act">
       <span class="badge ${on ? 'badge-gold' : 'badge-accent'}">${esc(a(on ? 'gold.isOn' : 'gold.isOff'))}</span>
       ${g.gumroad_url ? `<a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="${esc(href(`${L}/gold/`))}">↗ ${esc(a('view'))}</a>` : ''}</div></div>
-    ${todo.length ? `<div class="card gcard gtodo"><h3>⚠ ${esc(a('gold.todoTitle'))}</h3><ul>${todo.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    ${todo.length ? `<div class="card gcard gtodo"><h3>⚠ ${esc(a('gold.todoTitle'))}</h3><p class="small">${esc(a('gold.todoHelp'))}</p><ul>${todo.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="form-btns"><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://gumroad.com/products">↗ Gumroad > Products</a>
       <a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://gumroad.com/checkout/discounts">↗ Gumroad > Discounts</a>
       <button type="button" class="btn btn-sm btn-primary" data-todo-done>✓ ${esc(a('gold.todoDone'))}</button></div></div>` : ''}
@@ -870,7 +870,7 @@ async function goldPage() {
     if (gNew.yearly_price !== (g.yearly_price ?? '') && gNew.yearly_price) add(a('gold.tYearly').replace('{p}', gNew.yearly_price));
     const changed = products.filter((p) => !!p.gold_included !== inc.has(p.slug));
     if (changed.length) {
-      const names = products.filter((p) => inc.has(p.slug)).map((p) => tl(p.title)).join(', ') || '–';
+      const names = products.filter((p) => inc.has(p.slug) && Number(p.price) > 0).map((p) => tl(p.title)).join(', ') || '–';
       add(a('gold.tFree').replace('{c}', vNew.free_code || '?').replace('{list}', names));
       add(a('gold.tDisc').replace('{c}', vNew.discount_code || '?'));
     }
