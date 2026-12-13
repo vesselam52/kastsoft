@@ -125,5 +125,6 @@
   "footer.adult": "The community area is for people aged 18 and over only.",
   "footer.language": "Language",
   "common.error": "Something went wrong, please try again.",
-  "common.loading": "Loading..."
+  "common.loading": "Loading...",
+  "home.noProducts": "Products are coming here very soon!"
 }

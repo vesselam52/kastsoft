@@ -125,5 +125,6 @@
   "footer.adult": "Topluluk bölümü yalnızca 18 yaş ve üzeri içindir.",
   "footer.language": "Dil",
   "common.error": "Bir sorun oldu, lütfen tekrar dene.",
-  "common.loading": "Yükleniyor..."
+  "common.loading": "Yükleniyor...",
+  "home.noProducts": "Ürünler çok yakında burada!"
 }

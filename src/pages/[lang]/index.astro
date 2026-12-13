@@ -79,13 +79,14 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
 <script>
   import { fetchProducts } from '../../lib/products';
   import { productCard } from '../../lib/render';
-  import { pageLang } from '../../lib/lang';
+  import { esc, pageLang, t } from '../../lib/lang';
 
   const lang = pageLang();
   fetchProducts().then(({ products }) => {
     const list = products.filter((p) => p.featured).slice(0, 6);
     const el = document.getElementById('featured')!;
-    el.innerHTML = (list.length ? list : products.slice(0, 6)).map((p) => productCard(p, lang)).join('');
+    const shown = list.length ? list : products.slice(0, 6);
+    el.innerHTML = shown.length ? shown.map((p) => productCard(p, lang)).join('') : `<p class="muted">${esc(t('home.noProducts'))}</p>`;
   });
 </script>
 

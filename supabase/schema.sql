@@ -31,6 +31,11 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin' and not is_blocked)
 $$;
 
+-- Yönetici e-postaları: bu listedeki e-postayla kayıt olan otomatik yönetici olur.
+-- (Kimse okuyamaz; sadece SQL Editor'den eklenir.)
+create table if not exists public.admin_emails (email text primary key);
+alter table public.admin_emails enable row level security;
+
 -- Yeni kayıtta profil oluştur. 18 yaşından küçükse kayıt reddedilir.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -47,8 +52,9 @@ begin
   while exists (select 1 from public.profiles where username = uname) loop
     uname := left(uname, 18) || floor(random() * 9000 + 1000)::int;
   end loop;
-  insert into public.profiles (id, username, display_name, birth_date)
-  values (new.id, uname, coalesce(m ->> 'full_name', m ->> 'name', uname), bd);
+  insert into public.profiles (id, username, display_name, birth_date, role)
+  values (new.id, uname, coalesce(m ->> 'full_name', m ->> 'name', uname), bd,
+    case when exists (select 1 from public.admin_emails a where lower(a.email) = lower(new.email)) then 'admin' else 'user' end);
   return new;
 end $$;
 
@@ -149,6 +155,7 @@ end $$;
 grant execute on function public.admin_stats() to authenticated;
 
 -- ─── İLK YÖNETİCİ ──────────────────────────────────────────────────────────
--- Sitede kendi e-postanla kayıt olduktan sonra aşağıdaki satırın başındaki
--- "--" işaretini sil, e-postanı yaz ve sadece bu satırı çalıştır:
--- update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'SENIN@EPOSTAN.com');
+-- Kendi e-postanı yönetici listesine ekle (kayıt olmadan önce):
+--   insert into public.admin_emails values ('SENIN@EPOSTAN.com');
+-- Zaten kayıtlıysan ayrıca:
+--   update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'SENIN@EPOSTAN.com');
