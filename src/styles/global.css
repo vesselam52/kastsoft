@@ -598,3 +598,62 @@ body.has-app-bar .ls-pop { bottom: 86px; }
 .pt.can .chip-c { box-shadow: 0 0 0 2px #ffd166, 0 2px 3px rgba(0,0,0,.6); }
 .myhand .pcard { margin-left: -20px; }
 @media (max-width: 900px) { .myhand .pcard { margin-left: -30px; } .myhand { flex-wrap: nowrap; } }
+
+/* ═══ Beyaz taşlar, siyah-beyaz pullar ═══ */
+.tile { background: linear-gradient(180deg, #ffffff 0%, #fafafa 65%, #eeeeee 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -5px 0 #dcdcdc, inset 0 -6px 0 #c4c4c4, 0 3px 5px rgba(0,0,0,.45); }
+.tile.wild { box-shadow: inset 0 -5px 0 #dcdcdc, inset 0 -6px 0 #c4c4c4, 0 0 0 2px #f7c948, 0 3px 8px rgba(247,201,72,.6); }
+.tile.sel { box-shadow: inset 0 -5px 0 #dcdcdc, 0 0 0 3px var(--accent), 0 10px 12px rgba(0,0,0,.4); }
+.tile.back { background: linear-gradient(180deg, #f4f4f4, #dedede); box-shadow: inset 0 0 0 4px #fff, inset 0 -5px 0 #c4c4c4, 0 3px 5px rgba(0,0,0,.45); }
+.tile.empty { background: rgba(0,0,0,.18); box-shadow: inset 0 2px 6px rgba(0,0,0,.45); }
+.okey .deck .tile { box-shadow: inset 0 0 0 4px #fff, 3px 3px 0 #d0d0d0, 6px 6px 0 #b0b0b0, 8px 9px 10px rgba(0,0,0,.5); }
+.tbacks i { background: linear-gradient(#ffffff, #dcdcdc); }
+.chip-c.w { background: repeating-radial-gradient(circle at 50% 50%, #ffffff 0 3px, #ececec 3px 4px), #fff; color: #222;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.15), inset 0 2px 0 #fff, 0 2px 3px rgba(0,0,0,.6); }
+.chip-c.b { background: repeating-radial-gradient(circle at 50% 50%, #1a1a1a 0 3px, #0a0a0a 3px 4px), #111; color: #eee;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.18), 0 2px 3px rgba(0,0,0,.6); }
+.die { background: linear-gradient(145deg, #ffffff, #f0f0f0); box-shadow: inset 0 -3px 0 #cfcfcf, 0 4px 8px rgba(0,0,0,.55); }
+.die i.on { background: radial-gradient(circle at 35% 35%, #444, #000); }
+
+/* ═══ Telefon: oyun önce gelir ═══ */
+@media (max-width: 700px) {
+  .gm-room.wrap { width: calc(100% - 12px); }
+  .gm-room .gm-top h1 { font-size: 1.2rem; }
+  .gm-seats { flex-wrap: nowrap; overflow-x: auto; gap: .3rem; margin-bottom: .4rem; scrollbar-width: none; }
+  .gm-seats .seat { padding: .25rem .45rem; flex: none; } .gm-seats .av { width: 26px !important; height: 26px !important; }
+  .gm-grid { margin-top: .4rem; gap: .8rem; }
+  .felt { margin: 12px 4px; border-radius: 40px / 34px; box-shadow: 0 0 0 6px #6a3d1a, 0 0 0 8px #3d220d, 0 10px 24px rgba(0,0,0,.6), inset 0 0 40px rgba(0,0,0,.5); }
+  /* okey */
+  .okw { --tw: calc((100vw - 34px) / 14); }
+  .okey.ctable { height: 210px; }
+  .okey .ctable .opp small, .ctable .opp small { font-size: .68rem; }
+  .dpile.p-left, .dpile.p-top { left: 22px; } .dpile.p-right, .dpile.p-me { right: 22px; }
+  .dpile.p-left, .dpile.p-me { bottom: 14px; } .dpile.p-top, .dpile.p-right { top: 14px; }
+  .okey .center { gap: 1rem; }
+  .istaka { padding: 6px 4px 5px; margin: .7rem auto .4rem; gap: 5px; border-radius: 8px 8px 12px 12px; }
+  .shelf { gap: 0; border-bottom-width: 5px; padding-bottom: 4px; }
+  .tile { height: calc(var(--tw) * 1.5); border-radius: 4px; font-size: calc(var(--tw) * .62); }
+  .slot { height: calc(var(--tw) * 1.5); }
+  .ok-act { gap: .35rem; } .ok-act .muted { flex-basis: 100%; text-align: center; }
+  /* batak */
+  .batak.ctable { height: 250px; }
+  .pcard { width: 54px; height: 78px; } .pcard .pip { font-size: 1.7rem; } .pcard .face { inset: 16px 9px; font-size: 1.4rem; } .pcard .cn { font-size: .82rem; }
+  .myhand { padding: 1.2rem 0 .4rem; justify-content: center; }
+  .myhand .pcard { margin-left: -32px; } .myhand .pcard:first-child { margin-left: 0; }
+  .backs .pcard { width: 28px; height: 40px; margin-left: -22px; }
+  .ctable .r1 .backs .pcard, .ctable .r3 .backs .pcard { width: 40px; height: 28px; margin: -22px 0 0; }
+  .bt-act { flex-wrap: wrap; justify-content: center; gap: .3rem; }
+  .bt-act .btn { min-width: 40px; min-height: 40px; }
+  /* tavla */
+  .tavla { flex-direction: column; gap: .4rem; }
+  .tv-board { margin: 6px 4px; padding: 5px; box-shadow: 0 0 0 5px #6b3f1d, 0 0 0 6px #3b200b, 0 10px 24px rgba(0,0,0,.6); }
+  .tv-row { height: 150px; padding: 0 1px; grid-template-columns: repeat(6, 1fr) 18px repeat(6, 1fr); gap: 1px; }
+  .chip-c { width: 94%; }
+  .tv-mid { height: 46px; } .die { width: 32px; height: 32px; padding: 5px; }
+  .tv-off { width: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 6px; }
+  .off-me { min-height: 44px; padding: .3rem 1.2rem; }
+  .tv-act .btn { min-height: 44px; }
+  /* satranç */
+  .chess { width: calc(100vw - 30px); box-shadow: 0 0 0 6px #5b3416, 0 0 0 8px #2f1a08, 0 10px 24px rgba(0,0,0,.6); margin: 10px auto; }
+  .chess .sq { font-size: calc((100vw - 30px) / 8 * .8); }
+}
