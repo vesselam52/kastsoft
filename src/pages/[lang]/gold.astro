@@ -25,7 +25,7 @@ const t = useT(lang);
         <p class="muted small">{t('store.goldHow')}</p>
       </div>
     </div>
-    <h2 style="margin-top:2.5rem">★ {t('store.goldProducts')}</h2>
+    <h2 id="g-prod-h" style="margin-top:2.5rem">★ {t('store.goldProducts')}</h2>
     <div id="g-products" class="grid"></div>
   </section>
 </Base>
@@ -65,7 +65,8 @@ const t = useT(lang);
           : `<p class="small" style="margin-top:.6rem"><a class="link" href="${href(`${lang}/login/`)}">${esc(t('nav.login'))}</a> · ${esc(t('store.goldLoginFirst'))}</p>`}`;
     }
     const inc = products.filter((p) => p.gold_included);
-    $('g-products').innerHTML = inc.length ? inc.map((p) => productCard(p, lang)).join('') : `<p class="muted">${esc(t('store.goldNoProducts'))}</p>`;
+    $('g-products').innerHTML = inc.map((p) => productCard(p, lang)).join('');
+    if (!inc.length) $('g-prod-h').classList.add('hidden');
   })();
 </script>
 
