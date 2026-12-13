@@ -742,5 +742,7 @@
   "share.site": "Siteyi paylaş",
   "share.siteText": "KastSoft: uygulamalar, oyunlar ve yeni insanlarla tanışma bir arada",
   "share.games": "Oyunları paylaş",
-  "share.gamesText": "KastSoft'ta okey, batak, tavla ve satranç oynayalım!"
+  "share.gamesText": "KastSoft'ta okey, batak, tavla ve satranç oynayalım!",
+  "upd.text": "Sitenin yeni sürümü hazır.",
+  "upd.btn": "Yenile"
 }

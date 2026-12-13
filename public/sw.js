@@ -1,7 +1,7 @@
 // KastSoft service worker.
 // Sayfalar her zaman önce internetten alınır (uygulama hep güncel kalır);
 // internet yoksa son kaydedilen kopya gösterilir.
-const CACHE = 'ks-v1';
+const CACHE = 'ks-v2';
 const SCOPE = self.registration.scope; // ör. https://vesselam52.github.io/kastsoft/
 
 self.addEventListener('install', (e) => {
@@ -31,7 +31,16 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  // Diğer dosyalar: önbellekten hızlı ver, arkada yenile
+  // version.json ve adı sabit dosyalar: önce internet (eski sürüm takılı kalmasın)
+  const u = new URL(req.url);
+  if (!u.pathname.includes('/_astro/')) {
+    e.respondWith((async () => {
+      try { const res = await fetch(req, { cache: 'no-store' }); if (res.ok) (await caches.open(CACHE)).put(req, res.clone()); return res; }
+      catch { return (await caches.match(req)) || Response.error(); }
+    })());
+    return;
+  }
+  // _astro/ dosyaları (adında sürüm kodu var): önbellekten hızlı ver, arkada yenile
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req);

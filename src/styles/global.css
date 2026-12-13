@@ -762,3 +762,5 @@ html { color-scheme: dark only; }
 /* Samsung Internet: sitenin kendi koyu teması olduğunu bildir, sayfayı yeniden karartmasın */
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark only; } }
 @media (prefers-color-scheme: light) { :root { color-scheme: dark only; } }
+.upd-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 2100; display: flex; gap: .7rem; align-items: center;
+  background: var(--bg-card, #1e2540); border: 1px solid var(--accent); border-radius: 14px; padding: .55rem .7rem .55rem 1rem; box-shadow: 0 10px 30px rgba(0,0,0,.5); white-space: nowrap; }

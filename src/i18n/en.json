@@ -742,5 +742,7 @@
   "share.site": "Share the site",
   "share.siteText": "KastSoft: apps, games and meeting new people in one place",
   "share.games": "Share games",
-  "share.gamesText": "Let's play okey, batak, backgammon and chess on KastSoft!"
+  "share.gamesText": "Let's play okey, batak, backgammon and chess on KastSoft!",
+  "upd.text": "A new version of the site is ready.",
+  "upd.btn": "Refresh"
 }
