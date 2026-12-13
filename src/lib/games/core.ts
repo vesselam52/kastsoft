@@ -161,6 +161,8 @@ export const SUIT: Record<string, string> = { S: '♠', H: '♥', D: '♦', C: '
 export const RANK: Record<number, string> = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 export const cardHtml = (c: string, attrs = '') => {
   const s = c[0], v = Number(c.slice(1));
-  return `<button class="pcard ${s === 'H' || s === 'D' ? 'red' : ''}" data-card="${c}" ${attrs}><span>${RANK[v] ?? v}</span><span>${SUIT[s]}</span></button>`;
+  const r = RANK[v] ?? v; const su = SUIT[s];
+  const face = v >= 11 && v <= 13 ? `<b class="face">${({ 11: '♞', 12: '♛', 13: '♚' } as Record<number, string>)[v]}</b>` : `<b class="pip">${su}</b>`;
+  return `<button class="pcard ${s === 'H' || s === 'D' ? 'red' : ''}" data-card="${c}" ${attrs}><span class="cn tl">${r}<i>${su}</i></span>${face}<span class="cn br">${r}<i>${su}</i></span></button>`;
 };
 export const cardBack = () => '<span class="pcard back"></span>';

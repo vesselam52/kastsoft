@@ -1,4 +1,5 @@
 // Tavla (tavla/backgammon): zarlar sunucuda atılır, hamle kuralları, bot
+import { enableDrag } from './drag';
 import { t, esc } from '../lang';
 import { gameErr, sleep, type Ctx, type Engine } from './core';
 
@@ -131,20 +132,27 @@ export const tavla: Engine = {
     });
     ctx.el.querySelector('[data-undo]')?.addEventListener('click', () => { work = null; tavla.render(ctx); });
     ctx.el.querySelector('[data-done]')?.addEventListener('click', async (e) => { (e.target as HTMLButtonElement).disabled = true; await finishTurn(ctx, work!.s); });
-    ctx.el.querySelector('.tavla')!.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pt]'); if (!b) return;
-      const i = Number(b.dataset.pt);
+    const pick = (i: number) => {
       if (selFrom !== null && tos.has(i)) {
         const m = can.filter((x) => x[0] === selFrom && x[1] === i).sort((a, b2) => a[2] - b2[2])[0];
         work!.s = doStep(work!.s, w, m); selFrom = null;
         tavla.render(ctx);
-        // tek seçenek kaldıysa ve hamle bitti ise kendiliğinden bitir
         if (!allowed(work!.s, w).length) setTimeout(() => ctx.el.querySelector<HTMLButtonElement>('[data-done]')?.focus(), 50);
         return;
       }
       selFrom = froms.has(i) ? i : null;
-      // tek hedef varsa doğrudan oyna
       tavla.render(ctx);
+    };
+    enableDrag(ctx.el.querySelector<HTMLElement>('.tavla')!, {
+      handle: '[data-pt]', target: '[data-pt]',
+      onTap: (src) => pick(Number(src.dataset.pt)),
+      onDrop: (src, dst) => {
+        const from = Number(src.dataset.pt); if (!froms.has(from)) return;
+        selFrom = from;
+        if (!dst) return tavla.render(ctx);
+        const to = Number(dst.dataset.pt);
+        if (can.some((m) => m[0] === from && m[1] === to)) { pick(to); } else tavla.render(ctx);
+      },
     });
   },
   async bot(ctx, seat) {
@@ -164,5 +172,13 @@ export const tavla: Engine = {
 const isBotSeat = (ctx: Ctx, seat: number) => { const p = ctx.players.find((x) => x.seat === seat); return !!p && (p.is_bot || p.left_game); };
 const barChips = (s: TS, ci: number, can: boolean, sel: boolean) =>
   `<button class="bar-in ${can ? 'can' : ''} ${sel ? 'sel' : ''}" data-pt="-1">${Array.from({ length: s.bar[ci] }, () => `<span class="chip-c ${ci === 0 ? 'w' : 'b'}"></span>`).join('')}</button>`;
-const PIPS = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-const dice = (s: TS) => s.dice ? `<span class="dice ${s.rolled ? '' : 'old'}">${s.dice.map((d) => `<b>${PIPS[d]}</b>`).join('')}</span>${s.rolled ? `<small>${s.left.join(' · ')}</small>` : ''}` : '';
+// Zar yüzü: 3x3 ızgarada noktalar
+const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const die = (d: number, used: boolean) => `<span class="die ${used ? 'used' : ''}">${Array.from({ length: 9 }, (_, i) => `<i${PIPS[d].includes(i) ? ' class="on"' : ''}></i>`).join('')}</span>`;
+const left = (s: TS) => s.left ?? [];
+const dice = (s: TS) => {
+  if (!s.dice) return '';
+  const dbl = s.dice[0] === s.dice[1]; const l = left(s);
+  const used = (d: number, i: number) => s.rolled && !dbl && !l.includes(d) && !(i === 1 && s.dice![0] === d);
+  return `<span class="dice ${s.rolled ? 'roll' : 'old'}">${s.dice.map((d, i) => die(d, used(d, i))).join('')}</span>${s.rolled && dbl ? `<small>×${l.length}</small>` : ''}`;
+};

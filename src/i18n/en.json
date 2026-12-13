@@ -696,5 +696,10 @@
   "soc.n.idea_planned": "Your idea is planned",
   "soc.n.idea_in_progress": "Your idea is being built",
   "soc.n.idea_done": "Your idea is done 🎉",
-  "soc.n.idea_declined": "Your idea was declined"
+  "soc.n.idea_declined": "Your idea was declined",
+  "gm.ok.autoRun": "Auto-arrange",
+  "gm.ok.drawHint2": "Draw from the deck or the tile your left neighbour discarded: tap it or drag it onto your rack.",
+  "gm.ok.throwHint2": "Drag the tile you want to discard onto the discard spot at the bottom right (or select it and press Discard).",
+  "gm.ok.canFinish": "Your hand can finish! Select the glowing tile and press Finish 🏁",
+  "gm.ok.dragHint": "Drag tiles to arrange them anywhere. Auto-arrange groups your sets for you."
 }

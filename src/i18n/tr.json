@@ -696,5 +696,10 @@
   "soc.n.idea_planned": "Fikrin planlandı",
   "soc.n.idea_in_progress": "Fikrin yapılıyor",
   "soc.n.idea_done": "Fikrin yapıldı 🎉",
-  "soc.n.idea_declined": "Fikrin yapılmayacak"
+  "soc.n.idea_declined": "Fikrin yapılmayacak",
+  "gm.ok.autoRun": "Otomatik per",
+  "gm.ok.drawHint2": "Ortadaki desteden ya da soldakinin attığı taştan çek: dokun veya ıstakana sürükle.",
+  "gm.ok.throwHint2": "Atmak istediğin taşı sağ alttaki atma yerine sürükle (ya da seçip At'a bas).",
+  "gm.ok.canFinish": "Elin bitmeye hazır! Parlayan taşı seç ve Bitir'e bas 🏁",
+  "gm.ok.dragHint": "Taşları sürükleyerek istediğin yere diz. Otomatik per düğmesi perleri senin için dizer."
 }

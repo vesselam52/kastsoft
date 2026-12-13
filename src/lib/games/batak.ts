@@ -1,4 +1,5 @@
 // İhaleli batak: 4 kişi, 52 kart, kartlar sunucuda dağıtılır
+import { enableDrag } from './drag';
 import { t, esc } from '../lang';
 import { SUIT, cardHtml, cardBack, gameErr, type Ctx, type Engine } from './core';
 
@@ -145,18 +146,19 @@ export const batak: Engine = {
       act = `<div class="bt-act">${esc(t('gm.bt.roundEnd'))}: ${s.roundPts.map((p, i) => `${esc(ctx.seatName(i))} <b>${p > 0 ? '+' : ''}${p}</b>`).join(' · ')}</div>`;
     }
     const table = `<table class="bt-tot"><tr>${[0, 1, 2, 3].map((i) => `<th>${esc(ctx.seatName(i))}</th>`).join('')}</tr><tr>${s.totals.map((x) => `<td>${x}</td>`).join('')}</tr></table>`;
-    ctx.el.innerHTML = `<div class="ctable batak">${seatsHtml}<div class="center">${center}</div></div>${act}
+    ctx.el.innerHTML = `<div class="ctable batak felt">${s.trump ? `<div class="trump-badge ${s.trump === 'H' || s.trump === 'D' ? 'red' : ''}">${esc(t('gm.bt.trump'))} <b>${SUIT[s.trump]}</b></div>` : ''}${seatsHtml}<div class="center">${center}</div></div>${act}
       <div class="myhand ${turn === ctx.view && playing ? 'turn' : ''}">${hand.map((c) => cardHtml(c, legal.has(c) ? 'data-ok' : (myTurn && s.phase === 'play' ? 'disabled' : ''))).join('')}</div>
       <div class="muted small center">${esc(ctx.seatName(ctx.view))}${s.bids[ctx.view] != null ? ` · ${s.bids[ctx.view] ? t('gm.bt.bid') + ' ' + s.bids[ctx.view] : t('gm.bt.pass')}` : ''}${s.phase === 'play' ? ` · ${s.tricks[ctx.view]} ${esc(t('gm.bt.tricks'))}` : ''}</div>${table}`;
     if (s.phase === 'roundEnd' && ctx.controls(turn)) nextRound(ctx, s);
     if (!myTurn) return;
+    const playCard = async (c: HTMLElement) => { c.classList.add('played'); try { await doPlay(ctx, s, turn, c.dataset.card!); } catch (err) { ctx.toast(gameErr(err), 'err'); } };
+    enableDrag(ctx.el, { handle: '.myhand [data-ok]', target: '.ctable', onTap: playCard, onDrop: (c, dst) => { if (dst) playCard(c); } });
     ctx.el.addEventListener('click', async (e) => {
       const el = e.target as HTMLElement;
-      const b = el.closest<HTMLElement>('[data-bid]'); const tr = el.closest<HTMLElement>('[data-trump]'); const c = el.closest<HTMLElement>('[data-card][data-ok]');
+      const b = el.closest<HTMLElement>('[data-bid]'); const tr = el.closest<HTMLElement>('[data-trump]');
       try {
         if (b) await doBid(ctx, s, turn, Number(b.dataset.bid));
         else if (tr) await doTrump(ctx, s, tr.dataset.trump!);
-        else if (c) { c.classList.add('played'); await doPlay(ctx, s, turn, c.dataset.card!); }
       } catch (err) { ctx.toast(gameErr(err), 'err'); }
     });
   },

@@ -1,4 +1,5 @@
 // Satranç: kurallar (rok, geçerken alma, terfi, mat/pat), basit bot
+import { enableDrag } from './drag';
 import { t, esc } from '../lang';
 import type { Ctx, Engine } from './core';
 
@@ -160,7 +161,7 @@ function bestMove(s: CS): Mv {
 }
 
 // ─── Motor ───────────────────────────────────────────────────────────────
-const GLYPH: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const GLYPH: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟\uFE0E' };
 let sel = -1;
 
 async function play(ctx: Ctx, s: CS, m: Mv) {
@@ -210,21 +211,21 @@ export const chess: Engine = {
     html += `<div class="ch-caps"><span class="pc w">${lost(true)}</span><span class="pc b">${lost(false)}</span></div>`;
     ctx.el.innerHTML = html;
     if (!myTurn) return;
-    ctx.el.querySelector('.chess')!.addEventListener('click', async (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-sq]'); if (!b) return;
-      const i = Number(b.dataset.sq);
-      if (targets.has(i)) {
-        let m = ms.filter((x) => x.f === sel && x.t === i);
-        if (m.length > 1) {
-          const ch = await promoPick(ctx, s.w);
-          m = m.filter((x) => x.p?.toLowerCase() === ch);
-        }
-        sel = -1;
-        await play(ctx, s, m[0]);
-        return;
-      }
-      sel = own(s.b[i], s.w) ? i : -1;
-      chess.render(ctx);
+    const go = async (from: number, i: number) => {
+      let m = ms.filter((x) => x.f === from && x.t === i);
+      if (!m.length) { sel = own(s.b[i], s.w) ? i : -1; return chess.render(ctx); }
+      if (m.length > 1) { const ch = await promoPick(ctx, s.w); m = m.filter((x) => x.p?.toLowerCase() === ch); }
+      sel = -1;
+      await play(ctx, s, m[0]);
+    };
+    enableDrag(ctx.el.querySelector<HTMLElement>('.chess')!, {
+      handle: '[data-sq]', target: '[data-sq]',
+      onTap: (src) => { const i = Number(src.dataset.sq); if (targets.has(i)) go(sel, i); else { sel = own(s.b[i], s.w) ? i : -1; chess.render(ctx); } },
+      onDrop: (src, dst) => {
+        const f = Number(src.dataset.sq); if (!own(s.b[f], s.w)) return;
+        if (!dst) { sel = f; return chess.render(ctx); }
+        go(f, Number(dst.dataset.sq));
+      },
     });
   },
   async bot(ctx) {
