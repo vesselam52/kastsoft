@@ -91,11 +91,19 @@ export class RoomCtl {
     if (!data) return this.refresh();
     if (data.version !== this.room?.version) await this.refresh();
   }
-  private refreshing: Promise<void> | null = null;
+  private loading = false; private again = false;
+  /** Yeniden yükle. Yükleme sürerken gelen istekler birleştirilir; takılan istek 10 sn'de bırakılır. */
   async refresh() {
-    if (this.refreshing) return this.refreshing;
-    this.refreshing = (async () => { try { await this.load(); this.onChange(); } catch (e) { console.warn(e); } })();
-    await this.refreshing; this.refreshing = null;
+    if (this.loading) { this.again = true; return; }
+    this.loading = true;
+    try {
+      do {
+        this.again = false;
+        await Promise.race([this.load(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+        this.onChange();
+      } while (this.again);
+    } catch (e) { console.warn(e); }
+    finally { this.loading = false; }
   }
 
   async move(state: any, next: number, played: string[] = [], finish: Finish[] | null = null, scores: any = null) {
