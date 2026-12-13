@@ -591,3 +591,4 @@ body.has-app-bar .ls-pop { bottom: 86px; }
   .tv-row { height: 160px; } .die { width: 30px; height: 30px; padding: 5px; }
   .chess { box-shadow: 0 0 0 7px #5b3416, 0 0 0 9px #2f1a08, 0 14px 30px rgba(0,0,0,.6); }
 }
+.tile:not(.wild):not(.fake) i { font-size: calc(var(--tw, 44px) * .2); }

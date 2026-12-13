@@ -202,6 +202,7 @@ export function autoPairs(hand: string[], okey: string): { melds: Meld[]; rest: 
 export const ROW = 14, SLOTS = ROW * 2;
 const orderKey = (room: string, seat: number) => `okey2_${room}_${seat}`;
 let dropSlot = -1;
+const save = (room: string, seat: number, slots: (string | null)[]) => localStorage.setItem(orderKey(room, seat), JSON.stringify(slots));
 function arrange(room: string, seat: number, hand: string[]): (string | null)[] {
   let saved: (string | null)[] = [];
   try { saved = JSON.parse(localStorage.getItem(orderKey(room, seat)) || '[]'); } catch { /* yok */ }
@@ -213,9 +214,9 @@ function arrange(room: string, seat: number, hand: string[]): (string | null)[] 
     dropSlot = -1; if (i < 0) i = 0;
     slots[i] = x;
   }
+  if (left.length) save(room, seat, slots);   // yeni taşın yeri sonraki çizimlerde de korunsun
   return slots;
 }
-const save = (room: string, seat: number, slots: (string | null)[]) => localStorage.setItem(orderKey(room, seat), JSON.stringify(slots));
 function layout(groups: Meld[], rest: string[]): (string | null)[] {
   const slots: (string | null)[] = Array(SLOTS).fill(null); let pos = 0;
   const place = (g: string[]) => {
@@ -232,7 +233,7 @@ function layout(groups: Meld[], rest: string[]): (string | null)[] {
 const NAMES: Record<string, string> = { r: 'red', y: 'yel', b: 'blu', k: 'blk' };
 export const tileHtml = (x: string, okey: string, attrs = '') => x === 'j'
   ? `<button class="tile fake" data-tile="j" ${attrs}><span>♣</span><i>✦</i></button>`
-  : `<button class="tile ${NAMES[col(x)]} ${x === okey ? 'wild' : ''}" data-tile="${x}" ${attrs}><span>${num(x)}</span><i>${x === okey ? '★' : '♥'}</i></button>`;
+  : `<button class="tile ${NAMES[col(x)]} ${x === okey ? 'wild' : ''}" data-tile="${x}" ${attrs}><span>${num(x)}</span><i>${x === okey ? '★' : '●'}</i></button>`;
 const backs = (n: number) => `<span class="tbacks">${Array.from({ length: Math.min(n, 15) }, () => '<i></i>').join('')}</span>`;
 
 let sel = -1;
