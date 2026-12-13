@@ -33,3 +33,23 @@ export function productCard(p: Product, lang: string): string {
     </div>
   </a>`;
 }
+
+const medal = ['🥇', '🥈', '🥉'];
+const lvlIcon: Record<string, string> = { bronze: '🥉', silver: '🥈', gold: '🥇' };
+/** Sıralama kartı (ana sayfa ve aylık sıralama) */
+export function repCard(r: any, rank: number, lang: string): string {
+  const name = r.display_name || r.username;
+  const av = safeUrl(r.avatar_url)
+    ? `<img class="rc-av" src="${esc(r.avatar_url)}" alt="" loading="lazy">`
+    : `<span class="rc-av">${esc(name.charAt(0).toUpperCase())}</span>`;
+  let earn = '';
+  if (r.commission != null) {
+    try { earn = new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : lang, { style: 'currency', currency: r.currency || 'USD', maximumFractionDigits: 0 }).format(r.commission); } catch { earn = String(r.commission); }
+  }
+  return `<a class="rep-card card" href="${href(`${lang}/t/?u=${encodeURIComponent(r.username)}`)}">
+    <span class="rc-rank">${rank <= 3 ? medal[rank - 1] : '#' + rank}</span>${av}
+    <b>${esc(name)}${r.verified ? ' <span class="tick" title="✔">✔</span>' : ''}</b>
+    <span class="muted small">${lvlIcon[r.level] ?? ''} ${esc(t('rep.lvl.' + r.level))} · ${r.sales} ${esc(t('rep.board.sales'))}</span>
+    ${earn ? `<span class="rc-earn">${esc(earn)}</span>` : ''}
+  </a>`;
+}

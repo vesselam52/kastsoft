@@ -1,0 +1,310 @@
+---
+// Temsilci paneli: link + QR, paylaşım kiti, mini CRM, kazanç ve tıklama grafikleri, seviye, duyurular, vitrin, rehber
+import Base from '../../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../../i18n';
+
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+const tabs = ['home', 'share', 'crm', 'shop', 'guide'];
+const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥', shop: '🛍️', guide: '📘' };
+---
+<Base lang={lang} title={t('panel.title')} path="rep/panel/" noindex>
+  <section class="section wrap">
+    <h1>🤝 {t('panel.title')}</h1>
+    <div id="gate" class="notice">{t('common.loading')}</div>
+    <div id="rp" class="hidden">
+      <div class="chips tabs" role="tablist">
+        {tabs.map((id, i) => <button class="chip" role="tab" data-tab={id} aria-pressed={i === 0 ? 'true' : 'false'}>{icons[id]} {t('panel.tab.' + id)}</button>)}
+      </div>
+      <div id="tab-home" class="tab"></div>
+      <div id="tab-share" class="tab hidden"></div>
+      <div id="tab-crm" class="tab hidden"></div>
+      <div id="tab-shop" class="tab hidden"></div>
+      <div id="tab-guide" class="tab hidden card"></div>
+    </div>
+    <div id="rp-toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </section>
+</Base>
+
+<script>
+  import qrcode from 'qrcode-generator';
+  import { currentProfile, sb } from '../../../lib/supabase';
+  import { esc, href, pageLang, safeUrl, t } from '../../../lib/lang';
+  import { fetchProducts } from '../../../lib/products';
+  import { levelIcon, money, repLevels, repUrl } from '../../../lib/reps';
+  import { coverHtml } from '../../../lib/render';
+  import { loc, type Product } from '../../../lib/types';
+  import { mdLite } from '../../../lib/md';
+
+  const lang = pageLang();
+  const c = sb()!;
+  const $ = (id: string) => document.getElementById(id)!;
+  let D: any = null;
+  let products: Product[] = [];
+  let code = '';
+
+  const toast = (m: string, err = false) => {
+    const el = $('rp-toast'); el.textContent = m; el.className = 'toast' + (err ? ' err' : '');
+    clearTimeout((el as any)._t); (el as any)._t = setTimeout(() => (el.className = 'toast hidden'), 3000);
+  };
+  const copy = (s: string) => navigator.clipboard.writeText(s).then(() => toast(t('panel.copied')));
+  const qrUrl = (text: string) => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createDataURL(8, 16); };
+  const shareBtns = (url: string, msg: string, name: string) => {
+    const full = `${msg}\n${url}`;
+    return `<div class="share">
+      <button class="btn btn-sm" data-copy="${esc(url)}">🔗 ${esc(t('panel.copy'))}</button>
+      <a class="btn btn-sm wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(full)}">WhatsApp</a>
+      <a class="btn btn-sm tg" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(msg)}">Telegram</a>
+      <a class="btn btn-sm" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(full)}">X</a>
+      <button class="btn btn-sm" data-copy="${esc(full)}">📸 ${esc(t('panel.share.ig'))}</button>
+      <a class="btn btn-sm btn-ghost" download="kastsoft-${esc(name)}-qr.gif" href="${qrUrl(url)}">▦ QR</a>
+    </div>`;
+  };
+
+  // Sekmeler
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('hidden', x.id !== 'tab-' + b.dataset.tab));
+    history.replaceState(null, '', '#' + b.dataset.tab);
+  }));
+  document.addEventListener('click', (e) => {
+    const cp = (e.target as HTMLElement).closest<HTMLElement>('[data-copy]');
+    if (cp) copy(cp.dataset.copy!);
+  });
+
+  // ─── Özet ───
+  function home() {
+    const p = D.profile; const lv = repLevels(D.levels);
+    const total = Number(D.total_sales) || 0;
+    const next = p.level === 'bronze' ? ['silver', lv.silver_at] : p.level === 'silver' ? ['gold', lv.gold_at] : null;
+    const prevAt = p.level === 'silver' ? lv.silver_at : p.level === 'gold' ? lv.gold_at : 0;
+    const pct = next ? Math.min(100, Math.round(((total - prevAt) / Math.max(1, (next[1] as number) - prevAt)) * 100)) : 100;
+    const ym = new Date().toISOString().slice(0, 7);
+    const thisMonth = (D.sales as any[]).find((s) => String(s.month).startsWith(ym));
+    const link = repUrl(code);
+    const daily: { d: string; n: number }[] = D.clicks_daily ?? [];
+    const max = Math.max(1, ...daily.map((x) => x.n));
+    const news: any[] = D.news ?? [];
+    $('tab-home').innerHTML = `
+      ${p.affiliate ? '' : `<p class="notice err">${esc(t('panel.noAffiliate'))}</p>`}
+      <div class="card linkbox">
+        <div><span class="muted small">${esc(t('panel.link'))}</span><code>${esc(link)}</code></div>
+        ${shareBtns(link, (lv.share_text?.[lang] || lv.share_text?.tr || 'KastSoft'), 'link')}
+      </div>
+      <div class="stats4">
+        <div class="card lvlcard"><span class="muted small">${esc(t('panel.level'))}</span>
+          <b>${levelIcon[p.level] ?? ''} ${esc(t('rep.lvl.' + p.level))} · %${p.rate}</b>
+          <div class="prog"><span style="width:${pct}%"></span></div>
+          <span class="muted small">${next ? esc(t('panel.toNext').replace('{lvl}', t('rep.lvl.' + next[0])).replace('{n}', String(Math.max(0, (next[1] as number) - total)))) : esc(t('panel.max'))}</span></div>
+        <div class="card"><span class="muted small">${esc(t('panel.thisMonth'))}</span><b>${esc(money(thisMonth?.commission ?? 0, thisMonth?.currency))}</b></div>
+        <div class="card"><span class="muted small">${esc(t('panel.rank'))}</span><b>${D.rank ? '#' + D.rank : '–'}</b></div>
+        <div class="card"><span class="muted small">${esc(t('panel.clicks'))}</span><b>${D.clicks_30d}</b></div>
+        <div class="card"><span class="muted small">${esc(t('panel.totalSales'))}</span><b>${total}</b></div>
+      </div>
+      <div class="two">
+        <div class="card"><h3>${esc(t('panel.clicksChart'))}</h3>
+          <div class="bars">${daily.length ? daily.map((x) => `<div class="vb" title="${esc(x.d)}: ${x.n}"><span style="height:${(x.n / max) * 100}%"></span></div>`).join('') : `<p class="muted">–</p>`}</div></div>
+        <div class="card"><h3>📣 ${esc(t('panel.news'))}</h3>${news.length ? news.map((n) => `<div class="news"><b>${esc(loc(n.title, lang))}</b><span class="muted small">${new Date(n.created_at).toLocaleDateString(lang)}</span><div>${mdLite(loc(n.body, lang))}</div></div>`).join('') : `<p class="muted">${esc(t('panel.noNews'))}</p>`}</div>
+      </div>
+      <div class="two">
+        <div class="card"><h3>${esc(t('panel.salesTable'))}</h3>
+          ${(D.sales as any[]).length ? `<table class="tbl"><tr><th>${esc(t('panel.month'))}</th><th>${esc(t('panel.sales'))}</th><th>${esc(t('panel.gold'))}</th><th>${esc(t('panel.commission'))}</th></tr>
+          ${(D.sales as any[]).map((s) => `<tr><td>${new Date(s.month + 'T00:00:00').toLocaleDateString(lang, { month: 'short', year: 'numeric' })}</td><td>${s.sales}</td><td>${s.gold_subs}</td><td><b>${esc(money(s.commission, s.currency))}</b></td></tr>`).join('')}</table>` : `<p class="muted">–</p>`}
+          <p class="muted small" style="margin:.8rem 0 0">${esc(t('panel.salesNote'))}</p></div>
+        <div class="card"><h3>${esc(t('panel.topPages'))}</h3>${(D.top_pages as any[]).length ? `<table class="tbl">${(D.top_pages as any[]).map((r) => `<tr><td>${esc(r.path)}</td><td>${r.n}</td></tr>`).join('')}</table>` : `<p class="muted">–</p>`}</div>
+      </div>`;
+  }
+
+  // ─── Paylaşım kiti ───
+  function messages(p: Product, url: string): string[] {
+    const title = loc(p.title, lang), short = loc(p.short, lang);
+    return lang === 'tr' ? [
+      `${title}: ${short}\nBen denedim, bence bakmaya değer 👇`,
+      `Selam! İşine yarayabilir diye düşündüm: ${title}. ${short}`,
+      `🔥 ${title}\n${short}\nDetaylar ve satın alma linki aşağıda.`,
+    ] : [
+      `${title}: ${short}\nI tried it and think it is worth a look 👇`,
+      `Hi! Thought this might help you: ${title}. ${short}`,
+      `🔥 ${title}\n${short}\nDetails and the buy link below.`,
+    ];
+  }
+  function share() {
+    $('tab-share').innerHTML = `<p class="muted">${esc(t('panel.share.text'))}</p>` + products.map((p) => {
+      const url = repUrl(code, `${lang}/product/?u=${encodeURIComponent(p.slug)}`);
+      const msgs = messages(p, url);
+      return `<div class="card kit">
+        <div class="kit-img">${coverHtml(p, lang)}</div>
+        <div class="kit-body"><h3>${esc(loc(p.title, lang))}</h3>
+          <label class="muted small">${esc(t('panel.ai'))}</label>
+          <textarea class="msg" rows="3">${esc(msgs[0])}</textarea>
+          <div class="chips" style="margin:.4rem 0 .6rem">${msgs.map((m, i) => `<button class="chip" data-msg="${esc(m)}">${i + 1}</button>`).join('')}
+            ${safeUrl(p.cover_url) ? `<a class="chip" target="_blank" rel="noopener" href="${esc(p.cover_url!)}">🖼️ ${esc(t('panel.share.image'))}</a>` : ''}</div>
+          <div class="kit-share" data-url="${esc(url)}" data-slug="${esc(p.slug)}">${shareBtns(url, msgs[0], p.slug)}</div>
+        </div></div>`;
+    }).join('');
+    // Mesaj değişince paylaşım düğmelerini güncelle
+    $('tab-share').querySelectorAll<HTMLElement>('.kit').forEach((kit) => {
+      const ta = kit.querySelector<HTMLTextAreaElement>('.msg')!;
+      const box = kit.querySelector<HTMLElement>('.kit-share')!;
+      const redraw = () => (box.innerHTML = shareBtns(box.dataset.url!, ta.value, box.dataset.slug!));
+      ta.addEventListener('input', redraw);
+      kit.querySelectorAll<HTMLButtonElement>('[data-msg]').forEach((b) => b.addEventListener('click', () => { ta.value = b.dataset.msg!; redraw(); }));
+    });
+  }
+
+  // ─── Mini CRM ───
+  let customers: any[] = [];
+  const today = () => new Date().toISOString().slice(0, 10);
+  async function crm() {
+    const { data } = await c.from('rep_customers').select('*').order('next_follow_up', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
+    customers = data ?? [];
+    const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+    $('tab-crm').innerHTML = `<div class="section-head"><span></span><button class="btn btn-primary btn-sm" id="crm-new">+ ${esc(t('panel.crm.add'))}</button></div>
+      <form id="crm-form" class="card hidden">
+        <input type="hidden" name="id">
+        <div class="form-row">
+          <div class="field"><label>${esc(t('panel.crm.name'))}</label><input name="name" type="text" required maxlength="120"></div>
+          <div class="field"><label>${esc(t('panel.crm.contact'))}</label><input name="contact" type="text" maxlength="200"></div>
+          <div class="field"><label>${esc(t('panel.crm.status'))}</label><select name="status">${['lead', 'customer', 'gold', 'lost'].map((s) => `<option value="${s}">${esc(t('panel.crm.' + (s === 'gold' ? 'goldS' : s)))}</option>`).join('')}</select></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>${esc(t('panel.crm.follow'))}</label><input name="next_follow_up" type="date"></div>
+          <div class="field"><label>${esc(t('panel.crm.goldUntil'))}</label><input name="gold_until" type="date"></div>
+          <div class="field"><label>${esc(t('panel.crm.products'))}</label><input name="products" type="text"></div>
+        </div>
+        <div class="field"><label>${esc(t('panel.crm.note'))}</label><textarea name="note" maxlength="2000"></textarea></div>
+        <div style="display:flex;gap:.5rem"><button class="btn btn-primary" type="submit">${esc(t('panel.save'))}</button><button class="btn btn-ghost" type="button" id="crm-cancel">${esc(t('panel.cancel'))}</button></div>
+      </form>
+      <div class="card list">${customers.length ? customers.map((x) => {
+        const due = x.next_follow_up && x.next_follow_up <= today() && x.status !== 'lost';
+        const renew = x.gold_until && x.gold_until <= soon && x.gold_until >= today();
+        const phone = (x.contact || '').replace(/[^\d+]/g, '');
+        return `<div class="row ${due ? 'due' : ''}">
+          <div class="r-main"><b>${esc(x.name)}</b><span class="muted small">${esc(x.contact || '')}${x.products?.length ? ' · ' + esc(x.products.join(', ')) : ''}</span>
+            ${x.note ? `<span class="small">${esc(x.note)}</span>` : ''}
+            <span class="flags">${due ? `<span class="badge badge-accent">⏰ ${esc(t('panel.crm.due'))}</span>` : x.next_follow_up ? `<span class="badge">📅 ${esc(x.next_follow_up)}</span>` : ''}
+              ${renew ? `<span class="badge badge-gold">👑 ${esc(t('panel.crm.renew'))}</span>` : ''}
+              ${x.status === 'customer' ? `<span class="badge badge-gold">⬆ ${esc(t('panel.crm.upgrade'))}</span>` : ''}</span></div>
+          <span class="badge">${esc(t('panel.crm.' + (x.status === 'gold' ? 'goldS' : x.status)))}</span>
+          <div class="r-act">${phone.length >= 10 ? `<a class="btn btn-sm wa" target="_blank" rel="noopener" href="https://wa.me/${esc(phone.replace('+', ''))}">WA</a>` : ''}
+            <button class="btn btn-sm" data-cedit="${x.id}">${esc(t('panel.edit'))}</button><button class="btn btn-sm btn-ghost" data-cdel="${x.id}">✕</button></div></div>`;
+      }).join('') : `<p class="muted" style="margin:0">${esc(t('panel.crm.empty'))}</p>`}</div>`;
+    const form = $('crm-form') as HTMLFormElement;
+    const f = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    const open = (x?: any) => {
+      form.reset(); f('id').value = x?.id ?? '';
+      if (x) for (const k of ['name', 'contact', 'status', 'next_follow_up', 'gold_until', 'note']) f(k).value = x[k] ?? '';
+      if (x) f('products').value = (x.products ?? []).join(', ');
+      form.classList.remove('hidden'); f('name').focus();
+    };
+    $('crm-new').addEventListener('click', () => open());
+    $('crm-cancel').addEventListener('click', () => form.classList.add('hidden'));
+    $('tab-crm').querySelectorAll<HTMLElement>('[data-cedit]').forEach((b) => b.addEventListener('click', () => open(customers.find((x) => x.id === b.dataset.cedit))));
+    $('tab-crm').querySelectorAll<HTMLElement>('[data-cdel]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm(t('panel.confirmDelete'))) return;
+      await c.from('rep_customers').delete().eq('id', b.dataset.cdel!); crm();
+    }));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const row: any = { name: f('name').value.trim(), contact: f('contact').value.trim() || null, status: f('status').value,
+        next_follow_up: f('next_follow_up').value || null, gold_until: f('gold_until').value || null, note: f('note').value.trim() || null,
+        products: f('products').value.split(',').map((s) => s.trim()).filter(Boolean) };
+      const id = f('id').value;
+      const { error } = id ? await c.from('rep_customers').update(row).eq('id', id) : await c.from('rep_customers').insert(row);
+      if (error) return toast(error.message, true);
+      toast(t('panel.saved')); crm();
+    });
+  }
+
+  // ─── Vitrin ───
+  function shop() {
+    const p = D.profile;
+    const short = new URL(href(`t/${p.username}`), location.origin).toString();
+    $('tab-shop').innerHTML = `<form id="shop-form" class="card">
+        <div class="linkbox" style="margin-bottom:1rem"><div><span class="muted small">${esc(t('panel.link'))}</span><code>${esc(short)}</code></div>
+          <div class="share"><button type="button" class="btn btn-sm" data-copy="${esc(short)}">🔗 ${esc(t('panel.copy'))}</button>
+          <a class="btn btn-sm btn-ghost" target="_blank" href="${esc(href(`${lang}/t/?u=${encodeURIComponent(p.username)}`))}">↗ ${esc(t('panel.shop.view'))}</a>
+          <a class="btn btn-sm btn-ghost" download="kastsoft-vitrin-qr.gif" href="${qrUrl(short)}">▦ QR</a></div></div>
+        <div class="field"><label>${esc(t('panel.shop.bio'))}</label><textarea name="bio" maxlength="600">${esc(p.bio ?? '')}</textarea></div>
+        <div class="field"><label>${esc(t('panel.shop.avatar'))}</label><input name="avatar" type="url" value="${esc(p.avatar_url ?? '')}"></div>
+        <div class="field"><label>${esc(t('panel.shop.picks'))}</label><div class="pick">${products.map((x) =>
+          `<label class="check"><input type="checkbox" name="picks" value="${esc(x.slug)}" ${(p.picks ?? []).includes(x.slug) ? 'checked' : ''}> ${esc(loc(x.title, lang))}</label>`).join('')}</div></div>
+        <button class="btn btn-primary" type="submit">${esc(t('panel.save'))}</button></form>`;
+    $('shop-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target as HTMLFormElement;
+      const fd = new FormData(form);
+      const row = { rep_bio: String(fd.get('bio') || '').trim() || null, avatar_url: String(fd.get('avatar') || '').trim() || null, rep_picks: fd.getAll('picks').map(String) };
+      const { data: { user } } = await c.auth.getUser();
+      const { error } = await c.from('profiles').update(row).eq('id', user!.id);
+      if (error) return toast(error.message, true);
+      Object.assign(D.profile, { bio: row.rep_bio, avatar_url: row.avatar_url, picks: row.rep_picks });
+      toast(t('panel.saved'));
+    });
+  }
+
+  async function guide() {
+    const { data } = await c.from('pages').select('title,body').eq('slug', 'temsilci-rehberi').maybeSingle();
+    $('tab-guide').innerHTML = data ? `<h2>${esc(loc(data.title, lang))}</h2>${mdLite(loc(data.body, lang))}` : '';
+  }
+
+  (async () => {
+    const p = await currentProfile();
+    if (!p) { location.href = href(`${lang}/login/?next=rep`); return; }
+    const { data, error } = await c.rpc('rep_dashboard');
+    if (error || !data?.profile?.ref_code) {
+      $('gate').className = 'notice err';
+      $('gate').innerHTML = `${esc(t('panel.noAccess'))} <a class="link" href="${href(`${lang}/rep/`)}">${esc(t('nav.reps'))} →</a>`;
+      return;
+    }
+    D = data; code = data.profile.ref_code;
+    products = (await fetchProducts()).products;
+    $('gate').remove(); $('rp').classList.remove('hidden');
+    home(); share(); crm(); shop(); guide();
+    const tab = location.hash.slice(1);
+    document.querySelector<HTMLButtonElement>(`[data-tab="${tab}"]`)?.click();
+  })();
+</script>
+
+<style is:global>
+  .tabs { margin: 1rem 0 1.5rem; }
+  .linkbox { display: flex; flex-direction: column; gap: .8rem; margin-bottom: 1rem; }
+  .linkbox code { display: block; margin-top: .2rem; font-size: .95rem; background: var(--bg-deep); padding: .55rem .8rem; border-radius: 10px; word-break: break-all; }
+  .share { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .share .wa, .r-act .wa { background: #1f9d55; }
+  .share .tg { background: #229ed9; }
+  .stats4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .stats4 .card { display: flex; flex-direction: column; gap: .3rem; padding: 1.1rem 1.2rem; }
+  .stats4 b { font-size: 1.6rem; }
+  .lvlcard { grid-column: span 2; }
+  .prog { height: 10px; border-radius: 99px; background: var(--bg-deep); overflow: hidden; }
+  .prog span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .bars { display: flex; gap: 3px; align-items: flex-end; height: 140px; }
+  .vb { flex: 1; height: 100%; display: flex; align-items: flex-end; max-width: 30px; }
+  .vb span { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .news { padding: .6rem 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; }
+  .news:last-child { border-bottom: 0; }
+  .news p { margin: .3rem 0 0; color: var(--muted); }
+  .tbl { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .tbl td, .tbl th { padding: .45rem .3rem; border-bottom: 1px solid var(--line); text-align: left; }
+  .kit { display: grid; grid-template-columns: 220px 1fr; gap: 1.2rem; margin-bottom: 1rem; }
+  .kit-img img, .kit-img .cover-fallback { border-radius: 12px; }
+  .kit h3 { margin-bottom: .5rem; }
+  .list { padding: .4rem 1rem; }
+  .list .row { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+  .list .row:last-child { border-bottom: 0; }
+  .list .row.due { background: linear-gradient(90deg, rgba(255,91,69,.08), transparent); }
+  .r-main { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+  .r-act { display: flex; gap: .4rem; }
+  .flags { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .2rem; }
+  .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 1rem; background: var(--bg-deep); border-radius: var(--radius); padding: .8rem .9rem 0; }
+  .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 90; padding: .8rem 1.1rem; border-radius: 12px; background: var(--card); border-left: 4px solid var(--ok); box-shadow: var(--shadow); font-weight: 600; }
+  .toast.err { border-left-color: var(--accent); }
+  @media (max-width: 760px) {
+    .two, .kit { grid-template-columns: 1fr; }
+    .lvlcard { grid-column: auto; }
+    .list .row { grid-template-columns: 1fr; gap: .5rem; }
+  }
+</style>

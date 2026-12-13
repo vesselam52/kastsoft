@@ -1,0 +1,60 @@
+---
+// Temsilci vitrini: /tr/t/?u=kullaniciadi (kısa adres /t/kullaniciadi 404 sayfasıyla buraya yönlenir)
+import Base from '../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../i18n';
+
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+---
+<Base lang={lang} title={t('shop.rep')} path="t/">
+  <section class="section wrap">
+    <div id="head" class="shop-head card"><div class="skeleton" style="min-height:90px;width:100%"></div></div>
+    <div class="section-head" style="margin-top:2.5rem">
+      <h2>{t('shop.picks')}</h2>
+      <a class="link" id="all" href={`${base}${lang}/products/`}>{t('shop.all')} →</a>
+    </div>
+    <div id="picks" class="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  </section>
+</Base>
+
+<script>
+  import { sb } from '../../lib/supabase';
+  import { esc, href, pageLang, safeUrl, t } from '../../lib/lang';
+  import { setRef } from '../../lib/ref';
+  import { fetchProducts } from '../../lib/products';
+  import { productCard } from '../../lib/render';
+  import { levelIcon } from '../../lib/reps';
+
+  const lang = pageLang();
+  const u = new URLSearchParams(location.search).get('u') || '';
+  (async () => {
+    const c = sb();
+    const { data: r } = c && u ? await c.rpc('rep_public', { u }) : { data: null };
+    const head = document.getElementById('head')!;
+    if (!r) {
+      head.innerHTML = `<p class="muted" style="margin:0">${esc(t('shop.notFound'))}</p>`;
+      document.getElementById('picks')!.innerHTML = '';
+      return;
+    }
+    if (r.ref_code) setRef(r.ref_code); // bu vitrinden alınanlar temsilciye yazılır
+    const name = r.display_name || r.username;
+    document.title = `${name} ${t('shop.title')} · KastSoft`;
+    const av = safeUrl(r.avatar_url) ? `<img class="rc-av" src="${esc(r.avatar_url)}" alt="">` : `<span class="rc-av">${esc(name.charAt(0).toUpperCase())}</span>`;
+    head.innerHTML = `${av}<div><h1>${esc(name)}${r.verified ? ' <span class="tick">✔</span>' : ''}</h1>
+      <p class="muted" style="margin:.2rem 0 .6rem">@${esc(r.username)} · ${levelIcon[r.level] ?? ''} ${esc(t('rep.lvl.' + r.level))} · ${esc(t('shop.rep'))}</p>
+      ${r.bio ? `<p style="margin:0;white-space:pre-line">${esc(r.bio)}</p>` : ''}</div>`;
+    const { products } = await fetchProducts();
+    const picks: string[] = r.picks ?? [];
+    const list = picks.length ? picks.map((s) => products.find((p) => p.slug === s)).filter(Boolean) as typeof products : products.filter((p) => p.featured);
+    document.getElementById('picks')!.innerHTML = list.map((p) => productCard(p, lang)).join('');
+    (document.getElementById('all') as HTMLAnchorElement).href = href(`${lang}/products/`);
+  })();
+</script>
+
+<style>
+  .shop-head { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; padding: 2rem; background: linear-gradient(135deg, #2c3166, var(--card)); }
+  .shop-head :global(.rc-av) { width: 110px; height: 110px; font-size: 2.6rem; margin: 0; }
+  .shop-head :global(h1) { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); }
+</style>

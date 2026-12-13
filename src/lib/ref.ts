@@ -24,6 +24,13 @@ export function captureRef(): void {
   if (!prev || prev.code !== code) localStorage.setItem(KEY, JSON.stringify({ code, ts: Date.now() }));
 }
 
+/** Temsilci vitrininden gelenler için kodu kaydet */
+export function setRef(code: string): void {
+  if (!/^[a-zA-Z0-9_-]{2,40}$/.test(code)) return;
+  const prev = read();
+  if (!prev || prev.code !== code) localStorage.setItem(KEY, JSON.stringify({ code, ts: Date.now() }));
+}
+
 export function currentRef(): string | null { return read()?.code ?? null; }
 
 async function affiliateId(): Promise<string | null> {

@@ -19,7 +19,7 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
         <p class="lead" data-hero="hero_text">{t('hero.text')}</p>
         <div class="actions">
           <a class="btn btn-primary" href={`${base}${lang}/products/`}>{t('hero.cta')}</a>
-          <a class="btn btn-ghost" href="#reps">{t('hero.cta2')}</a>
+          <a class="btn btn-ghost" href={`${base}${lang}/rep/`}>{t('hero.cta2')}</a>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -66,17 +66,18 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
         <p class="muted" style="margin:0">{t('home.topRepsText')}</p>
       </div>
     </div>
-    <div class="reps">
+    <div class="reps" id="top-reps">
       {[1, 2, 3, 4].map((n) => (
         <div class="rep card"><div class="avatar">#{n}</div><p class="muted small">{t('home.topRepsSoon')}</p></div>
       ))}
     </div>
+    <p style="margin-top:1rem"><a class="link" href={`${base}${lang}/leaderboard/`}>🏆 {t('rep.board.all')} →</a></p>
     <div class="rep-cta">
       <div>
         <h2>{t('home.repCta.title')}</h2>
         <p>{t('home.repCta.text')}</p>
       </div>
-      <a class="btn" href={`${base}${lang}/login/?next=rep`}>{t('home.repCta.button')}</a>
+      <a class="btn" href={`${base}${lang}/rep/`}>{t('home.repCta.button')}</a>
     </div>
   </section>
 </Base>
@@ -93,6 +94,15 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
     const el = document.getElementById('featured')!;
     const shown = list.length ? list : products.slice(0, 6);
     el.innerHTML = shown.length ? shown.map((p) => productCard(p, lang)).join('') : `<p class="muted">${esc(t('home.noProducts'))}</p>`;
+  });
+
+  // En çok kazanan 4 temsilci (bu ay)
+  import('../../lib/supabase').then(async ({ sb }) => {
+    const c = sb(); if (!c) return;
+    const { data } = await c.rpc('top_reps', { lim: 4 });
+    if (!data?.length) return;
+    const { repCard } = await import('../../lib/render');
+    document.getElementById('top-reps')!.innerHTML = data.map((r: any, i: number) => repCard(r, i + 1, lang)).join('');
   });
 
   // Panel ayarları: bölümleri aç/kapat, karşılama yazıları, kategoriler, kampanyalar

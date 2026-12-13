@@ -1,0 +1,68 @@
+---
+// Aylık temsilci sıralaması
+import Base from '../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../i18n';
+
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+---
+<Base lang={lang} title={t('rep.board')} path="leaderboard/">
+  <section class="section wrap">
+    <div class="section-head">
+      <div><h1>🏆 {t('rep.board')}</h1><p class="muted" style="margin:0">{t('rep.board.text')}</p></div>
+      <div class="mnav">
+        <button class="btn btn-sm btn-ghost" id="prev" aria-label={t('rep.board.prev')}>←</button>
+        <b id="month"></b>
+        <button class="btn btn-sm btn-ghost" id="next" aria-label={t('rep.board.next')}>→</button>
+      </div>
+    </div>
+    <div class="card prize hidden" id="prize"><b>🎁 {t('rep.board.prize')}</b><span></span></div>
+    <div class="board" id="board"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    <p id="empty" class="notice hidden">{t('rep.board.empty')} <a class="link" href={`${base}${lang}/rep/`}>{t('nav.reps')} →</a></p>
+  </section>
+</Base>
+
+<script>
+  import { sb } from '../../lib/supabase';
+  import { pageLang } from '../../lib/lang';
+  import { repCard } from '../../lib/render';
+  import { repLevels } from '../../lib/reps';
+  import type { SiteData } from '../../lib/site';
+
+  const lang = pageLang();
+  const params = new URLSearchParams(location.search);
+  const now = new Date();
+  let m = /^\d{4}-\d{2}$/.test(params.get('m') || '') ? new Date(params.get('m') + '-01T00:00:00') : new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const prize = (lv = repLevels()) => {
+    const p = lv.prize?.[lang] || lv.prize?.tr;
+    document.getElementById('prize')!.classList.toggle('hidden', !p);
+    if (p) document.getElementById('prize')!.querySelector('span')!.textContent = p;
+  };
+  document.addEventListener('ks:site', (e) => prize(repLevels((e as CustomEvent<SiteData>).detail.settings.reps)));
+  prize();
+
+  async function load() {
+    const ym = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('month')!.textContent = m.toLocaleDateString(lang, { month: 'long', year: 'numeric' });
+    (document.getElementById('next') as HTMLButtonElement).disabled = m >= new Date(now.getFullYear(), now.getMonth(), 1);
+    const u = new URL(location.href); u.searchParams.set('m', ym); history.replaceState(null, '', u);
+    const c = sb();
+    const { data } = c ? await c.rpc('top_reps', { lim: 50, m: `${ym}-01` }) : { data: [] };
+    const list = (data ?? []) as any[];
+    document.getElementById('board')!.innerHTML = list.map((r, i) => repCard(r, i + 1, lang)).join('');
+    document.getElementById('empty')!.classList.toggle('hidden', list.length > 0);
+  }
+  document.getElementById('prev')!.addEventListener('click', () => { m = new Date(m.getFullYear(), m.getMonth() - 1, 1); load(); });
+  document.getElementById('next')!.addEventListener('click', () => { m = new Date(m.getFullYear(), m.getMonth() + 1, 1); load(); });
+  load();
+</script>
+
+<style>
+  .mnav { display: flex; align-items: center; gap: .6rem; }
+  .mnav b { min-width: 9rem; text-align: center; text-transform: capitalize; }
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
+  .prize { display: flex; flex-direction: column; gap: .3rem; margin-bottom: 1.2rem; border: 1px solid rgba(247,201,72,.35); }
+</style>

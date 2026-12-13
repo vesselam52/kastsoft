@@ -15,6 +15,7 @@ const tl = (v: any) => loc(v, L);
 let c: SupabaseClient;
 let productOpts: [string, string][] = [];
 let categoryOpts: [string, string][] = [];
+let repOpts: [string, string][] = [];
 
 const main = () => document.getElementById('adm-main')!;
 export function toast(text: string, kind: 'ok' | 'err' = 'ok') {
@@ -32,7 +33,7 @@ const toLocalInput = (v: string | null) => {
 const slugify = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
 // ─── Alanlar ──────────────────────────────────────────────────────────────
-type FT = 'text' | 'url' | 'email' | 'number' | 'bool' | 'select' | 'i18n' | 'i18nArea' | 'lines' | 'csv' | 'datetime' | 'color' | 'slug' | 'textarea' | 'products' | 'readonly';
+type FT = 'date' | 'text' | 'url' | 'email' | 'number' | 'bool' | 'select' | 'i18n' | 'i18nArea' | 'lines' | 'csv' | 'datetime' | 'color' | 'slug' | 'textarea' | 'products' | 'readonly';
 interface Field { k: string; type: FT; label?: string; options?: () => [string, string][]; from?: string; full?: boolean; nullable?: boolean; step?: string; required?: boolean; pattern?: string; show?: 'date' }
 
 function fieldHtml(f: Field, v: any): string {
@@ -55,6 +56,8 @@ function fieldHtml(f: Field, v: any): string {
       return `<div class="field"><label>${label}</label><input type="text" name="${n}" value="${esc((v ?? []).join(', '))}"></div>`;
     case 'datetime':
       return `<div class="field"><label>${label}</label><input type="datetime-local" name="${n}" value="${toLocalInput(v)}"></div>`;
+    case 'date':
+      return `<div class="field"><label>${label}</label><input type="date" name="${n}" value="${esc(String(v ?? '').slice(0, 10))}"></div>`;
     case 'color':
       return `<div class="field"><label>${label}</label><input type="color" name="${n}" value="${esc(v || '#ff5b45')}"></div>`;
     case 'textarea':
@@ -100,6 +103,7 @@ interface Entity {
   noCreate?: boolean; noDelete?: boolean; defaults?: Record<string, any>;
   extra?: (r: any) => string; viewUrl?: (r: any) => string; csv?: string[];
   afterSave?: () => void;
+  actions?: (form: HTMLFormElement, r: any, reload: () => void) => void;
 }
 
 async function crud(e: Entity) {
@@ -151,6 +155,7 @@ async function crud(e: Entity) {
       <button class="btn btn-ghost" type="button" data-cancel>${esc(a('cancel'))}</button></div>`;
     form.classList.remove('hidden');
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (r && e.actions) e.actions(form, r, () => { form.classList.add('hidden'); load(); });
     // Addan otomatik adres
     const slugF = e.fields.find((f) => f.type === 'slug');
     if (slugF && !r) {
@@ -281,6 +286,50 @@ const entities: Record<string, () => Entity> = {
       { k: 'price', type: 'number', step: '0.01' }, { k: 'currency', type: 'select', options: currencies }, { k: 'sort', type: 'number', step: '1' },
       { k: 'gumroad_url', type: 'url', full: true }, { k: 'active', type: 'bool' }],
   }),
+  repApps: () => ({
+    table: 'rep_applications', title: a('nav.repApps'), hint: a('hint.repApps'), noCreate: true,
+    load: async () => {
+      const { data, error } = await c.from('rep_applications').select('*, profiles(username, display_name)').order('created_at', { ascending: false });
+      if (error) throw error; return data ?? [];
+    },
+    rowTitle: (r) => `${r.full_name} (@${r.profiles?.username ?? '?'})`, rowSub: (r) => `${fmtDate(r.created_at)} · ${r.city ?? ''} · ${r.audience ?? ''}`,
+    badges: (r) => [[a('app.' + r.status), r.status === 'pending' ? 'badge-accent' : r.status === 'approved' ? 'badge-gold' : '']],
+    csv: ['full_name', 'phone', 'city', 'channels', 'audience', 'motivation', 'status', 'created_at'],
+    fields: [{ k: 'full_name', type: 'readonly' }, { k: 'phone', type: 'readonly' }, { k: 'city', type: 'readonly' },
+      { k: 'audience', type: 'readonly' }, { k: 'channels', type: 'readonly' }, { k: 'motivation', type: 'readonly' },
+      { k: 'admin_note', type: 'textarea', nullable: true }],
+    extra: (r) => r.status !== 'pending' ? '' : `<div class="card approve"><b>${esc(a('app.approveTitle'))}</b>
+      <div class="form-grid"><div class="field"><label>${esc(a('f.ref_code'))}</label><input name="x_code" value="${esc((r.profiles?.username ?? '').toLowerCase())}" pattern="[a-zA-Z0-9_\-]{2,40}"></div>
+      <div class="field"><label>${esc(a('f.gumroad_affiliate_id'))}</label><input name="x_aff" placeholder="${esc(a('app.affHint'))}"></div></div>
+      <div class="form-btns"><button type="button" class="btn btn-primary" data-approve>✓ ${esc(a('app.approve'))}</button>
+      <button type="button" class="btn btn-ghost" data-reject>✕ ${esc(a('app.reject'))}</button></div></div>`,
+    actions: (form, r, reload) => {
+      form.querySelector('[data-approve]')?.addEventListener('click', async () => {
+        const code = (form.elements.namedItem('x_code') as HTMLInputElement).value.trim();
+        const aff = (form.elements.namedItem('x_aff') as HTMLInputElement).value.trim();
+        const { error } = await c.rpc('approve_rep_application', { app: r.id, code, affiliate: aff || null });
+        if (error) return toast(/duplicate|unique/i.test(error.message) ? a('app.codeTaken') : errMsg(error), 'err');
+        toast(a('app.approved')); loadOptions(); reload();
+      });
+      form.querySelector('[data-reject]')?.addEventListener('click', async () => {
+        const note = (form.elements.namedItem('f_admin_note') as HTMLTextAreaElement).value.trim() || null;
+        const { error } = await c.from('rep_applications').update({ status: 'rejected', decided_at: new Date().toISOString(), admin_note: note }).eq('id', r.id);
+        if (error) return toast(errMsg(error), 'err');
+        toast(a('app.rejected')); reload();
+      });
+    },
+  }),
+  repSales: () => ({
+    table: 'rep_sales', title: a('nav.repSales'), hint: a('hint.repSales'), order: [['month', false]],
+    rowTitle: (r) => `${repOpts.find(([id]) => id === r.rep_id)?.[1] ?? r.rep_id} · ${new Date(r.month + 'T00:00:00').toLocaleDateString(L, { month: 'long', year: 'numeric' })}`,
+    rowSub: (r) => `${r.sales} + ${r.gold_subs} Gold · ${r.revenue} → ${r.commission} ${r.currency}`,
+    defaults: { month: new Date().toISOString().slice(0, 8) + '01', currency: 'USD', sales: 0, gold_subs: 0, revenue: 0, commission: 0 },
+    csv: ['rep_id', 'month', 'sales', 'gold_subs', 'revenue', 'commission', 'currency', 'note'],
+    fields: [{ k: 'rep_id', type: 'select', options: () => repOpts, label: a('nav.reps') }, { k: 'month', type: 'date', label: a('f.month') },
+      { k: 'sales', type: 'number', step: '1', label: a('f.sales') }, { k: 'gold_subs', type: 'number', step: '1', label: a('f.gold_subs') },
+      { k: 'revenue', type: 'number', step: '0.01', label: a('f.revenue') }, { k: 'commission', type: 'number', step: '0.01', label: a('f.commission') },
+      { k: 'currency', type: 'select', options: currencies }, { k: 'note', type: 'text', nullable: true, full: true }],
+  }),
   users: () => userEntity(false),
   reps: () => userEntity(true),
   repNews: () => ({
@@ -343,6 +392,11 @@ const settingGroups: { key: string; title: string; hint?: string; fields: Field[
     { k: 'hero_kicker', type: 'i18n' }, { k: 'hero_title', type: 'i18n' }, { k: 'hero_text', type: 'i18n' },
     { k: 'show_campaign', type: 'bool' }, { k: 'show_featured', type: 'bool' }, { k: 'show_app', type: 'bool' },
     { k: 'show_categories', type: 'bool' }, { k: 'show_why', type: 'bool' }, { k: 'show_reps', type: 'bool' }] },
+  { key: 'reps', title: 'set.reps', hint: 'set.repsHint', fields: [
+    { k: 'auto_level', type: 'bool' }, { k: 'show_earnings', type: 'bool' },
+    { k: 'silver_at', type: 'number', step: '1' }, { k: 'gold_at', type: 'number', step: '1' },
+    { k: 'rate_bronze', type: 'number', step: '0.5' }, { k: 'rate_silver', type: 'number', step: '0.5' }, { k: 'rate_gold', type: 'number', step: '0.5' },
+    { k: 'prize', type: 'i18n' }, { k: 'share_text', type: 'i18n' }] },
   { key: 'features', title: 'set.features', fields: [
     { k: 'maintenance', type: 'bool' }, { k: 'meet', type: 'bool' }, { k: 'reps', type: 'bool' }, { k: 'app_banner', type: 'bool' },
     { k: 'gold', type: 'bool' }, { k: 'tokens', type: 'bool' }, { k: 'token_cashout', type: 'bool' }, { k: 'live_sales', type: 'bool' }, { k: 'ai_assistant', type: 'bool' }] },
@@ -440,13 +494,15 @@ async function dashboard() {
       ['st.viewsToday', s.views_today], ['st.views7', s.views_7d], ['st.campaigns', s.campaigns], ['st.gold', s.gold],
     ].map(([k, v]) => statCard(a(k), v)).join('');
     const [{ data: st }, users] = await Promise.all([c.from('site_settings').select('value').eq('key', 'general').maybeSingle(), c.rpc('admin_users')]);
+    const { data: pend } = await c.rpc('admin_pending_apps');
     const todo: [boolean, string, string][] = [
+      [Number(pend) > 0, 'dash.todo.apps', '#repApps'],
       [!st?.value?.contact_email, 'dash.todo.contact', '#settings'],
       [(users.data ?? []).some((u: any) => u.role === 'rep' && !u.gumroad_affiliate_id), 'dash.todo.affiliate', '#reps'],
       [!s.campaigns, 'dash.todo.campaign', '#campaigns'],
       [true, 'dash.todo.pages', '#pages'],
     ];
-    main().querySelector('.todo')!.innerHTML = todo.filter(([show]) => show).map(([, k, h]) => `<li><a class="link" href="${h}">${esc(a(k))} →</a></li>`).join('');
+    main().querySelector('.todo')!.innerHTML = todo.filter(([show]) => show).map(([, k, h]) => `<li><a class="link" href="${h}">${esc(a(k).replace('{n}', String(pend)))} →</a></li>`).join('');
   } catch (err) { main().querySelector('.stats')!.innerHTML = `<p class="notice err">${esc(errMsg(err))}</p>`; }
 }
 
@@ -492,7 +548,6 @@ async function audit() {
 // ─── Sıradaki özellikler ──────────────────────────────────────────────────
 function soon() {
   const items: [string, number, string][] = [
-    ['soon.repApps', 2, '📝'], ['soon.repPanel', 2, '📈'], ['soon.leaderboard', 2, '🏆'],
     ['soon.reviews', 3, '⭐'], ['soon.gold', 3, '👑'],
     ['soon.social', 4, '👥'], ['soon.meet', 4, '💞'], ['soon.messages', 4, '💬'], ['soon.moderation', 4, '🛡️'],
     ['soon.tokens', 5, '🪙'], ['soon.badges', 5, '🎖️'], ['soon.invite', 5, '🎁'], ['soon.games', 5, '🎮'],
@@ -514,6 +569,8 @@ async function loadOptions() {
     c.from('categories').select('slug,name,icon').order('sort'),
   ]);
   productOpts = (p.data ?? []).map((r: any) => [r.slug, tl(r.title)]);
+  const u = await c.rpc('admin_users');
+  repOpts = (u.data ?? []).filter((r: any) => r.role === 'rep' || r.ref_code).map((r: any) => [r.id, `${r.display_name || r.username} (@${r.username})`]);
   categoryOpts = cat.error || !(cat.data ?? []).length
     ? ['desktop', 'mobile', 'game', 'web', 'other'].map((s) => [s, s])
     : (cat.data ?? []).map((r: any) => [r.slug, `${r.icon} ${tl(r.name)}`]);

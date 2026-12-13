@@ -1,0 +1,153 @@
+---
+// "KastSoft temsilcisi ol": tanıtım, seviyeler, kazanç hesaplayıcı ve başvuru formu
+import Base from '../../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../../i18n';
+
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+---
+<Base lang={lang} title={t('rep.title')} path="rep/">
+  <section class="hero-rep">
+    <div class="wrap">
+      <span class="kicker">{t('rep.kicker')}</span>
+      <h1>{t('rep.title')}</h1>
+      <p class="lead">{t('rep.lead')}</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#apply">{t('rep.send')}</a>
+        <a class="btn btn-ghost" href={`${base}${lang}/leaderboard/`}>🏆 {t('rep.board')}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <h2>{t('rep.how')}</h2>
+    <div class="grid-3">
+      <div class="card"><span class="num">1</span><h3>{t('rep.step1.t')}</h3><p class="muted">{t('rep.step1.d')}</p></div>
+      <div class="card"><span class="num">2</span><h3>{t('rep.step2.t')}</h3><p class="muted">{t('rep.step2.d')}</p></div>
+      <div class="card"><span class="num">3</span><h3>{t('rep.step3.t')}</h3><p class="muted">{t('rep.step3.d')}</p></div>
+    </div>
+  </section>
+
+  <section class="section wrap two">
+    <div>
+      <h2>{t('rep.levels')}</h2>
+      <div class="levels" id="levels"></div>
+      <div class="card prize hidden" id="prize"><b>🏆 {t('rep.board.prize')}</b><span></span></div>
+    </div>
+    <div class="card sim">
+      <h2>{t('rep.sim')}</h2>
+      <div class="field"><label for="s-sales">{t('rep.sim.sales')}: <b id="v-sales">10</b></label><input id="s-sales" type="range" min="1" max="100" value="10" /></div>
+      <div class="field"><label for="s-price">{t('rep.sim.price')}: <b id="v-price">30</b></label><input id="s-price" type="range" min="5" max="200" step="5" value="30" /></div>
+      <div class="field"><label for="s-level">{t('rep.sim.level')}</label><select id="s-level"></select></div>
+      <div class="out"><span class="muted">{t('rep.sim.month')}</span><b id="o-month">–</b><span class="muted small">{t('rep.sim.year')}: <b id="o-year">–</b></span></div>
+      <p class="muted small" style="margin:0">{t('rep.sim.note')}</p>
+    </div>
+  </section>
+
+  <section class="section wrap" id="apply">
+    <h2>{t('rep.apply')}</h2>
+    <div id="apply-state" class="notice">{t('common.loading')}</div>
+    <form id="apply-form" class="card hidden">
+      <div class="form-row">
+        <div class="field"><label for="a-name">{t('rep.f.name')}</label><input id="a-name" name="full_name" type="text" required minlength="2" maxlength="120" autocomplete="name" /></div>
+        <div class="field"><label for="a-phone">{t('rep.f.phone')}</label><input id="a-phone" name="phone" type="text" maxlength="40" autocomplete="tel" /></div>
+        <div class="field"><label for="a-city">{t('rep.f.city')}</label><input id="a-city" name="city" type="text" maxlength="80" /></div>
+      </div>
+      <div class="field"><label for="a-ch">{t('rep.f.channels')}</label><textarea id="a-ch" name="channels" maxlength="1000"></textarea></div>
+      <div class="field"><label for="a-aud">{t('rep.f.audience')}</label><input id="a-aud" name="audience" type="text" maxlength="200" /></div>
+      <div class="field"><label for="a-mot">{t('rep.f.motivation')}</label><textarea id="a-mot" name="motivation" maxlength="2000" required></textarea></div>
+      <label class="check"><input type="checkbox" required /> <span>{t('rep.f.agree')} <a class="link" href={`${base}${lang}/page/?s=temsilci-rehberi`} target="_blank">{t('rep.guide')}</a></span></label>
+      <button class="btn btn-primary" type="submit">{t('rep.send')}</button>
+    </form>
+  </section>
+</Base>
+
+<script>
+  import { currentProfile, sb } from '../../../lib/supabase';
+  import { esc, href, pageLang, t } from '../../../lib/lang';
+  import { levelIcon, money, repLevels, type RepLevels } from '../../../lib/reps';
+  import type { SiteData } from '../../../lib/site';
+
+  const lang = pageLang();
+  let lv: RepLevels = repLevels();
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  function drawLevels() {
+    const rows: [string, number, number | null][] = [['bronze', lv.rate_bronze, null], ['silver', lv.rate_silver, lv.silver_at], ['gold', lv.rate_gold, lv.gold_at]];
+    $('levels').innerHTML = rows.map(([k, rate, from]) => `<div class="card lvl lvl-${k}"><span class="ico">${levelIcon[k]}</span>
+      <div><b>${esc(t('rep.lvl.' + k))}</b><span class="muted small">${esc(from == null ? t('rep.lvl.start') : t('rep.lvl.from').replace('{n}', String(from)))}</span></div>
+      <strong>%${rate}</strong></div>`).join('');
+    const sel = $<HTMLSelectElement>('s-level'); const cur = sel.value || 'bronze';
+    sel.innerHTML = rows.map(([k, rate]) => `<option value="${rate}" ${k === cur ? 'selected' : ''}>${esc(t('rep.lvl.' + k))} (%${rate})</option>`).join('');
+    const prize = lv.prize?.[lang] || lv.prize?.tr;
+    $('prize').classList.toggle('hidden', !prize);
+    if (prize) $('prize').querySelector('span')!.textContent = prize;
+    calc();
+  }
+  function calc() {
+    const s = Number($<HTMLInputElement>('s-sales').value), p = Number($<HTMLInputElement>('s-price').value);
+    const r = Number($<HTMLSelectElement>('s-level').value || lv.rate_bronze);
+    $('v-sales').textContent = String(s); $('v-price').textContent = String(p);
+    const m = (s * p * r) / 100;
+    $('o-month').textContent = money(m); $('o-year').textContent = money(m * 12);
+  }
+  ['s-sales', 's-price', 's-level'].forEach((id) => $(id).addEventListener('input', calc));
+  document.addEventListener('ks:site', (e) => { lv = repLevels((e as CustomEvent<SiteData>).detail.settings.reps); drawLevels(); });
+  drawLevels();
+
+  // Başvuru durumu
+  const state = $('apply-state'); const form = $<HTMLFormElement>('apply-form');
+  async function initApply() {
+    const c = sb();
+    const p = await currentProfile();
+    if (!c || !p) {
+      state.innerHTML = `${esc(t('rep.apply.login'))} <a class="btn btn-sm btn-primary" style="margin-left:.5rem" href="${href(`${lang}/login/?next=rep`)}">${esc(t('rep.apply.loginBtn'))}</a>`;
+      return;
+    }
+    if (p.role === 'rep' || (p.role === 'admin' && p.ref_code)) {
+      state.className = 'notice ok';
+      state.innerHTML = `${esc(t('rep.already'))} <a class="btn btn-sm btn-primary" style="margin-left:.5rem" href="${href(`${lang}/rep/panel/`)}">${esc(t('rep.openPanel'))}</a>`;
+      return;
+    }
+    const { data } = await c.from('rep_applications').select('status').eq('user_id', p.id).order('created_at', { ascending: false }).limit(1);
+    const last = data?.[0]?.status;
+    if (last === 'pending') { state.className = 'notice ok'; state.textContent = t('rep.pending'); return; }
+    if (last === 'rejected') state.textContent = t('rep.rejected'); else state.classList.add('hidden');
+    form.classList.remove('hidden');
+    ($<HTMLInputElement>('a-name')).value ||= p.display_name || '';
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const row: Record<string, string | null> = {};
+      for (const k of ['full_name', 'phone', 'city', 'channels', 'audience', 'motivation']) row[k] = String(fd.get(k) || '').trim() || null;
+      const btn = form.querySelector('button')!; btn.disabled = true;
+      const { error } = await c.from('rep_applications').insert(row);
+      btn.disabled = false;
+      if (error) { state.className = 'notice err'; state.textContent = error.message; state.classList.remove('hidden'); return; }
+      form.classList.add('hidden');
+      state.className = 'notice ok'; state.textContent = t('rep.sent'); state.classList.remove('hidden');
+    });
+  }
+  initApply();
+</script>
+
+<style>
+  .hero-rep { padding: 4.5rem 0 2.5rem; background: radial-gradient(ellipse at 85% 10%, rgba(255,91,69,.2), transparent 55%), radial-gradient(ellipse at 0% 100%, rgba(247,201,72,.12), transparent 50%); }
+  .kicker { color: var(--accent); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .82rem; }
+  .lead { font-size: 1.15rem; color: var(--muted); max-width: 42rem; }
+  .actions { display: flex; gap: .8rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  .num { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent); font-weight: 700; margin-bottom: .8rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
+  .levels { display: grid; gap: .8rem; }
+  :global(.lvl) { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; }
+  :global(.lvl .ico) { font-size: 1.8rem; }
+  :global(.lvl div) { flex: 1; display: flex; flex-direction: column; }
+  :global(.lvl strong) { font-size: 1.5rem; color: var(--gold); }
+  .prize { margin-top: .8rem; display: flex; flex-direction: column; gap: .3rem; border: 1px solid rgba(247,201,72,.35); }
+  .sim input[type=range] { width: 100%; accent-color: var(--accent); }
+  .out { display: flex; flex-direction: column; gap: .2rem; background: var(--bg-deep); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: .8rem; }
+  .out > b { font-size: 2.2rem; color: var(--ok); }
+  @media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+</style>

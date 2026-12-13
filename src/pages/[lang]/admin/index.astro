@@ -12,7 +12,7 @@ const boot = { adm, langs: languages, dicts: dictionaries };
 const nav: [string, [string, string][]][] = [
   ['nav.g.general', [['dashboard', '🏠'], ['settings', '⚙️'], ['stats', '📊']]],
   ['nav.g.store', [['products', '📦'], ['categories', '🗂️'], ['bundles', '🎁'], ['campaigns', '⏳'], ['coupons', '🏷️'], ['tokens', '🪙']]],
-  ['nav.g.people', [['users', '👤'], ['reps', '🤝'], ['repNews', '📣']]],
+  ['nav.g.people', [['users', '👤'], ['repApps', '📝'], ['reps', '🤝'], ['repSales', '💰'], ['repNews', '📣']]],
   ['nav.g.content', [['pages', '📄'], ['translations', '🌐']]],
   ['nav.g.system', [['audit', '🧾'], ['soon', '🚀']]],
 ];
@@ -88,6 +88,8 @@ const nav: [string, [string, string][]][] = [
   .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 1rem; background: var(--bg-deep); border-radius: var(--radius); padding: .8rem .9rem 0; }
   .ro { padding: .7rem .85rem; border-radius: var(--radius); background: rgba(255,255,255,.04); color: var(--muted); min-height: 2.9rem; }
   .prev { margin-top: .5rem; max-height: 120px; border-radius: 10px; width: auto; }
+  .approve { margin: .5rem 0 1rem; background: var(--bg-deep); border: 1px solid rgba(255,91,69,.35); }
+  .approve > b { display: block; margin-bottom: .8rem; }
   .extra { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .3rem 0 1rem; }
   .extra code { font-size: .8rem; background: var(--bg-deep); padding: .25rem .5rem; border-radius: 6px; word-break: break-all; }
   input[type=color] { width: 100%; height: 2.9rem; padding: .2rem; background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); }

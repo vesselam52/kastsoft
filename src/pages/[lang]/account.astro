@@ -55,6 +55,9 @@ const t = useT(lang);
       return;
     }
 
+    // "Temsilci ol"dan gelip giriş yapanı başvuru formuna geri götür
+    if (sessionStorage.getItem('ks_next') === 'rep') { sessionStorage.removeItem('ks_next'); location.href = href(`${lang}/rep/#apply`); return; }
+
     box.innerHTML = `
       <div class="acc-head">
         <div class="av">${esc((p.display_name || p.username).charAt(0).toUpperCase())}</div>
@@ -66,6 +69,8 @@ const t = useT(lang);
       <p class="muted" style="margin-top:1.5rem">${esc(t('account.soon'))}</p>
       <div style="display:flex;gap:.6rem;flex-wrap:wrap">
         ${p.role === 'admin' ? `<a class="btn btn-primary" href="${href(`${lang}/admin/`)}">${esc(t('nav.admin'))}</a>` : ''}
+        ${p.role === 'rep' || (p.role === 'admin' && p.ref_code) ? `<a class="btn btn-primary" href="${href(`${lang}/rep/panel/`)}">🤝 ${esc(t('account.repPanel'))}</a>`
+          : p.role === 'user' ? `<a class="btn" href="${href(`${lang}/rep/`)}">🤝 ${esc(t('account.becomeRep'))}</a>` : ''}
         <button id="logout" class="btn btn-ghost">${esc(t('auth.logout'))}</button>
       </div>`;
     document.getElementById('logout')!.addEventListener('click', async () => {

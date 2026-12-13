@@ -70,6 +70,7 @@ const google = import.meta.env.PUBLIC_GOOGLE_LOGIN === 'true';
     msg.classList.add('hidden');
   }
   tabs.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab!)));
+  if (new URLSearchParams(location.search).get('next') === 'rep') sessionStorage.setItem('ks_next', 'rep');
   if (new URLSearchParams(location.search).has('signup') || location.hash === '#signup') setTab('signup');
 
   // En fazla bugünden 18 yıl öncesi seçilebilir
