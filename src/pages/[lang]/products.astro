@@ -35,7 +35,8 @@ const t = useT(lang);
 <script>
   import { fetchProducts } from '../../lib/products';
   import { productCard } from '../../lib/render';
-  import { pageLang } from '../../lib/lang';
+  import { esc, pageLang } from '../../lib/lang';
+  import type { SiteData } from '../../lib/site';
   import { type Product } from '../../lib/types';
 
   const lang = pageLang();
@@ -71,7 +72,19 @@ const t = useT(lang);
     history.replaceState(null, '', u);
   }
 
-  document.querySelectorAll<HTMLButtonElement>('#cats .chip').forEach((b) => b.addEventListener('click', () => { cat = b.dataset.c || ''; render(); }));
+  document.getElementById('cats')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip');
+    if (b) { cat = b.dataset.c || ''; render(); }
+  });
+  // Panelden yönetilen kategoriler
+  document.addEventListener('ks:site', (e) => {
+    const cats = (e as CustomEvent<SiteData>).detail.categories.filter((c) => c.visible);
+    if (!cats.length) return;
+    const box = document.getElementById('cats')!;
+    const first = box.querySelector('[data-c=""]')!.outerHTML;
+    box.innerHTML = first + cats.map((c) => `<button class="chip" data-c="${esc(c.slug)}" aria-pressed="false">${esc(c.icon)} ${esc(c.name[lang] || c.name.tr || c.slug)}</button>`).join('');
+    if (all.length) render();
+  });
   q.addEventListener('input', render);
   sort.addEventListener('change', render);
 

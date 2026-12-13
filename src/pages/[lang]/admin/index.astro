@@ -1,210 +1,134 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { languages, useT, type Lang } from '../../../i18n';
-import { categories } from '../../../lib/types';
+import { dictionaries, languages, useT, type Lang } from '../../../i18n';
+import { adminDict } from '../../../i18n/admin';
 
 export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
 const lang = Astro.params.lang as Lang;
 const t = useT(lang);
+const adm = { ...adminDict.tr, ...(adminDict[lang] ?? {}) };
+const a = (k: string) => adm[k] ?? k;
+const boot = { adm, langs: languages, dicts: dictionaries };
+const nav: [string, [string, string][]][] = [
+  ['nav.g.general', [['dashboard', '🏠'], ['settings', '⚙️'], ['stats', '📊']]],
+  ['nav.g.store', [['products', '📦'], ['categories', '🗂️'], ['bundles', '🎁'], ['campaigns', '⏳'], ['coupons', '🏷️'], ['tokens', '🪙']]],
+  ['nav.g.people', [['users', '👤'], ['reps', '🤝'], ['repNews', '📣']]],
+  ['nav.g.content', [['pages', '📄'], ['translations', '🌐']]],
+  ['nav.g.system', [['audit', '🧾'], ['soon', '🚀']]],
+];
 ---
 <Base lang={lang} title={t('admin.title')} path="admin/" noindex>
-  <section class="section wrap">
-    <h1>{t('admin.title')}</h1>
-    <div id="gate" class="notice">{t('common.loading')}</div>
-
-    <div id="panel" class="hidden">
-      <div class="stats">
-        <div class="card stat"><span class="muted small">{t('admin.stat.products')}</span><b id="st-products">–</b></div>
-        <div class="card stat"><span class="muted small">{t('admin.stat.users')}</span><b id="st-users">–</b></div>
-      </div>
-
-      <div class="section-head" style="margin-top:2rem">
-        <h2>{t('admin.products')}</h2>
-        <button id="new" class="btn btn-primary">+ {t('admin.newProduct')}</button>
-      </div>
-      <div id="msg" class="notice hidden" role="status"></div>
-
-      <form id="form" class="card hidden" style="margin-bottom:1.5rem">
-        <input type="hidden" name="id" />
-        <div class="form-row">
-          <div class="field"><label>{t('admin.f.titleTr')}</label><input name="title_tr" type="text" required /></div>
-          <div class="field"><label>{t('admin.f.titleEn')}</label><input name="title_en" type="text" /></div>
-        </div>
-        <div class="form-row">
-          <div class="field"><label>{t('admin.f.slug')}</label><input name="slug" type="text" required pattern="[a-z0-9-]{2,80}" /></div>
-          <div class="field"><label>{t('admin.f.category')}</label>
-            <select name="category">{categories.map((c) => <option value={c}>{t('cat.' + c)}</option>)}</select>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="field"><label>{t('admin.f.shortTr')}</label><input name="short_tr" type="text" /></div>
-          <div class="field"><label>{t('admin.f.shortEn')}</label><input name="short_en" type="text" /></div>
-        </div>
-        <div class="form-row">
-          <div class="field"><label>{t('admin.f.descTr')}</label><textarea name="desc_tr"></textarea></div>
-          <div class="field"><label>{t('admin.f.descEn')}</label><textarea name="desc_en"></textarea></div>
-        </div>
-        <div class="form-row">
-          <div class="field"><label>{t('admin.f.price')}</label><input name="price" type="number" min="0" step="0.01" value="0" /></div>
-          <div class="field"><label>{t('admin.f.currency')}</label>
-            <select name="currency"><option>TRY</option><option>USD</option><option>EUR</option></select>
-          </div>
-          <div class="field"><label>{t('admin.f.sort')}</label><input name="sort" type="number" value="100" /></div>
-        </div>
-        <div class="field"><label>{t('admin.f.gumroad')}</label><input name="gumroad_url" type="url" placeholder="https://kullanici.gumroad.com/l/urun" /></div>
-        <div class="form-row">
-          <div class="field"><label>{t('admin.f.cover')}</label><input name="cover_url" type="url" /></div>
-          <div class="field"><label>{t('admin.f.video')}</label><input name="video_url" type="url" /></div>
-        </div>
-        <div class="form-row">
-          <div class="field"><label>{t('admin.f.demo')}</label><input name="demo_url" type="url" /></div>
-          <div class="field"><label>{t('admin.f.play')}</label><input name="play_url" type="url" /></div>
-        </div>
-        <div class="field"><label>{t('admin.f.screens')}</label><textarea name="screenshots"></textarea></div>
-        <div class="field"><label>{t('admin.f.platforms')}</label><input name="platforms" type="text" /></div>
-        <div style="display:flex;gap:1.5rem;flex-wrap:wrap">
-          <label class="check"><input name="published" type="checkbox" /> {t('admin.f.published')}</label>
-          <label class="check"><input name="featured" type="checkbox" /> {t('admin.f.featured')}</label>
-          <label class="check"><input name="gold_included" type="checkbox" /> {t('admin.f.gold')}</label>
-        </div>
-        <div style="display:flex;gap:.6rem;margin-top:.5rem">
-          <button class="btn btn-primary" type="submit">{t('admin.save')}</button>
-          <button class="btn btn-ghost" type="button" id="cancel">{t('admin.cancel')}</button>
-        </div>
-      </form>
-
-      <div class="table card" id="rows"></div>
+  <script type="application/json" id="adm-boot" set:html={JSON.stringify(boot)} />
+  <section class="wrap adm-wrap">
+    <div id="gate" class="notice" style="margin-top:2rem">{t('common.loading')}</div>
+    <div class="adm hidden" id="adm">
+      <aside class="adm-side">
+        <button class="btn btn-sm btn-ghost adm-toggle" type="button">☰ {t('admin.title')}</button>
+        <nav class="adm-nav">
+          {nav.map(([g, items]) => (
+            <div class="grp">
+              <span class="g">{a(g)}</span>
+              {items.map(([id, ico]) => <a href={`#${id}`}><span>{ico}</span>{a('nav.' + id)}</a>)}
+            </div>
+          ))}
+        </nav>
+      </aside>
+      <div class="adm-main" id="adm-main"></div>
     </div>
+    <div id="adm-toast" class="toast hidden" role="status" aria-live="polite"></div>
   </section>
 </Base>
 
 <script>
   import { currentProfile, sb } from '../../../lib/supabase';
-  import { esc, href, pageLang, t } from '../../../lib/lang';
-  import { loc, type Product } from '../../../lib/types';
-  import { formatPrice } from '../../../lib/products';
+  import { href, pageLang } from '../../../lib/lang';
+  import { startAdmin } from '../../../lib/admin';
 
-  const lang = pageLang();
-  const c = sb();
+  const boot = JSON.parse(document.getElementById('adm-boot')!.textContent!);
   const gate = document.getElementById('gate')!;
-  const form = document.getElementById('form') as HTMLFormElement;
-  const msg = document.getElementById('msg')!;
-  let products: Product[] = [];
-
-  const show = (text: string, kind: 'ok' | 'err' = 'ok') => { msg.textContent = text; msg.className = `notice ${kind}`; setTimeout(() => msg.classList.add('hidden'), 4000); };
-  const f = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
-
-  // Türkçe addan otomatik adres üret
-  const slugify = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
-  f('title_tr').addEventListener('input', () => { if (!f('id').value && !f('slug').dataset.touched) f('slug').value = slugify(f('title_tr').value); });
-  f('slug').addEventListener('input', () => (f('slug').dataset.touched = '1'));
-
-  async function init() {
-    if (!c) { gate.textContent = t('auth.notConfigured'); return; }
+  (async () => {
+    const c = sb();
+    if (!c) { gate.textContent = 'Supabase?'; return; }
     const p = await currentProfile();
-    if (!p) { location.href = href(`${lang}/login/`); return; }
-    if (p.role !== 'admin') { gate.textContent = t('admin.noAccess'); gate.className = 'notice err'; return; }
-    gate.classList.add('hidden');
-    document.getElementById('panel')!.classList.remove('hidden');
-    loadStats();
-    loadProducts();
-  }
-
-  async function loadStats() {
-    const { data } = await c!.rpc('admin_stats');
-    if (data) {
-      document.getElementById('st-products')!.textContent = String(data.products);
-      document.getElementById('st-users')!.textContent = String(data.users);
-    }
-  }
-
-  async function loadProducts() {
-    const { data, error } = await c!.from('products').select('*').order('sort').order('created_at', { ascending: false });
-    if (error) return show(error.message, 'err');
-    products = (data ?? []) as Product[];
-    const rows = document.getElementById('rows')!;
-    rows.innerHTML = products.length ? products.map((p) => `
-      <div class="row">
-        <div class="r-main"><b>${esc(loc(p.title, lang))}</b><span class="muted small">/${esc(p.slug)} · ${esc(t('cat.' + p.category))}</span></div>
-        <span class="badge ${p.published ? 'badge-accent' : ''}">${esc(t(p.published ? 'admin.published' : 'admin.draft'))}</span>
-        <span class="price small">${esc(formatPrice(p, lang, t('product.free')))}</span>
-        <div class="r-act">
-          <button class="btn btn-sm" data-edit="${p.id}">${esc(t('admin.edit'))}</button>
-          <button class="btn btn-sm btn-ghost" data-del="${p.id}">${esc(t('admin.delete'))}</button>
-        </div>
-      </div>`).join('') : `<p class="muted" style="margin:0">${esc(t('products.empty'))}</p>`;
-    rows.querySelectorAll<HTMLButtonElement>('[data-edit]').forEach((b) => b.addEventListener('click', () => openForm(products.find((p) => p.id === b.dataset.edit))));
-    rows.querySelectorAll<HTMLButtonElement>('[data-del]').forEach((b) => b.addEventListener('click', () => del(b.dataset.del!)));
-  }
-
-  function openForm(p?: Product) {
-    form.reset();
-    delete f('slug').dataset.touched;
-    f('id').value = p?.id ?? '';
-    if (p) {
-      f('title_tr').value = p.title.tr ?? ''; f('title_en').value = p.title.en ?? '';
-      f('short_tr').value = p.short.tr ?? ''; f('short_en').value = p.short.en ?? '';
-      f('desc_tr').value = p.description.tr ?? ''; f('desc_en').value = p.description.en ?? '';
-      f('slug').value = p.slug; f('category').value = p.category;
-      f('price').value = String(p.price); f('currency').value = p.currency; f('sort').value = String(p.sort);
-      f('gumroad_url').value = p.gumroad_url; f('cover_url').value = p.cover_url ?? ''; f('video_url').value = p.video_url ?? '';
-      f('demo_url').value = p.demo_url ?? ''; f('play_url').value = p.play_url ?? '';
-      f('screenshots').value = (p.screenshots || []).join('\n'); f('platforms').value = (p.platforms || []).join(', ');
-      f('published').checked = p.published; f('featured').checked = p.featured; f('gold_included').checked = p.gold_included;
-    }
-    form.classList.remove('hidden');
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    f('title_tr').focus();
-  }
-
-  async function del(id: string) {
-    if (!confirm(t('admin.confirmDelete'))) return;
-    const { error } = await c!.from('products').delete().eq('id', id);
-    if (error) return show(error.message, 'err');
-    show(t('admin.deleted'));
-    loadProducts(); loadStats();
-  }
-
-  const nul = (v: string) => v.trim() || null;
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const row = {
-      slug: f('slug').value.trim(),
-      category: f('category').value,
-      title: { tr: f('title_tr').value.trim(), en: f('title_en').value.trim() },
-      short: { tr: f('short_tr').value.trim(), en: f('short_en').value.trim() },
-      description: { tr: f('desc_tr').value.trim(), en: f('desc_en').value.trim() },
-      price: Number(f('price').value) || 0,
-      currency: f('currency').value,
-      sort: Number(f('sort').value) || 100,
-      gumroad_url: f('gumroad_url').value.trim(),
-      cover_url: nul(f('cover_url').value), video_url: nul(f('video_url').value),
-      demo_url: nul(f('demo_url').value), play_url: nul(f('play_url').value),
-      screenshots: f('screenshots').value.split('\n').map((s) => s.trim()).filter(Boolean),
-      platforms: f('platforms').value.split(',').map((s) => s.trim()).filter(Boolean),
-      published: f('published').checked, featured: f('featured').checked, gold_included: f('gold_included').checked,
-    };
-    const id = f('id').value;
-    const { error } = id ? await c!.from('products').update(row).eq('id', id) : await c!.from('products').insert(row);
-    if (error) return show(error.message, 'err');
-    show(t('admin.saved'));
-    form.classList.add('hidden');
-    loadProducts(); loadStats();
-  });
-
-  document.getElementById('new')!.addEventListener('click', () => openForm());
-  document.getElementById('cancel')!.addEventListener('click', () => form.classList.add('hidden'));
-  init();
+    if (!p) { location.href = href(`${pageLang()}/login/`); return; }
+    if (p.role !== 'admin') { gate.textContent = boot.adm.noAccess; gate.className = 'notice err'; return; }
+    gate.remove();
+    document.getElementById('adm')!.classList.remove('hidden');
+    document.querySelector('.adm-toggle')!.addEventListener('click', () => document.getElementById('adm')!.classList.toggle('nav-open'));
+    startAdmin(c);
+  })();
 </script>
 
 <style is:global>
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; }
-  .stat { display: flex; flex-direction: column; gap: .3rem; }
-  .stat b { font-size: 2rem; }
-  .table { padding: .5rem 1rem; }
-  .row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 1rem; align-items: center; padding: .85rem 0; border-bottom: 1px solid var(--line); }
-  .row:last-child { border-bottom: 0; }
-  .r-main { display: flex; flex-direction: column; }
+  .adm-wrap { width: min(1400px, 100% - 2rem); }
+  .adm { display: grid; grid-template-columns: 230px 1fr; gap: 1.5rem; padding: 1.5rem 0 3rem; align-items: start; }
+  .adm-side { position: sticky; top: 80px; }
+  .adm-toggle { display: none; width: 100%; }
+  .adm-nav { display: flex; flex-direction: column; gap: 1rem; background: var(--card); border-radius: var(--radius-lg); padding: 1rem .6rem; }
+  .adm-nav .grp { display: flex; flex-direction: column; gap: .1rem; }
+  .adm-nav .g { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--soft); padding: 0 .6rem .3rem; }
+  .adm-nav a { display: flex; gap: .55rem; align-items: center; text-decoration: none; color: var(--muted); padding: .45rem .6rem; border-radius: 10px; font-weight: 500; font-size: .95rem; }
+  .adm-nav a:hover { background: var(--card-hover); color: var(--text); }
+  .adm-nav a[aria-current=true] { background: rgba(255,91,69,.16); color: var(--text); }
+  .adm-main { min-width: 0; }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .sec-head h2 { margin: 0; }
+  .sec-act { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .sec-act input[type=search] { width: 220px; padding: .5rem .8rem; }
+  .sec-act select { width: auto; padding: .5rem .8rem; }
+  .adm-form { margin-bottom: 1.2rem; }
+  .adm-form h3 { margin-bottom: 1rem; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 1rem; }
+  .form-grid .full { grid-column: 1 / -1; }
+  .form-grid .check.sw { align-self: center; }
+  .langs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .6rem; }
+  .lf { position: relative; }
+  .lf .lt { position: absolute; right: .55rem; top: .45rem; font-size: .68rem; font-weight: 700; color: var(--soft); }
+  .form-btns { display: flex; gap: .6rem; margin-top: .5rem; }
+  .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 1rem; background: var(--bg-deep); border-radius: var(--radius); padding: .8rem .9rem 0; }
+  .ro { padding: .7rem .85rem; border-radius: var(--radius); background: rgba(255,255,255,.04); color: var(--muted); min-height: 2.9rem; }
+  .prev { margin-top: .5rem; max-height: 120px; border-radius: 10px; width: auto; }
+  .extra { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .3rem 0 1rem; }
+  .extra code { font-size: .8rem; background: var(--bg-deep); padding: .25rem .5rem; border-radius: 6px; word-break: break-all; }
+  input[type=color] { width: 100%; height: 2.9rem; padding: .2rem; background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); }
+  input[type=datetime-local] { font: inherit; color: var(--text); background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .85rem; width: 100%; color-scheme: dark; }
+  .list { padding: .4rem 1rem; }
+  .list .row { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+  .list .row:last-child { border-bottom: 0; }
+  .r-main { display: flex; flex-direction: column; min-width: 0; }
+  .r-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r-badges { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
   .r-act { display: flex; gap: .4rem; }
-  @media (max-width: 640px) { .row { grid-template-columns: 1fr auto; } .r-act { grid-column: 1 / -1; } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; }
+  .stat { display: flex; flex-direction: column; gap: .2rem; padding: 1.1rem 1.2rem; }
+  .stat b { font-size: 1.8rem; }
+  .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .todo { margin: 0; padding-left: 1.1rem; display: grid; gap: .5rem; }
+  .quick { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .bars { display: flex; gap: .35rem; align-items: flex-end; height: 180px; }
+  .bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .3rem; }
+  .bar span { width: 100%; background: var(--accent); border-radius: 6px 6px 0 0; min-height: 2px; }
+  .bar small { font-size: .65rem; color: var(--soft); }
+  table.mini { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  table.mini td, table.mini th { padding: .45rem .3rem; border-bottom: 1px solid var(--line); text-align: left; }
+  table.mini td:last-child { text-align: right; }
+  table.mini.full td:last-child { text-align: left; }
+  .tr-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); align-items: center; }
+  .tr-row textarea { min-height: 2.6rem; }
+  .soon { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .soon .card { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+  .soon .ico { font-size: 1.6rem; }
+  .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 90; padding: .8rem 1.1rem; border-radius: 12px; background: var(--card); border-left: 4px solid var(--ok); box-shadow: var(--shadow); font-weight: 600; }
+  .toast.err { border-left-color: var(--accent); }
+  @media (max-width: 900px) {
+    .adm { grid-template-columns: 1fr; }
+    .adm-side { position: static; }
+    .adm-toggle { display: flex; }
+    .adm-nav { display: none; margin-top: .6rem; }
+    .adm.nav-open .adm-nav { display: flex; }
+    .list .row { grid-template-columns: 1fr; gap: .5rem; }
+    .r-badges { justify-content: flex-start; }
+    .tr-row { grid-template-columns: 1fr; }
+    .sec-act input[type=search] { width: 100%; }
+  }
 </style>

@@ -14,9 +14,9 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
   <section class="hero">
     <div class="wrap hero-in">
       <div>
-        <span class="kicker">{t('hero.kicker')}</span>
-        <h1>{t('hero.title')}</h1>
-        <p class="lead">{t('hero.text')}</p>
+        <span class="kicker" data-hero="hero_kicker">{t('hero.kicker')}</span>
+        <h1 data-hero="hero_title">{t('hero.title')}</h1>
+        <p class="lead" data-hero="hero_text">{t('hero.text')}</p>
         <div class="actions">
           <a class="btn btn-primary" href={`${base}${lang}/products/`}>{t('hero.cta')}</a>
           <a class="btn btn-ghost" href="#reps">{t('hero.cta2')}</a>
@@ -28,7 +28,9 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
     </div>
   </section>
 
-  <section class="section wrap">
+  <section class="wrap hidden" data-section="campaign" id="campaigns"></section>
+
+  <section class="section wrap" data-section="featured">
     <div class="section-head">
       <h2>{t('home.featured')}</h2>
       <a class="link" href={`${base}${lang}/products/`}>{t('home.seeAll')} →</a>
@@ -38,18 +40,18 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
     </div>
   </section>
 
-  <AppInstall lang={lang} />
+  <div data-section="app"><AppInstall lang={lang} /></div>
 
-  <section class="section wrap">
+  <section class="section wrap" data-section="categories">
     <h2>{t('home.categories')}</h2>
-    <div class="cats">
+    <div class="cats" id="cats">
       {categories.map((c) => (
         <a class="cat card" href={`${base}${lang}/products/?c=${c}`}><span class="ico">{icons[c]}</span>{t('cat.' + c)}</a>
       ))}
     </div>
   </section>
 
-  <section class="section wrap" id="meet">
+  <section class="section wrap" id="meet" data-section="why">
     <div class="grid-3">
       <div class="card"><div class="ico">🎁</div><h3>{t('home.why1.title')}</h3><p class="muted">{t('home.why1.text')}</p></div>
       <div class="card"><div class="ico">🔒</div><h3>{t('home.why2.title')}</h3><p class="muted">{t('home.why2.text')}</p></div>
@@ -57,7 +59,7 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
     </div>
   </section>
 
-  <section class="section wrap" id="reps">
+  <section class="section wrap" id="reps" data-section="reps" data-feature="reps">
     <div class="section-head">
       <div>
         <h2>{t('home.topReps')}</h2>
@@ -82,7 +84,8 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
 <script>
   import { fetchProducts } from '../../lib/products';
   import { productCard } from '../../lib/render';
-  import { esc, pageLang, t } from '../../lib/lang';
+  import { esc, href, pageLang, safeUrl, t } from '../../lib/lang';
+  import type { SiteData } from '../../lib/site';
 
   const lang = pageLang();
   fetchProducts().then(({ products }) => {
@@ -91,9 +94,53 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
     const shown = list.length ? list : products.slice(0, 6);
     el.innerHTML = shown.length ? shown.map((p) => productCard(p, lang)).join('') : `<p class="muted">${esc(t('home.noProducts'))}</p>`;
   });
+
+  // Panel ayarları: bölümleri aç/kapat, karşılama yazıları, kategoriler, kampanyalar
+  const tl = (v: any) => (v && (v[lang] || v.tr || v.en)) || '';
+  let timer: number | undefined;
+  document.addEventListener('ks:site', (e) => {
+    const d = (e as CustomEvent<SiteData>).detail;
+    const h = d.settings.home || {};
+    document.querySelectorAll<HTMLElement>('[data-section]').forEach((el) => {
+      const on = h['show_' + el.dataset.section] !== false;
+      el.classList.toggle('hidden', !on || (el.dataset.section === 'campaign' && !d.campaigns.length));
+    });
+    document.querySelectorAll<HTMLElement>('[data-hero]').forEach((el) => { const v = tl(h[el.dataset.hero!]); if (v) el.textContent = v; });
+    const cats = d.categories.filter((c) => c.visible);
+    if (cats.length) document.getElementById('cats')!.innerHTML = cats.map((c) =>
+      `<a class="cat card" href="${href(`${lang}/products/?c=${encodeURIComponent(c.slug)}`)}"><span class="ico">${esc(c.icon)}</span>${esc(tl(c.name))}</a>`).join('');
+    const box = document.getElementById('campaigns')!;
+    box.innerHTML = d.campaigns.map((c) => {
+      const url = safeUrl(c.link);
+      return `<${url ? `a href="${esc(url)}"` : 'div'} class="campaign">
+        ${c.badge ? `<span class="c-badge">${esc(c.badge)}</span>` : ''}
+        <div class="c-text"><b>${esc(tl(c.title))}</b><span>${esc(tl(c.text))}</span></div>
+        ${c.ends_at ? `<div class="countdown" data-end="${esc(c.ends_at)}"></div>` : ''}
+      </${url ? 'a' : 'div'}>`;
+    }).join('');
+    clearInterval(timer);
+    const tick = () => box.querySelectorAll<HTMLElement>('[data-end]').forEach((el) => {
+      let s = Math.max(0, Math.floor((new Date(el.dataset.end!).getTime() - Date.now()) / 1000));
+      const dd = Math.floor(s / 86400); s %= 86400;
+      const hh = Math.floor(s / 3600); s %= 3600;
+      const mm = Math.floor(s / 60); const ss = s % 60;
+      const p = (n: number) => String(n).padStart(2, '0');
+      el.innerHTML = [[dd, t('time.d')], [hh, t('time.h')], [mm, t('time.m')], [ss, t('time.s')]]
+        .map(([n, l]) => `<span><b>${p(n as number)}</b><small>${esc(String(l))}</small></span>`).join('');
+    });
+    tick(); timer = window.setInterval(tick, 1000);
+  });
 </script>
 
 <style>
+  :global(.campaign) { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; margin-top: 2rem; padding: 1.2rem 1.4rem; border-radius: var(--radius-lg); background: linear-gradient(120deg, rgba(255,91,69,.22), rgba(123,47,247,.2)); border: 1px solid rgba(255,91,69,.4); text-decoration: none; }
+  :global(.c-badge) { background: var(--accent); color: #fff; font-weight: 700; font-size: 1.3rem; padding: .5rem .8rem; border-radius: 12px; }
+  :global(.c-text) { flex: 1; min-width: 200px; display: flex; flex-direction: column; }
+  :global(.c-text span) { color: var(--muted); }
+  :global(.countdown) { display: flex; gap: .4rem; }
+  :global(.countdown span) { display: flex; flex-direction: column; align-items: center; background: var(--bg-deep); border-radius: 10px; padding: .35rem .55rem; min-width: 3.1rem; }
+  :global(.countdown b) { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  :global(.countdown small) { color: var(--muted); font-size: .7rem; }
   .hero { padding: 5rem 0 3rem; background: radial-gradient(ellipse at 80% 20%, rgba(255,91,69,.18), transparent 55%), radial-gradient(ellipse at 10% 90%, rgba(123,47,247,.15), transparent 50%); }
   .hero-in { display: grid; grid-template-columns: 1.4fr 1fr; gap: 3rem; align-items: center; }
   .kicker { display: inline-block; color: var(--accent); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .82rem; margin-bottom: 1rem; }

@@ -46,8 +46,8 @@ const year = new Date().getFullYear();
       <button class="menu-btn" aria-expanded="false" aria-controls="nav"><span class="sr-only">{t('nav.menu')}</span>☰</button>
       <nav id="nav" class="nav">
         <a href={u(`${lang}/products/`)}>{t('nav.products')}</a>
-        <a href={u(`${lang}/#meet`)}>{t('nav.meet')}</a>
-        <a href={u(`${lang}/#reps`)}>{t('nav.reps')}</a>
+        <a href={u(`${lang}/#meet`)} data-feature="meet">{t('nav.meet')}</a>
+        <a href={u(`${lang}/#reps`)} data-feature="reps">{t('nav.reps')}</a>
         <a href={u(`${lang}/#app`)} class="nav-app">📲 {t('nav.app')}</a>
         <a href={u(`${lang}/admin/`)} data-admin-link class="hidden">{t('nav.admin')}</a>
         <a href={u(`${lang}/login/`)} data-login-link class="btn btn-primary btn-sm">{t('nav.login')}</a>
@@ -60,6 +60,8 @@ const year = new Date().getFullYear();
       </nav>
     </div>
   </header>
+  <div class="announce hidden" data-announce><div class="wrap"><a data-announce-text></a></div></div>
+  <div class="maint hidden" data-maint><div class="card"><h2>🛠️ {t('site.maintTitle')}</h2><p class="muted">{t('site.maintText')}</p></div></div>
   <main id="main"><slot /></main>
   <footer class="site-footer">
     <div class="wrap foot">
@@ -69,7 +71,8 @@ const year = new Date().getFullYear();
       </div>
       <div class="muted small">
         <p>{t('footer.adult')}</p>
-        <p>© {year} KastSoft. {t('footer.rights')} · <a href={u(`${lang}/privacy/`)}>{t('footer.privacy')}</a></p>
+        <p>© {year} KastSoft. {t('footer.rights')} · <a href={u(`${lang}/privacy/`)}>{t('footer.privacy')}</a><span data-footer-pages></span></p>
+        <p data-footer-contact class="contact"></p>
       </div>
     </div>
   </footer>
@@ -110,6 +113,74 @@ const year = new Date().getFullYear();
     });
     onChange(refreshApp);
     refreshApp();
+  </script>
+  <script>
+    import { applyOverrides, cachedSite, loadSite, type SiteData } from '../lib/site';
+    import { esc, href, safeUrl } from '../lib/lang';
+    import { currentProfile as me, sb as client } from '../lib/supabase';
+    import { currentRef } from '../lib/ref';
+    const L = document.documentElement.lang;
+    const dict = JSON.parse(document.getElementById('i18n')?.textContent || '{}');
+    const tl = (v: any) => (v && (v[L] || v.tr || v.en)) || '';
+    const isAdminPage = location.pathname.includes('/admin/');
+
+    function applySite(d: SiteData) {
+      const g = d.settings.general || {};
+      if (/^#[0-9a-f]{6}$/i.test(g.accent || '')) {
+        document.documentElement.style.setProperty('--accent', g.accent);
+        document.documentElement.style.setProperty('--accent-hover', g.accent);
+      }
+      // Duyuru şeridi
+      const a = d.settings.announcement || {};
+      const bar = document.querySelector<HTMLElement>('[data-announce]')!;
+      const text = tl(a.text);
+      bar.classList.toggle('hidden', !a.enabled || !text);
+      if (a.enabled && text) {
+        const link = bar.querySelector<HTMLAnchorElement>('[data-announce-text]')!;
+        link.textContent = text;
+        const url = safeUrl(a.link);
+        url ? link.setAttribute('href', url) : link.removeAttribute('href');
+        if (/^#[0-9a-f]{6}$/i.test(a.color || '')) bar.style.background = a.color;
+      }
+      // Alt bilgi: sayfalar ve iletişim
+      document.querySelector('[data-footer-pages]')!.innerHTML = d.pages.filter((p) => p.in_footer)
+        .map((p) => ` · <a href="${href(`${L}/page/?s=${encodeURIComponent(p.slug)}`)}">${esc(tl(p.title))}</a>`).join('');
+      const socials: [string, string, (v: string) => string][] = [
+        ['contact_email', '✉️', (v) => 'mailto:' + v],
+        ['whatsapp', 'WhatsApp', (v) => 'https://wa.me/' + v.replace(/\D/g, '')],
+        ['instagram', 'Instagram', (v) => v.startsWith('http') ? v : 'https://instagram.com/' + v.replace('@', '')],
+        ['youtube', 'YouTube', (v) => v.startsWith('http') ? v : 'https://youtube.com/@' + v.replace('@', '')],
+        ['tiktok', 'TikTok', (v) => v.startsWith('http') ? v : 'https://tiktok.com/@' + v.replace('@', '')],
+        ['x', 'X', (v) => v.startsWith('http') ? v : 'https://x.com/' + v.replace('@', '')],
+        ['telegram', 'Telegram', (v) => v.startsWith('http') ? v : 'https://t.me/' + v.replace('@', '')],
+      ];
+      document.querySelector('[data-footer-contact]')!.innerHTML = socials.filter(([k]) => g[k])
+        .map(([k, label, f]) => `<a href="${esc(f(String(g[k])))}" target="_blank" rel="noopener">${esc(k === 'contact_email' ? label + ' ' + g[k] : label)}</a>`).join(' · ');
+      // Özellik anahtarları
+      const fe = d.settings.features || {};
+      document.querySelectorAll<HTMLElement>('[data-feature]').forEach((el) => el.classList.toggle('hidden', fe[el.dataset.feature!] === false));
+      if (fe.app_banner === false) document.querySelector('[data-app-bar]')?.remove();
+      // Bakım modu (yönetici hariç)
+      if (fe.maintenance && !isAdminPage) {
+        me().then((p) => { if (p?.role !== 'admin') document.querySelector('[data-maint]')!.classList.remove('hidden'); });
+      } else document.querySelector('[data-maint]')!.classList.add('hidden');
+      applyOverrides(L, dict, d.overrides[L]);
+      document.dispatchEvent(new CustomEvent('ks:site', { detail: d }));
+    }
+    applySite(cachedSite());
+    loadSite().then(applySite);
+
+    // Ziyaret sayacı (kişisel veri yok; oturumda sayfa başına bir kez)
+    const c = client();
+    const vk = 'ks_pv_' + location.pathname + location.search;
+    if (c && !isAdminPage && !sessionStorage.getItem(vk)) {
+      sessionStorage.setItem(vk, '1');
+      c.from('page_views').insert({
+        path: (location.pathname.replace(document.documentElement.dataset.base || '/', '/') + location.search).slice(0, 200),
+        lang: L, ref: new URLSearchParams(location.search).get('ref')?.slice(0, 60) || currentRef(),
+        mobile: matchMedia('(max-width: 820px)').matches,
+      }).then(() => {});
+    }
   </script>
   <script>
     import { captureRef } from '../lib/ref';
@@ -159,6 +230,12 @@ const year = new Date().getFullYear();
     .nav.open { display: flex; }
     .langs { align-self: flex-start; }
   }
+  .announce { background: var(--accent); text-align: center; font-weight: 600; font-size: .92rem; padding: .55rem 0; }
+  .announce a { color: #fff; text-decoration: none; }
+  .announce a[href]:hover { text-decoration: underline; }
+  .maint { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-items: center; padding: 1.5rem; text-align: center; }
+  .maint .card { max-width: 28rem; }
+  .contact a { text-decoration: none; }
   .nav-app { display: none; }
   @media (max-width: 820px) { .nav-app { display: inline; } }
   .app-bar { position: fixed; left: .6rem; right: .6rem; bottom: .6rem; z-index: 60; display: flex; align-items: center; gap: .7rem; padding: .6rem .7rem; border-radius: 16px; background: var(--card); border: 1px solid rgba(255,91,69,.35); box-shadow: 0 12px 30px rgba(0,0,0,.45); }

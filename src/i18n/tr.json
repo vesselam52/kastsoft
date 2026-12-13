@@ -146,5 +146,13 @@
   "app.help.iosNote": "iPhone'da bu adımlar Safari'de çalışır.",
   "app.help.and1": "Tarayıcının sağ üstündeki ⋮ menüsüne dokun.",
   "app.help.and2": "\"Uygulamayı yükle\" ya da \"Ana ekrana ekle\"yi seç.",
-  "app.help.and3": "\"Yükle\"ye dokun. KastSoft ana ekranında!"
+  "app.help.and3": "\"Yükle\"ye dokun. KastSoft ana ekranında!",
+  "site.maintTitle": "Kısa bir bakımdayız",
+  "site.maintText": "Siteyi senin için güzelleştiriyoruz. Birazdan tekrar uğra!",
+  "page.notFound": "Aradığın sayfa bulunamadı.",
+  "page.updated": "Son güncelleme",
+  "time.d": "gün",
+  "time.h": "saat",
+  "time.m": "dk",
+  "time.s": "sn"
 }

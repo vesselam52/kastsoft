@@ -5,6 +5,8 @@ let dict: Record<string, string> | null = null;
 export function t(key: string): string {
   if (!dict) {
     try { dict = JSON.parse(document.getElementById('i18n')?.textContent || '{}'); } catch { dict = {}; }
+    // Panelden yapılan çeviri değişiklikleri
+    try { Object.assign(dict!, JSON.parse(localStorage.getItem('ks_site') || '{}').overrides?.[pageLang()] || {}); } catch { /* yok say */ }
   }
   return dict![key] ?? key;
 }

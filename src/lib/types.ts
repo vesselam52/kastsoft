@@ -5,7 +5,7 @@ export type Localized = Record<string, string>;
 export interface Product {
   id: string;
   slug: string;
-  category: Category;
+  category: string;
   title: Localized;
   short: Localized;
   description: Localized;

@@ -2,6 +2,7 @@ import type { Product } from './types';
 import { loc } from './types';
 import { esc, href, safeUrl, t } from './lang';
 import { formatPrice } from './products';
+import { cachedSite, catName } from './site';
 
 const palettes = [['#ff5b45', '#7b2ff7'], ['#3a7bd5', '#00d2ff'], ['#f7971e', '#ffd200'], ['#11998e', '#38ef7d'], ['#c33764', '#1d2671']];
 
@@ -14,7 +15,8 @@ export function coverHtml(p: Product, lang: string, cls = 'cover'): string {
 }
 
 export function badgesHtml(p: Product): string {
-  const b = [`<span class="badge">${esc(t('cat.' + p.category))}</span>`];
+  const lang = document.documentElement.lang;
+  const b = [`<span class="badge">${esc(catName(cachedSite(), p.category, lang, t('cat.' + p.category)))}</span>`];
   if (p.gold_included) b.push(`<span class="badge badge-gold">★ ${esc(t('product.goldIncluded'))}</span>`);
   if (p.play_url || p.demo_url) b.push(`<span class="badge badge-accent">${esc(t('product.demo'))}</span>`);
   return `<div class="badges">${b.join('')}</div>`;

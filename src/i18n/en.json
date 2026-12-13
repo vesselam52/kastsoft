@@ -146,5 +146,13 @@
   "app.help.iosNote": "On iPhone these steps work in Safari.",
   "app.help.and1": "Tap the ⋮ menu at the top right of your browser.",
   "app.help.and2": "Choose \"Install app\" or \"Add to Home screen\".",
-  "app.help.and3": "Tap \"Install\". KastSoft is on your home screen!"
+  "app.help.and3": "Tap \"Install\". KastSoft is on your home screen!",
+  "site.maintTitle": "Quick maintenance",
+  "site.maintText": "We are improving the site for you. Please check back soon!",
+  "page.notFound": "That page could not be found.",
+  "page.updated": "Last updated",
+  "time.d": "days",
+  "time.h": "hrs",
+  "time.m": "min",
+  "time.s": "sec"
 }
