@@ -188,6 +188,7 @@ export const batak: Engine = {
       return void doBid(ctx, s, seat, est >= want ? want : 0);
     }
     if (s.phase === 'trump') return void doTrump(ctx, s, bestTrump(h));
+    if (!s.trick.length && s.lastTrick?.length) await new Promise((r) => setTimeout(r, 2200));   // el alındı yazısı görünsün
     const L = legalCards(h, s);
     let pick: string;
     if (!s.trick.length) {

@@ -719,5 +719,20 @@
   "gm.bt.youTook": "🏆 You took the trick!",
   "gm.bt.took": "🏆 {n} took the trick",
   "gm.bt.yourLead": "Your turn, you lead",
-  "gm.bt.leads": "{n} leads"
+  "gm.bt.leads": "{n} leads",
+  "un.gateTitle": "Choose your username",
+  "un.gateText": "Everyone on the site appears by the username they choose; your Google name and email are never shown. Pick a username to continue.",
+  "un.choose": "Choose username",
+  "un.firstText": "This is how you'll appear on the site. Your Google name and email are never shown. Your first pick is free, then you can change it once a week.",
+  "un.label": "Username",
+  "un.rules": "3-20 characters; starts with a letter; lowercase letters, digits, _ and . allowed.",
+  "un.save": "Save and continue",
+  "un.change": "Change",
+  "un.weekly": "You can change your username once a week. Old links redirect to your new name.",
+  "un.confirm": "Set your username to @{u}? You won't be able to change it again for a week.",
+  "un.err.FORMAT": "This name doesn't follow the rules: 3-20 characters, starts with a letter; lowercase letters, digits, _ and . allowed.",
+  "un.err.RESERVED": "This name is reserved, pick another.",
+  "un.err.BAD": "This name isn't allowed, pick another.",
+  "un.err.TAKEN": "This username is taken, try another.",
+  "un.err.WAIT": "You can change your username once a week. Next change: {d}"
 }

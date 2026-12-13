@@ -3,7 +3,7 @@ import { sb } from './supabase';
 import { esc, href, pageLang, safeUrl, t } from './lang';
 import { cachedSite } from './site';
 
-export interface Me { id: string; username: string; display_name: string | null; role: string; email: string }
+export interface Me { id: string; username: string; display_name: string | null; role: string; email: string; username_chosen?: boolean }
 
 let meP: Promise<Me | null> | null = null;
 /** Giriş yapmış ve topluluğa katılabilen (18+, engelsiz) üye */
@@ -13,7 +13,7 @@ export function me(): Promise<Me | null> {
     const c = sb(); if (!c) return null;
     const { data: { session } } = await c.auth.getSession();
     if (!session) return null;
-    const { data } = await c.from('profiles').select('id, username, display_name, role').eq('id', session.user.id).maybeSingle();
+    const { data } = await c.from('profiles').select('id, username, display_name, role, username_chosen').eq('id', session.user.id).maybeSingle();
     return data ? { ...(data as any), email: session.user.email ?? '' } : null;
   })();
   return meP;
@@ -25,6 +25,12 @@ export async function gate(root: HTMLElement): Promise<Me | null> {
   if (!m) {
     root.innerHTML = `<div class="card gate"><h2>👋 ${esc(t('soc.loginTitle'))}</h2><p class="muted">${esc(t('soc.loginText'))}</p>
       <a class="btn btn-primary" href="${esc(href(`${pageLang()}/login/?next=${encodeURIComponent(location.pathname + location.search)}`))}">${esc(t('nav.login'))}</a></div>`;
+    return null;
+  }
+  if (m.username_chosen === false) {
+    sessionStorage.setItem('ks_next', location.pathname + location.search);
+    root.innerHTML = `<div class="card gate"><h2>🪪 ${esc(t('un.gateTitle'))}</h2><p class="muted">${esc(t('un.gateText'))}</p>
+      <a class="btn btn-primary" href="${esc(href(`${pageLang()}/account/#username`))}">${esc(t('un.choose'))}</a></div>`;
     return null;
   }
   const { data: ok } = await sb()!.rpc('can_social');
@@ -297,4 +303,13 @@ export function flyGift(emoji: string) {
 // ─── Bildirim metni ──────────────────────────────────────────────────────
 export function notifText(n: { kind: string; body?: string | null }, who: string): string {
   return t('soc.n.' + n.kind).replace('{u}', who) + (n.body && n.kind !== 'message' ? `: “${n.body}”` : '');
+}
+
+/** Kullanıcı adı hatalarını okunur metne çevirir */
+export function unameErr(e: any): string {
+  const m = String(e?.message ?? e);
+  const w = m.match(/USERNAME_WAIT:(\S+)/);
+  if (w) return t('un.err.WAIT').replace('{d}', new Date(w[1]).toLocaleString(pageLang() === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }));
+  const k = m.match(/USERNAME_(FORMAT|RESERVED|BAD|TAKEN)/);
+  return k ? t('un.err.' + k[1]) : t('common.error');
 }

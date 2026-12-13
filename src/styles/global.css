@@ -744,3 +744,8 @@ body:has(.gm-room) .app-bar, body:has(.gm-room) .kast-fab, body:has(.gm-room) .l
   font-weight: 800; font-size: 1.3rem; padding: .7rem 1.6rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: tflash 1.9s ease forwards; }
 @keyframes tflash { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 body.my-turn .myhand, body.my-turn .istaka { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(255,91,69,.45); }
+@media (orientation: landscape) and (max-height: 540px) {
+  .batak .tc .pcard { width: 42px; height: 60px; } .batak .tc .pcard .pip { font-size: 1.3rem; } .batak .tc .pcard .face { inset: 12px 6px; font-size: 1rem; } .batak .tc .pcard .cn { font-size: .7rem; }
+  .batak .tc.r2 { transform: translate(-50%, -95%); } .batak .tc.r0 { transform: translate(-50%, -5%); }
+  .batak .tc.r1 { transform: translate(40%, -50%); } .batak .tc.r3 { transform: translate(-140%, -50%); }
+}

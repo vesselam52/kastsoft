@@ -29,6 +29,7 @@ const t = useT(lang);
   import { myGold } from '../../lib/store';
   import { loc } from '../../lib/types';
   import { claimInvite, inviteUrl } from '../../lib/growth';
+  import { unameErr } from '../../lib/social';
 
   const lang = pageLang();
   const c = sb();
@@ -63,6 +64,23 @@ const t = useT(lang);
           if (/UNDER_18/.test(error.message)) await c.auth.signOut();
           return;
         }
+        load();
+      });
+      return;
+    }
+
+    // Kullanıcı adı seçilmemişse önce seçtir (Google adı sitede görünmez)
+    if (!p.username_chosen) {
+      box.innerHTML = `<form id="un-form" class="card" style="max-width:440px">
+          <h2 style="margin-top:0">🪪 ${esc(t('un.gateTitle'))}</h2><p class="muted small">${esc(t('un.firstText'))}</p>
+          <div class="field"><label for="un">${esc(t('un.label'))}</label><input id="un" required minlength="3" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(p.username)}"></div>
+          <p class="small muted">${esc(t('un.rules'))}</p><div id="un-msg"></div>
+          <button class="btn btn-primary" type="submit">${esc(t('un.save'))}</button></form>`;
+      document.getElementById('un-form')!.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const v = (document.getElementById('un') as HTMLInputElement).value.trim().toLowerCase();
+        const { error } = await c.rpc('set_username', { u: v });
+        if (error) { const m = document.getElementById('un-msg')!; m.className = 'notice err'; m.textContent = unameErr(error); return; }
         load();
       });
       return;
@@ -140,7 +158,25 @@ const t = useT(lang);
       c!.rpc('my_invites'), c!.from('verify_requests').select('status,admin_note').eq('user_id', p.id).maybeSingle(),
       c!.from('profiles').select('is_verified').eq('id', p.id).single()]);
     const url = inviteUrl(p.username);
-    box.innerHTML = `<div class="card" id="invite"><h3>🎁 ${esc(t('inv.title'))}</h3>
+    const bindUn = () => document.getElementById('un-change')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = (document.getElementById('un2') as HTMLInputElement).value.trim().toLowerCase();
+      if (!confirm(t('un.confirm').replace('{u}', v))) return;
+      const { error } = await c!.rpc('set_username', { u: v });
+      const m = document.getElementById('un2-msg')!;
+      if (error) { m.className = 'notice err'; m.textContent = unameErr(error); return; }
+      location.reload();
+    });
+    setTimeout(bindUn, 0);
+    const { data: un } = await c!.from('profiles').select('username, username_changed_at').eq('id', p.id).single();
+    const nextAt = un?.username_changed_at ? new Date(new Date(un.username_changed_at).getTime() + 7 * 864e5) : null;
+    const locked = !!nextAt && nextAt > new Date();
+    box.innerHTML = `<div class="card" id="username"><h3>🪪 ${esc(t('un.label'))}</h3>
+        <form id="un-change" class="copy-row"><input id="un2" required minlength="3" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(un?.username ?? p.username)}" ${locked ? 'disabled' : ''}>
+          <button class="btn btn-sm btn-primary" ${locked ? 'disabled' : ''}>${esc(t('un.change'))}</button></form>
+        <p class="small muted" style="margin:.5rem 0 0">${locked ? esc(t('un.err.WAIT').replace('{d}', nextAt!.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))) : esc(t('un.weekly'))}</p>
+        <p class="small muted" style="margin:.3rem 0 0">${esc(t('un.rules'))}</p><div id="un2-msg"></div></div>
+      <div class="card" id="invite"><h3>🎁 ${esc(t('inv.title'))}</h3>
         <p class="muted small">${esc(t('inv.text').replace('{n}', String(inv?.gold_days ?? 7)))}</p>
         <div class="copy-row"><input readonly value="${esc(url)}"><button class="btn btn-sm" data-copy="${esc(url)}">${esc(t('panel.copy'))}</button></div>
         <div class="quick" style="margin-top:.6rem"><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('inv.share') + ' ' + url)}">WhatsApp</a>

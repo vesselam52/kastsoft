@@ -33,6 +33,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
     const c = sb();
     const { data: r } = c && u ? await c.rpc('rep_public', { u }) : { data: null };
     const head = document.getElementById('head')!;
+    if (!r && c && u) {   // eski kullanıcı adı → yeni ad
+      const { data: nu } = await c.rpc('resolve_username', { u });
+      if (nu && nu.toLowerCase() !== u.toLowerCase()) { const q = new URLSearchParams(location.search); q.set('u', nu); location.replace(location.pathname + '?' + q); return; }
+    }
     if (!r) {
       head.innerHTML = `<p class="muted" style="margin:0">${esc(t('shop.notFound'))}</p>`;
       document.getElementById('picks')!.innerHTML = '';

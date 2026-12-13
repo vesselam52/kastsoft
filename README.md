@@ -30,7 +30,8 @@ Sonra tarayıcıda http://localhost:4321 adresini aç.
 | `supabase/008_basvuru_gumroad.sql` | Temsilci başvurusunda Gumroad e-postası |
 | `supabase/009_topluluk.sql` | Topluluk ve Tanış: profil, takip, arkadaşlık, gönderi, mesaj, grup, bildirim, engelle/şikayet, uyum skoru, sanal hediyeler |
 | `supabase/010_moderasyon.sql` | Şikayet yönetimi, topluluk istatistikleri |
-| `supabase/012_buyume.sql` | Blog, istek kutusu, doğrulama, bülten, Gold etkinlikleri, davet et kazan, canlı satış, Kast kayıtları |
+| `supabase/012_buyume.sql
+- `supabase/013_kullanici_adi.sql`: kullanıcı adı seçimi (haftada 1), Google adının gizlenmesi, eski ad yönlendirmesi` | Blog, istek kutusu, doğrulama, bülten, Gold etkinlikleri, davet et kazan, canlı satış, Kast kayıtları |
 | `supabase/011_oyunlar.sql` | Oyunlar: okey, batak, tavla, satranç odaları, botlar, sohbet, skor tablosu, turnuvalar (bahis yok) |
 | `supabase/functions/kast/` | Kast yapay zekâ asistanı (Edge Function, "Verify JWT" kapalı, `ANTHROPIC_API_KEY` gizli değişkeni ister; yoksa site kendi öneri motorunu kullanır) |
 | `supabase/functions/gumroad-ping/` | Gumroad Ping alıcısı (Edge Function, "Verify JWT" kapalı) |

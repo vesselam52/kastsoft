@@ -719,5 +719,20 @@
   "gm.bt.youTook": "🏆 Eli sen aldın!",
   "gm.bt.took": "🏆 Eli {n} aldı",
   "gm.bt.yourLead": "Sıra sende, ilk kartı sen atıyorsun",
-  "gm.bt.leads": "Sıra {n}'de"
+  "gm.bt.leads": "Sıra {n}'de",
+  "un.gateTitle": "Kullanıcı adını seç",
+  "un.gateText": "Sitede herkes kendi seçtiği kullanıcı adıyla görünür; Google adın ve e-postan kimseye gösterilmez. Devam etmek için bir kullanıcı adı seç.",
+  "un.choose": "Kullanıcı adı seç",
+  "un.firstText": "Sitede bu adla görüneceksin. Google adın ve e-postan kimseye gösterilmez. İlk seçim ücretsiz, sonra haftada bir değiştirebilirsin.",
+  "un.label": "Kullanıcı adı",
+  "un.rules": "3-20 karakter; harfle başlar; küçük harf, rakam, _ ve . kullanılabilir.",
+  "un.save": "Kaydet ve devam et",
+  "un.change": "Değiştir",
+  "un.weekly": "Kullanıcı adını haftada bir değiştirebilirsin. Eski linklerin yeni adına yönlenir.",
+  "un.confirm": "Kullanıcı adın @{u} olsun mu? Bir hafta boyunca tekrar değiştiremezsin.",
+  "un.err.FORMAT": "Bu ad kurallara uymuyor: 3-20 karakter, harfle başlamalı; küçük harf, rakam, _ ve . kullanılabilir.",
+  "un.err.RESERVED": "Bu ad ayrılmış, başka bir ad seç.",
+  "un.err.BAD": "Bu ad uygun değil, başka bir ad seç.",
+  "un.err.TAKEN": "Bu kullanıcı adı alınmış, başka bir tane dene.",
+  "un.err.WAIT": "Kullanıcı adını haftada bir değiştirebilirsin. Bir sonraki değişiklik: {d}"
 }

@@ -28,7 +28,11 @@ const t = useT(lang);
     const uname = new URLSearchParams(location.search).get('n') || m.username;
     const { data: p, error } = await c.rpc('profile_info', { uname });
     if (error) { app.innerHTML = `<p class="notice err">${esc(errText(error))}</p>`; return; }
-    if (!p) { app.innerHTML = `<p class="notice">${esc(t('soc.noUser'))}</p>`; return; }
+    if (!p) {
+      const { data: nu } = await c.rpc('resolve_username', { u: uname });
+      if (nu && nu.toLowerCase() !== uname.toLowerCase()) { const q = new URLSearchParams(location.search); q.set('n', nu); location.replace(location.pathname + '?' + q); return; }
+      app.innerHTML = `<p class="notice">${esc(t('soc.noUser'))}</p>`; return;
+    }
     document.title = `${p.display_name || p.username} · KastSoft`;
     if (!p.me) document.querySelector('[data-sn="me"]')?.removeAttribute('aria-current');
     const blocked = p.blocked_me || p.i_blocked;
