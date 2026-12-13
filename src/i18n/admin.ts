@@ -2,6 +2,8 @@
 // (eksik anahtarlar Türkçe gösterilir).
 export const adminDict: Record<string, Record<string, string>> = {
   tr: {
+    'gr.fwd': 'Gumroad\'da önceden olan Ping adresi (varsa)', 'gr.fwdHint': 'Gumroad tek bir Ping adresi kabul eder. Orada başka bir adres (ör. KAST lisans sistemi) varsa onu buraya kaydet, sonra Gumroad\'a KastSoft adresini yapıştır: gelen her bildirim aynen o adrese de iletilir, iki sistem birlikte çalışır.',
+    'gr.fwdSelf': 'Buraya KastSoft adresini değil, Gumroad\'daki eski adresi yaz.',
     'nav.gumroad': 'Gumroad bağlantısı', 'f.gumroad_email': 'Gumroad ortak e-postası', 'f.product': 'Ürün', 'gr.needSync': 'Gumroad\'da oranı güncelle',
     'gr.intro': 'Temsilci satışları buradan siteye gelir. En kolayı otomatik bağlantı: bir kez kurarsın, her satış kendiliğinden doğru temsilciye yazılır. Kaçan olursa Gumroad raporunu aşağıdan yükleyebilirsin; aynı satış iki kez sayılmaz.',
     'gr.reminders': 'Hatırlatmalar', 'gr.allGood': 'Her şey yolunda, yapılacak bir şey yok.',
@@ -108,6 +110,8 @@ export const adminDict: Record<string, Record<string, string>> = {
     'soon.ideas': 'İstek kutusu ve oylama', 'soon.ai': 'Yapay zekâ asistanı Kast', 'soon.push': 'Uygulamaya anlık bildirim',
   },
   en: {
+    'gr.fwd': 'Ping address already in Gumroad (if any)', 'gr.fwdHint': 'Gumroad accepts only one Ping address. If another one is there (e.g. the KAST license system), save it here, then paste the KastSoft address into Gumroad: every notification is forwarded to it unchanged, so both systems keep working.',
+    'gr.fwdSelf': 'Enter the old Gumroad address here, not the KastSoft one.',
     'nav.gumroad': 'Gumroad connection', 'f.gumroad_email': 'Gumroad affiliate email', 'f.product': 'Product', 'gr.needSync': 'Update rate in Gumroad',
     'gr.intro': 'Rep sales reach the site from here. Easiest is the automatic connection: set it up once and every sale is credited to the right rep. If anything is missed, upload the Gumroad report below; a sale is never counted twice.',
     'gr.reminders': 'Reminders', 'gr.allGood': 'All good, nothing to do.',

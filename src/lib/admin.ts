@@ -659,6 +659,9 @@ async function gumroad() {
       <label class="muted small">${esc(a('gr.pingUrl'))}</label>
       <div class="urlrow"><code>${esc(pingUrl)}</code><button type="button" class="btn btn-sm btn-primary" data-copy="${esc(pingUrl)}">${esc(a('copy'))}</button></div>
       <ol class="steps">${[1, 2, 3, 4].map((i) => `<li>${a('gr.step' + i)}</li>`).join('')}</ol>
+      <form class="fwd" data-fwd><label class="muted small">${esc(a('gr.fwd'))}</label>
+        <div class="urlrow"><input type="url" name="fwd" placeholder="https://..." value="${esc(cfg.forward_url ?? '')}" pattern="https://.*"><button class="btn btn-sm">${esc(a('save'))}</button></div>
+        <p class="muted small">${esc(a('gr.fwdHint'))}</p></form>
       <div class="form-btns"><a class="btn btn-sm" target="_blank" rel="noopener" href="https://app.gumroad.com/settings/advanced">↗ ${esc(a('gr.openGumroad'))}</a>
         <button type="button" class="btn btn-sm btn-ghost" data-refresh>↻ ${esc(a('gr.check'))}</button>
         <button type="button" class="btn btn-sm btn-ghost" data-newkey>${esc(a('gr.newKey'))}</button></div></div>
@@ -678,6 +681,13 @@ async function gumroad() {
           <td class="muted small">${esc(e.source === 'ping' ? '⚡' : '📥')} ${esc(e.kind === 'refund' ? a('gr.refund') : '')}</td></tr>`).join('')}</table></div>` : `<p class="muted">${esc(a('gr.noEvents'))}</p>`}</div>`;
 
   main().querySelector('[data-refresh]')!.addEventListener('click', gumroad);
+  main().querySelector<HTMLFormElement>('[data-fwd]')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = ((e.target as HTMLFormElement).elements.namedItem('fwd') as HTMLInputElement).value.trim() || null;
+    if (v && v.startsWith(PING_BASE)) return toast(a('gr.fwdSelf'), 'err');
+    const { error } = await c.from('gumroad_config').update({ forward_url: v }).eq('id', 1);
+    if (error) return toast(errMsg(error), 'err'); toast(a('saved'));
+  });
   main().querySelector('[data-newkey]')!.addEventListener('click', async () => {
     if (!confirm(a('gr.newKeyConfirm'))) return;
     const { error } = await c.rpc('gumroad_new_key'); if (error) return toast(errMsg(error), 'err');
