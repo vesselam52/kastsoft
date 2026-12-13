@@ -21,12 +21,13 @@ Sonra tarayıcıda http://localhost:4321 adresini aç.
 | `src/lib/` | Supabase bağlantısı, ürünler, temsilci ref kodu |
 | `src/styles/global.css` | "Gece atölyesi" tasarım sistemi |
 | `supabase/schema.sql` | Veritabanı tabloları ve güvenlik kuralları |
+| `supabase/002_yonetim.sql` | Yönetim paneli tabloları (ayarlar, kategoriler, kampanyalar, sayfalar, çeviriler, istatistik, işlem kayıtları) |
 | `tasarim-onerileri/` | Marka kararı ve logolar |
 
 ## Supabase kurulumu (bir kez)
 
 1. https://supabase.com adresinde ücretsiz proje aç.
-2. **SQL Editor > New query** içine `supabase/schema.sql` dosyasının tamamını yapıştır, **Run**.
+2. **SQL Editor > New query** içine `supabase/schema.sql` dosyasının tamamını yapıştır, **Run**. Sonra aynısını `supabase/002_yonetim.sql` için yap.
 3. **Project Settings > API** sayfasından `Project URL` ve `anon public` anahtarını al.
 4. Proje klasöründe `.env` dosyası oluştur (`.env.example` örneğine bak) ve bu iki değeri yaz.
 5. **Authentication > URL Configuration** kısmına sitenin adresini ekle (ör. `https://vesselam52.github.io/kastsoft/**` ve `http://localhost:4321/**`).
