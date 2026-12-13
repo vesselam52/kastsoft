@@ -320,5 +320,18 @@
   "rep.tok.d": "On every token pack you sell, regardless of level",
   "rep.sim.tok": "Token packs per month? (avg ₺99)",
   "rep.sim.tokOut": "Extra from token packs",
-  "rep.sim.perMonth": "month"
+  "rep.sim.perMonth": "month",
+  "rep.pay.t": "How do you get paid?",
+  "rep.pay.d": "You are paid by Gumroad, where the sales happen, not by KastSoft. On each sale Gumroad sets aside your share and sends it straight to your account; you don't wait on anyone.",
+  "rep.pay.s1.t": "Open a free Gumroad account",
+  "rep.pay.s1.d": "Sign up for free at gumroad.com and put its email in the application form. KastSoft makes you an affiliate with that account.",
+  "rep.pay.s2.t": "Add your bank account",
+  "rep.pay.s2.d": "In Gumroad go to Settings → Payments and enter your bank account (name, IBAN/account number, SWIFT code). Payouts are made in your local currency where supported.",
+  "rep.pay.s3.t": "Gumroad sets aside your share",
+  "rep.pay.s3.d": "Your commission on every sale through your link is added to your Gumroad balance automatically. You can also follow it in your rep panel.",
+  "rep.pay.s4.t": "Money reaches your bank",
+  "rep.pay.s4.d": "Once your balance reaches the minimum (e.g. $100 in Türkiye), Gumroad pays out on the schedule you choose (weekly, monthly…). Sales are held at least 7 days first.",
+  "rep.pay.note": "Amounts and rules are Gumroad's and may change; check Settings → Payments on Gumroad. Gumroad does not pay via Payoneer or Wise; a bank account is needed.",
+  "rep.f.gumroad": "Your Gumroad account email",
+  "rep.f.gumroadHint": "If you don't have one, open a free account at gumroad.com; your earnings are paid there. You can add it later."
 }

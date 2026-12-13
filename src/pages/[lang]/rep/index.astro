@@ -49,6 +49,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
     </div>
   </section>
 
+  <section class="section wrap" id="payout">
+    <h2>{t('rep.pay.t')}</h2>
+    <p class="muted">{t('rep.pay.d')}</p>
+    <div class="grid-3 pay4">
+      {[1, 2, 3, 4].map((n) => <div class="card"><span class="num">{n}</span><h3>{t(`rep.pay.s${n}.t`)}</h3><p class="muted">{t(`rep.pay.s${n}.d`)}</p></div>)}
+    </div>
+    <p class="muted small">{t('rep.pay.note')}</p>
+  </section>
+
   <section class="section wrap" id="apply">
     <h2>{t('rep.apply')}</h2>
     <div id="apply-state" class="notice">{t('common.loading')}</div>
@@ -58,6 +67,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
         <div class="field"><label for="a-phone">{t('rep.f.phone')}</label><input id="a-phone" name="phone" type="text" maxlength="40" autocomplete="tel" /></div>
         <div class="field"><label for="a-city">{t('rep.f.city')}</label><input id="a-city" name="city" type="text" maxlength="80" /></div>
       </div>
+      <div class="field"><label for="a-gm">{t('rep.f.gumroad')}</label><input id="a-gm" name="gumroad_email" type="email" maxlength="200" autocomplete="email" /><span class="muted small">{t('rep.f.gumroadHint')}</span></div>
       <div class="field"><label for="a-ch">{t('rep.f.channels')}</label><textarea id="a-ch" name="channels" maxlength="1000"></textarea></div>
       <div class="field"><label for="a-aud">{t('rep.f.audience')}</label><input id="a-aud" name="audience" type="text" maxlength="200" /></div>
       <div class="field"><label for="a-mot">{t('rep.f.motivation')}</label><textarea id="a-mot" name="motivation" maxlength="2000" required></textarea></div>
@@ -132,7 +142,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
       e.preventDefault();
       const fd = new FormData(form);
       const row: Record<string, string | null> = {};
-      for (const k of ['full_name', 'phone', 'city', 'channels', 'audience', 'motivation']) row[k] = String(fd.get(k) || '').trim() || null;
+      for (const k of ['full_name', 'phone', 'city', 'gumroad_email', 'channels', 'audience', 'motivation']) row[k] = String(fd.get(k) || '').trim() || null;
       const btn = form.querySelector('button')!; btn.disabled = true;
       const { error } = await c.from('rep_applications').insert(row);
       btn.disabled = false;
@@ -157,6 +167,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
   :global(.lvl div) { flex: 1; display: flex; flex-direction: column; }
   :global(.lvl strong) { font-size: 1.5rem; color: var(--gold); }
   .prize { margin-top: .8rem; display: flex; flex-direction: column; gap: .3rem; border: 1px solid rgba(247,201,72,.35); }
+  .pay4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .sim input[type=range] { width: 100%; accent-color: var(--accent); }
   .out { display: flex; flex-direction: column; gap: .2rem; background: var(--bg-deep); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: .8rem; }
   .out > b { font-size: 2.2rem; color: var(--ok); }

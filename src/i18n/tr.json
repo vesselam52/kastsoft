@@ -320,5 +320,18 @@
   "rep.tok.d": "Sattırdığın her jeton paketinde, seviyeden bağımsız",
   "rep.sim.tok": "Ayda kaç jeton paketi? (ort. ₺99)",
   "rep.sim.tokOut": "Jeton paketlerinden ek kazanç",
-  "rep.sim.perMonth": "ay"
+  "rep.sim.perMonth": "ay",
+  "rep.pay.t": "Kazancını nasıl alırsın?",
+  "rep.pay.d": "Sana ödemeyi KastSoft değil, satışların yapıldığı Gumroad yapar. Satış olunca Gumroad senin payını kendisi ayırır ve doğrudan senin hesabına gönderir; kimseyi beklemen gerekmez.",
+  "rep.pay.s1.t": "Ücretsiz Gumroad hesabı aç",
+  "rep.pay.s1.d": "gumroad.com'da ücretsiz hesap aç ve başvuru formuna bu hesabın e-postasını yaz. KastSoft seni bu hesapla satış ortağı yapar.",
+  "rep.pay.s2.t": "Banka hesabını ekle",
+  "rep.pay.s2.d": "Gumroad'da Settings → Payments sayfasında banka hesabını (adın, IBAN/hesap numarası, SWIFT kodu) gir. Türkiye'deki banka hesaplarına ödeme Türk lirası olarak yapılır.",
+  "rep.pay.s3.t": "Gumroad payını ayırır",
+  "rep.pay.s3.d": "Senin linkinle yapılan her satışta komisyonun Gumroad bakiyene kendiliğinden eklenir. Kazancını temsilci panelinden de takip edersin.",
+  "rep.pay.s4.t": "Para hesabına gelir",
+  "rep.pay.s4.d": "Gumroad, bakiyen 100$'a ulaşınca seçtiğin takvime göre (haftalık, aylık…) parayı bankana gönderir. Satışlar ödemeye geçmeden önce en az 7 gün bekler.",
+  "rep.pay.note": "Tutarlar ve kurallar Gumroad'a aittir ve değişebilir; güncel bilgi için Gumroad'daki Settings → Payments sayfasına bak. Gumroad Payoneer veya Wise ile ödeme yapmıyor, banka hesabı gerekir.",
+  "rep.f.gumroad": "Gumroad hesabının e-postası",
+  "rep.f.gumroadHint": "Henüz yoksa gumroad.com'da ücretsiz aç; kazancın bu hesaba gelir. Sonra da yazabilirsin."
 }

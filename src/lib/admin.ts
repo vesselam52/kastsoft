@@ -295,7 +295,7 @@ const entities: Record<string, () => Entity> = {
     rowTitle: (r) => `${r.full_name} (@${r.profiles?.username ?? '?'})`, rowSub: (r) => `${fmtDate(r.created_at)} · ${r.city ?? ''} · ${r.audience ?? ''}`,
     badges: (r) => [[a('app.' + r.status), r.status === 'pending' ? 'badge-accent' : r.status === 'approved' ? 'badge-gold' : '']],
     csv: ['full_name', 'phone', 'city', 'channels', 'audience', 'motivation', 'status', 'created_at'],
-    fields: [{ k: 'full_name', type: 'readonly' }, { k: 'phone', type: 'readonly' }, { k: 'city', type: 'readonly' },
+    fields: [{ k: 'full_name', type: 'readonly' }, { k: 'phone', type: 'readonly' }, { k: 'city', type: 'readonly' }, { k: 'gumroad_email', type: 'readonly' },
       { k: 'audience', type: 'readonly' }, { k: 'channels', type: 'readonly' }, { k: 'motivation', type: 'readonly' },
       { k: 'admin_note', type: 'textarea', nullable: true }],
     extra: (r) => r.status !== 'pending' ? '' : `<div class="card approve"><b>${esc(a('app.approveTitle'))}</b>
