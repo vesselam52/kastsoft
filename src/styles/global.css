@@ -504,7 +504,7 @@ body.has-app-bar .ls-pop { bottom: 86px; }
 .trump-badge { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(0,0,0,.45); color: #fff; padding: .2rem .8rem; border-radius: 999px; font-size: .85rem; }
 .trump-badge b { font-size: 1.2rem; } .trump-badge.red b { color: #ff6b6b; }
 /* okey taşları */
-.okw { --tw: min(46px, calc((100vw - 56px) / 14)); }
+.okw { --tw: min(46px, calc((100vw - 76px) / 14)); }
 .tile { width: var(--tw, 44px); height: calc(var(--tw, 44px) * 1.42); border-radius: 6px; border: 0; padding: 0;
   background: linear-gradient(180deg, #fffef8 0%, #f6edd3 70%, #ecdfb9 100%);
   box-shadow: inset 0 1px 0 #fff, inset 0 -5px 0 #d6c597, inset 0 -6px 0 #bfae7d, 0 3px 5px rgba(0,0,0,.45);
@@ -597,3 +597,4 @@ body.has-app-bar .ls-pop { bottom: 86px; }
 .chess .sq .pc { pointer-events: none; }
 .pt.can .chip-c { box-shadow: 0 0 0 2px #ffd166, 0 2px 3px rgba(0,0,0,.6); }
 .myhand .pcard { margin-left: -20px; }
+@media (max-width: 900px) { .myhand .pcard { margin-left: -30px; } .myhand { flex-wrap: nowrap; } }
