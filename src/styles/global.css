@@ -657,3 +657,10 @@ body.has-app-bar .ls-pop { bottom: 86px; }
   .chess { width: calc(100vw - 30px); box-shadow: 0 0 0 6px #5b3416, 0 0 0 8px #2f1a08, 0 10px 24px rgba(0,0,0,.6); margin: 10px auto; }
   .chess .sq { font-size: calc((100vw - 30px) / 8 * .8); }
 }
+body:has(.gm-room) .app-bar, body:has(.gm-room) .kast-fab, body:has(.gm-room) .ls-pop { display: none !important; }
+@media (max-width: 700px) {
+  .ctable .r1 .tbacks i, .ctable .r3 .tbacks i { width: 18px; height: 9px; margin: -5px 0 0; }
+  .tbacks i { width: 9px; height: 16px; margin-left: -4px; }
+  .okey .ctable .r1, .okey.ctable .r1 { right: 6px; } .okey.ctable .r3 { left: 6px; }
+  .gm-room #g-board { scroll-margin-top: 64px; }
+}
