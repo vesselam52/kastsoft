@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KastSoft marka önerileri</title>
+<meta name="claude:search" content="KastSoft adlı yazılım ürünleri sitesi için marka sunumu. Kod parantezleri ve oynat düğmesinden oluşan üç logo varyasyonu, koyu lacivert ve mercan renkli Gece atölyesi tasarımıyla bir ana sayfa taslağı ve alan adı durumu gösterir. Okuyan kişi bir logo varyasyonu seçer. Brand kit ya da logo sunumu gibidir.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#111214,#f2f2f0);--mut:light-dark(#5b5d63,#a3a5ab);--line:light-dark(#e3e3e0,#2a2b2f);--card:light-dark(#f4f4f2,#1a1b1e);--acc:#ff5b45;--navy:#1b1f3b;--navy2:#262b52}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 16px}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;margin:0 0 8px}
+h3{margin:0 0 4px;font-size:20px}
+p{margin:0 0 12px;max-width:68ch}
+.mut{color:var(--mut)}.small{font-size:14px}
+.top{background:var(--navy);color:#fff}.top .mut{color:#c5c8e0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.big{background:var(--navy2);border-radius:20px;padding:clamp(24px,4vw,48px);display:grid;place-items:center;min-height:300px}
+.wm{display:flex;align-items:center;gap:.28em;font-size:clamp(40px,6.5vw,72px);letter-spacing:-.02em;line-height:1}
+.wm svg{width:1.1em;height:1.1em;flex:none}
+.wm b{font-weight:700}.wm span{font-weight:400;opacity:.85}
+.logos{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-top:24px}
+.lg{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.lg.rec{outline:3px solid var(--acc)}
+.lg .pair{display:grid;grid-template-columns:1fr}
+.lg .pair div{display:grid;place-items:center;padding:26px 12px}
+.lg .pair .l{background:#fff;color:var(--navy)}
+.lg .pair .d{background:var(--navy);color:#fff}
+.lg .wm{font-size:34px}
+.lg .tx{padding:16px 18px}
+.mini{display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.mini svg{width:16px;height:16px}.mini svg.m{width:32px;height:32px}.mini svg.x{width:56px;height:56px}
+.num{display:inline-grid;place-items:center;min-width:34px;height:30px;padding:0 8px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;margin-bottom:10px}
+.tag{display:inline-block;background:var(--acc);color:#fff;font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;margin-left:6px;vertical-align:4px}
+.mock{border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18);background:var(--navy);color:#fff;margin-top:24px}
+.mock .bar{display:flex;gap:6px;padding:9px 12px;background:#14172d;align-items:center}
+.mock .bar i{width:10px;height:10px;border-radius:50%;background:#3a3f66}
+.mock .bar span{margin-left:12px;font-size:13px;color:#9a9fc4}
+.mock header{display:flex;align-items:center;gap:18px;padding:16px clamp(16px,3vw,32px);flex-wrap:wrap}
+.mock header .wm{font-size:24px;margin-right:auto}
+.mock header a{color:#fff;font-size:15px;opacity:.85}
+.mock .lang{font-size:13px;border:1px solid #fff;border-radius:999px;padding:2px 10px;opacity:.8}
+.mock .h{padding:clamp(20px,4vw,48px) clamp(16px,3vw,32px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.mock .h b{display:block;font-size:clamp(26px,4vw,46px);line-height:1.05}
+.mock .h p{opacity:.8;margin:14px 0 18px}
+.btn{display:inline-block;background:var(--acc);color:#fff;font-weight:700;padding:11px 18px;border-radius:12px}
+.art{aspect-ratio:4/3;border-radius:14px;background:linear-gradient(160deg,#2f3670,#1b1f3b);overflow:hidden}
+.art svg{width:100%;height:100%;display:block}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 clamp(16px,3vw,32px) clamp(20px,3vw,32px)}
+.c{background:var(--navy2);border-radius:12px;padding:12px}
+.c .t{aspect-ratio:16/10;border-radius:10px;margin-bottom:10px}
+.c b{display:block;line-height:1.2}.c span{font-size:13.5px;opacity:.75;display:block}
+.c em{font-style:normal;font-weight:700;font-size:14px;display:inline-block;margin-top:8px;color:#ff8a78}
+.doms{display:grid;gap:10px;margin-top:20px}
+.dm{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:12px 16px}
+.dm b{font-size:18px}
+.st{font-weight:700}.st.ok{color:light-dark(#0b7a3e,#5fd394)}.st.no{color:light-dark(#c42a17,#ff8a78)}.st.q{color:var(--mut)}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.sw i{display:block;width:48px;height:48px;border-radius:10px;border:1px solid rgba(128,128,128,.25)}
+.sw small{display:block;font-size:13px;color:var(--mut);text-align:center;margin-top:4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.ask{background:var(--acc);color:#fff;border-radius:20px;padding:clamp(22px,4vw,40px)}
+code{background:rgba(255,255,255,.18);padding:2px 8px;border-radius:6px}
+footer{border-top:1px solid var(--line)}
+@media(max-width:760px){.hero,.mock .h,.two{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cards .c:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="b1" viewBox="0 0 64 64"><path d="M22 12 6 32l16 20M42 12l16 20-16 20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 21.5 41.5 32 26 42.5Z" fill="#ff5b45" stroke="#ff5b45" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="b2" viewBox="0 0 64 64"><path d="M10 10v44" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M34 12 16 32l18 20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 20 56 32 38 44Z" fill="#ff5b45" stroke="#ff5b45" stroke-width="4" stroke-linejoin="round"/></symbol>
+<symbol id="b3" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="15" fill="#ff5b45"/><path d="M23 18 12 32l11 14M41 18l11 14-11 14" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.5 24.5 39 32 27.5 39.5Z" fill="#1b1f3b" stroke="#1b1f3b" stroke-width="2.5" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<section class="band top">
+<div class="in hero">
+<div>
+<p class="mut small">ertekin için marka önerileri · 13 Aralık 2026</p>
+<h1>Yeni ad KastSoft, logo kod ve oynat, tasarım gece atölyesi</h1>
+<p class="mut">Seçtiğin logo fikrini KastSoft adına göre üç şekilde uyarladım. Önerim 2 numara: K harfinin kolları kod parantezi oluyor, yanında oynat düğmesi duruyor. Böylece logo hem adın baş harfini hem yazılım ve oyun fikrini taşıyor.</p>
+<p class="mut small">kastsoft.com başkasına ait. kastsoft.app, .dev ve .net boş görünüyor.</p>
+</div>
+<div class="big"><div class="wm"><svg><use href="#b2"/></svg><span><b>Kast</b><span>Soft</span></span></div></div>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>Üç logo varyasyonu</h2>
+<p class="mut">Her biri açık ve koyu zeminde, ayrıca sekme simgesi (16 px), küçük simge (32 px) ve uygulama simgesi (56 px) boyutunda.</p>
+<div class="logos" id="logos"></div>
+</div>
+</section>
+
+<section class="band" style="background:var(--card)">
+<div class="in">
+<h2>Ana sayfa böyle görünecek</h2>
+<p class="mut">Gece atölyesi tasarımı, 2 numaralı logo ile. Ürün adları ve fiyatlar örnektir.</p>
+<div class="mock" aria-label="KastSoft ana sayfa taslağı">
+<div class="bar"><i></i><i></i><i></i><span>kastsoft.app</span></div>
+<header><span class="wm"><svg><use href="#b2"/></svg><span><b>Kast</b><span>Soft</span></span></span><a>Ürünler</a><a>Oyunlar</a><a>Temsilci ol</a><span class="lang">TR | EN</span></header>
+<div class="h"><div><b>Masaüstü, mobil ve oyun. Hepsi tek yerde.</b><p>Kendi geliştirdiğim yazılımları keşfet, güvenli ödemeyle Gumroad üzerinden hemen al.</p><span class="btn">Ürünleri gör</span></div>
+<div class="art"><svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><rect x="24" y="26" width="120" height="80" rx="8" fill="#353d7d"/><rect x="24" y="26" width="120" height="14" rx="8" fill="#434c95"/><rect x="36" y="52" width="60" height="8" rx="3" fill="#ff5b45"/><rect x="36" y="66" width="90" height="6" rx="3" fill="#5b64ad"/><rect x="36" y="78" width="70" height="6" rx="3" fill="#5b64ad"/><rect x="122" y="58" width="54" height="80" rx="9" fill="#f2f2f0"/><rect x="128" y="68" width="42" height="42" rx="6" fill="#1b1f3b"/><path d="M143 80 156 89 143 98Z" fill="#ff5b45"/><rect x="128" y="116" width="28" height="5" rx="2" fill="#1b1f3b"/></svg></div></div>
+<div class="cards" id="cards"></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="in two">
+<div>
+<h2>Alan adı durumu</h2>
+<p class="mut">Kayıt kuruluşlarının herkese açık kayıtlarına (RDAP) 13 Aralık 2026'da baktım. Boş görünen bir adı alana kadar başkası alabilir.</p>
+<div class="doms" id="doms"></div>
+</div>
+<div>
+<h2>Renkler ve yazı tipi</h2>
+<p class="mut">Gece atölyesi aynen kalıyor. Yazı tipi Space Grotesk; adın "Kast" kısmı kalın, "Soft" kısmı ince yazılıyor.</p>
+<div class="sw"><div><i style="background:#1b1f3b"></i><small>Zemin</small></div><div><i style="background:#262b52"></i><small>Kart</small></div><div><i style="background:#ff5b45"></i><small>Vurgu</small></div><div><i style="background:#fff"></i><small>Yazı</small></div></div>
+<div class="ask" style="margin-top:24px"><h3>Seçimin</h3><p style="margin:0">Logo için bana sadece numarasını yaz, mesela <code>2</code>. Başka bir değişiklik istersen onu da söyle.</p></div>
+</div>
+</div>
+</section>
+
+<footer class="band"><div class="in mut small">Bu sayfa yalnızca öneri sunumudur. Önceki Ertix önerileri de proje dosyalarında duruyor.</div></footer>
+
+<script>
+{
+const wm=id=>`<span class="wm"><svg><use href="#${id}"/></svg><span><b>Kast</b><span>Soft</span></span></span>`;
+const logos=[
+{id:"b1",t:"Klasik kod ve oynat",m:"Seçtiğin logonun aynısı, yanında KastSoft yazısı. Sade ve her yerde çalışır, ama ad ile logo arasında doğrudan bir bağ yok."},
+{id:"b2",rec:1,t:"K ve oynat",m:"K harfinin kolları bir kod parantezi oluyor, yanında mercan rengi oynat düğmesi. Adın baş harfini taşıdığı için tek başına da KastSoft diye okunur."},
+{id:"b3",t:"Uygulama simgesi",m:"Kod ve oynat, yuvarlak köşeli mercan bir karenin içinde. Mobil uygulama ve oyun simgelerinin yanında en tutarlı duran seçenek."}];
+document.getElementById('logos').innerHTML=logos.map((l,i)=>`<div class="lg${l.rec?' rec':''}"><div class="pair"><div class="l">${wm(l.id)}</div><div class="d">${wm(l.id)}</div></div><div class="tx"><span class="num">${i+1}</span>${l.rec?'<span class="tag">Önerim</span>':''}<h3>${l.t}</h3><p class="small mut">${l.m}</p><div class="mini small mut"><svg><use href="#${l.id}"/></svg>16 px<svg class="m"><use href="#${l.id}"/></svg>32 px<svg class="x"><use href="#${l.id}"/></svg>56 px</div></div></div>`).join('');
+const prods=[["Not Defteri Pro","Masaüstü · Windows","₺149","#ff5b45"],["Kelime Avı","Oyun · Android","₺49","#5b64ad"],["Bütçem","Mobil · iOS ve Android","₺79","#353d7d"]];
+document.getElementById('cards').innerHTML=prods.map(p=>`<div class="c"><div class="t" style="background:${p[3]}"></div><b>${p[0]}</b><span>${p[1]}</span><em>${p[2]} · Gumroad'da al</em></div>`).join('');
+const doms=[["kastsoft.com","no","Alınmış, 2001'den beri kayıtlı"],["kastsoft.app","ok","Boş görünüyor · önerim"],["kastsoft.dev","ok","Boş görünüyor"],["kastsoft.net","ok","Boş görünüyor"],["kastsoft.com.tr","q","Buradan kontrol edilemedi"]];
+document.getElementById('doms').innerHTML=doms.map(d=>`<div class="dm"><b>${d[0]}</b><span class="st ${d[1]}">${d[2]}</span></div>`).join('');
+}
+</script>
+</body>
+</html>

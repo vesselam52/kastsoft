@@ -1,0 +1,13 @@
+---
+interface Props { size?: number }
+const { size = 34 } = Astro.props;
+---
+<span class="logo">
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><path d="M10 10v44" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M34 12 16 32l18 20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 20 56 32 38 44Z" fill="#ff5b45" stroke="#ff5b45" stroke-width="4" stroke-linejoin="round"/></svg>
+  <span class="word"><b>Kast</b>Soft</span>
+</span>
+<style>
+  .logo { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); }
+  .word { font-size: 1.35rem; font-weight: 400; letter-spacing: -.01em; }
+  .word b { font-weight: 700; }
+</style>

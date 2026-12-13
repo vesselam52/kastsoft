@@ -1,0 +1,81 @@
+---
+import Base from '../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../i18n';
+
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+---
+<Base lang={lang} title={t('nav.products')} path="product/">
+  <section class="section wrap">
+    <a class="link" href={`${base}${lang}/products/`}>← {t('product.back')}</a>
+    <div id="detail" style="margin-top:1.5rem"><div class="skeleton"></div></div>
+  </section>
+</Base>
+
+<script>
+  import { fetchProduct, formatPrice } from '../../lib/products';
+  import { coverHtml, badgesHtml } from '../../lib/render';
+  import { esc, pageLang, safeUrl, t } from '../../lib/lang';
+  import { loc } from '../../lib/types';
+  import { currentRef, gumroadLink } from '../../lib/ref';
+
+  const lang = pageLang();
+  const slug = new URLSearchParams(location.search).get('u') || '';
+  const el = document.getElementById('detail')!;
+
+  function youtubeEmbed(u: string | null): string {
+    if (!u) return '';
+    const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+    return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : '';
+  }
+
+  fetchProduct(slug).then(async ({ product: p }) => {
+    if (!p) { el.innerHTML = `<p class="muted">${esc(t('product.notFound'))}</p>`; return; }
+    const title = loc(p.title, lang);
+    document.title = `${title} · KastSoft`;
+    const buy = safeUrl(await gumroadLink(p.gumroad_url));
+    const video = youtubeEmbed(p.video_url);
+    const shots = (p.screenshots || []).map(safeUrl).filter(Boolean);
+    const play = safeUrl(p.play_url), demo = safeUrl(p.demo_url);
+    el.innerHTML = `
+      <div class="pd">
+        <div class="pd-media">${coverHtml(p, lang, 'cover pd-cover')}</div>
+        <aside class="card pd-buy">
+          ${badgesHtml(p)}
+          <h1>${esc(title)}</h1>
+          <p class="muted">${esc(loc(p.short, lang))}</p>
+          <div class="pd-price">${esc(formatPrice(p, lang, t('product.free')))}</div>
+          ${buy ? `<a class="btn btn-primary btn-block" href="${esc(buy)}" target="_blank" rel="noopener" data-buy>${esc(t('product.buy'))}</a>` : ''}
+          ${play ? `<a class="btn btn-block" href="${esc(play)}" target="_blank" rel="noopener" style="margin-top:.6rem">▶ ${esc(t('product.playNow'))}</a>` : ''}
+          ${demo ? `<a class="btn btn-ghost btn-block" href="${esc(demo)}" target="_blank" rel="noopener" style="margin-top:.6rem">${esc(t('product.demo'))}</a>` : ''}
+          <p class="muted small" style="margin-top:1rem">🔒 ${esc(t('product.secure'))}</p>
+          ${currentRef() ? `<p class="small" style="color:var(--ok)">${esc(t('product.refNote'))}</p>` : ''}
+          ${p.platforms?.length ? `<p class="small"><span class="muted">${esc(t('product.platforms'))}:</span> ${p.platforms.map(esc).join(', ')}</p>` : ''}
+        </aside>
+      </div>
+      <div class="pd-body">
+        <h2>${esc(t('product.about'))}</h2>
+        <div class="pd-desc">${esc(loc(p.description, lang)).replace(/\n/g, '<br>')}</div>
+        ${video ? `<h2>${esc(t('product.video'))}</h2><div class="pd-video"><iframe src="${video}" title="${esc(title)}" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>` : ''}
+        ${shots.length ? `<h2>${esc(t('product.screenshots'))}</h2><div class="pd-shots">${shots.map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener"><img src="${esc(s)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+      </div>`;
+  });
+</script>
+
+<style is:global>
+  .pd { display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; align-items: start; }
+  .pd-cover, .pd-media .cover-fallback { border-radius: var(--radius-lg); width: 100%; }
+  .pd-media .cover-fallback { font-size: 6rem; }
+  .pd-buy h1 { font-size: 2rem; margin: .7rem 0 .4rem; }
+  .pd-price { font-size: 1.8rem; font-weight: 700; margin: .5rem 0 1.2rem; }
+  .pd-body { max-width: 820px; margin-top: 2.5rem; }
+  .pd-body h2 { margin-top: 2rem; }
+  .pd-desc { color: var(--muted); font-size: 1.05rem; }
+  .pd-video { aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: #000; }
+  .pd-video iframe { width: 100%; height: 100%; border: 0; }
+  .pd-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .8rem; }
+  .pd-shots img { border-radius: var(--radius); aspect-ratio: 16/10; object-fit: cover; width: 100%; }
+  @media (max-width: 820px) { .pd { grid-template-columns: 1fr; } }
+</style>

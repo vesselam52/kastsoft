@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site adı ve tasarım önerileri</title>
+<meta name="claude:search" content="Bir yazılım ürünleri satış sitesi için marka önerileri sayfası. Beş site adı önerisi, üç SVG logo konsepti ve üç renk ile yazı tipi yönünü mini site taslaklarıyla gösterir. Okuyan kişi bir ad, bir logo ve bir tasarım yönü seçer. Marka sunumu, moodboard ya da brand kit gibidir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Figtree:wght@400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#111214,#f2f2f0);--mut:light-dark(#5b5d63,#a3a5ab);--line:light-dark(#e3e3e0,#2a2b2f);--card:light-dark(#f4f4f2,#1a1b1e);--acc:#ff5b45}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 16px;font-weight:700}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;margin:0 0 8px}
+h3{margin:0 0 4px;font-size:20px}
+p{margin:0 0 12px;max-width:68ch}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.top{background:#1b1f3b;color:#fff}
+.top .mut{color:#c5c8e0}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pick span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;font-size:15px}
+.pick b{color:#ff8a78}
+.big{background:#262b52;border-radius:20px;padding:clamp(24px,4vw,48px);display:grid;place-items:center;gap:18px;min-height:300px}
+.big .wm{font-size:clamp(44px,7vw,76px);font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:.25em}
+.big svg{width:1.05em;height:1.05em}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px max(5vw,16px)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:500}
+.nav a:hover,.nav a:focus-visible{background:var(--card)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:24px}
+.nm{background:var(--card);border-radius:16px;padding:20px;position:relative}
+.nm .w{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-bottom:8px}
+.nm.rec{outline:3px solid var(--acc)}
+.tag{display:inline-block;background:var(--acc);color:#fff;font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;margin-bottom:10px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;margin-bottom:10px}
+.dom{font-size:14px;color:var(--mut);margin-top:8px}
+.logos{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:24px}
+.lg{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.lg .pair{display:grid;grid-template-columns:1fr 1fr}
+.lg .pair div{display:grid;place-items:center;padding:28px 10px}
+.lg .pair div:first-child{background:#fff;color:#1b1f3b}
+.lg .pair div:last-child{background:#1b1f3b;color:#fff}
+.lg svg{width:84px;height:84px}
+.lg .tx{padding:16px 18px}
+.lg .mini{display:flex;gap:14px;align-items:center;margin-top:10px}
+.lg .mini svg{width:16px;height:16px}
+.lg .mini svg.m{width:32px;height:32px}
+.dirs{display:grid;gap:28px;margin-top:24px}
+.dir{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(16px,3vw,36px);align-items:start;border-top:1px solid var(--line);padding-top:28px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.sw i{display:block;width:44px;height:44px;border-radius:10px;border:1px solid rgba(128,128,128,.25)}
+.sw small{display:block;font-size:13px;color:var(--mut);text-align:center;margin-top:4px}
+.mock{border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.14);background:var(--m-bg);color:var(--m-ink);font-family:var(--m-f)}
+.mock .bar{display:flex;gap:6px;padding:9px 12px;background:rgba(128,128,128,.15)}
+.mock .bar i{width:10px;height:10px;border-radius:50%;background:rgba(128,128,128,.5)}
+.mock header{display:flex;align-items:center;gap:14px;padding:14px 20px;flex-wrap:wrap}
+.mock header .b{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;margin-right:auto}
+.mock header .b svg{width:26px;height:26px}
+.mock header a{color:inherit;font-size:14px;opacity:.85}
+.mock .lang{font-size:13px;border:1px solid currentColor;border-radius:999px;padding:2px 10px;opacity:.8}
+.mock .h{padding:22px 20px 26px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:center}
+.mock .h b{display:block;font-size:clamp(22px,3vw,34px);line-height:1.05;font-family:var(--m-hf);font-weight:var(--m-hw);font-stretch:var(--m-hs,100%)}
+.mock .h p{font-size:14px;opacity:.8;margin:10px 0 14px}
+.mock .btn{display:inline-block;background:var(--m-acc);color:var(--m-on);font-weight:700;font-size:14px;padding:9px 16px;border-radius:var(--m-r)}
+.mock .art{aspect-ratio:4/3;border-radius:var(--m-r);background:var(--m-art);position:relative;overflow:hidden}
+.mock .art svg{position:absolute;inset:0;width:100%;height:100%}
+.mock .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 20px 22px}
+.mock .c{background:var(--m-card);border-radius:var(--m-r);padding:10px}
+.mock .c .t{aspect-ratio:16/10;border-radius:calc(var(--m-r) - 2px);margin-bottom:8px}
+.mock .c b{display:block;font-size:14px;line-height:1.2}
+.mock .c span{font-size:12.5px;opacity:.75;display:block}
+.mock .c em{font-style:normal;font-weight:700;font-size:13px;display:inline-block;margin-top:6px;color:var(--m-acc2,var(--m-acc))}
+.d1{--m-bg:#1b1f3b;--m-ink:#fff;--m-acc:#ff5b45;--m-on:#fff;--m-card:#262b52;--m-art:linear-gradient(160deg,#2f3670,#1b1f3b);--m-f:"Space Grotesk",sans-serif;--m-hf:"Space Grotesk",sans-serif;--m-hw:700;--m-r:12px}
+.d2{--m-bg:#ffffff;--m-ink:#0e0e0e;--m-acc:#e4002b;--m-on:#fff;--m-card:#f0f0f0;--m-art:#0e0e0e;--m-f:"Archivo",sans-serif;--m-hf:"Archivo",sans-serif;--m-hw:800;--m-hs:112%;--m-r:2px}
+.d3{--m-bg:#fff8e6;--m-ink:#14213d;--m-acc:#0a5cff;--m-on:#fff;--m-acc2:#0a5cff;--m-card:#ffffff;--m-art:#ffb400;--m-f:"Figtree",sans-serif;--m-hf:"Figtree",sans-serif;--m-hw:800;--m-r:18px}
+.rec-box{background:var(--acc);color:#fff;border-radius:20px;padding:clamp(22px,4vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.rec-box .mut{color:#ffe3de}
+.how{display:grid;gap:10px;margin-top:16px}
+.how div{background:var(--card);border-radius:12px;padding:12px 16px}
+code{background:var(--card);padding:2px 6px;border-radius:6px;font-size:15px}
+footer{border-top:1px solid var(--line)}
+@media(max-width:760px){.hero,.dir,.rec-box,.mock .h{grid-template-columns:minmax(0,1fr)}.mock .cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mock .cards .c:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="lA" viewBox="0 0 64 64"><rect x="8" y="8" width="13" height="48" rx="4" fill="currentColor"/><rect x="8" y="8" width="48" height="13" rx="4" fill="currentColor"/><rect x="8" y="25.5" width="36" height="13" rx="4" fill="#ff5b45"/><rect x="8" y="43" width="48" height="13" rx="4" fill="currentColor"/></symbol>
+<symbol id="lB" viewBox="0 0 64 64"><path d="M22 12 6 32l16 20M42 12l16 20-16 20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 21.5 41.5 32 26 42.5Z" fill="#ff5b45" stroke="#ff5b45" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="lC" viewBox="0 0 64 64"><path d="M32 6 56 19 32 32 8 19Z" fill="#ff5b45"/><path d="M8 19 32 32v26L8 45Z" fill="currentColor"/><path d="M56 19 32 32v26l24-13Z" fill="currentColor" opacity=".6"/></symbol>
+</defs>
+</svg>
+
+<section class="band top">
+<div class="in hero">
+<div>
+<p class="mut small">ertekin için marka önerileri · 13 Aralık 2026</p>
+<h1>Önerim: Ertix adı, katmanlı E logosu ve gece atölyesi tasarımı</h1>
+<p class="mut">Sitede masaüstü uygulamaları, mobil uygulamalar, oyunlar ve web siteleri satılacak. Ad Türkçe ve İngilizcede aynı okunmalı, kısa olmalı ve senin adına bağlanmalı. Aşağıda 5 ad, 3 logo ve 3 tasarım yönü var. Birini seçmen yeterli, istersen karıştırabilirsin.</p>
+<div class="pick"><span>Ad <b>1</b> Ertix</span><span>Logo <b>A</b> Katmanlı E</span><span>Tasarım <b>1</b> Gece atölyesi</span></div>
+</div>
+<div class="big">
+<div class="wm"><svg><use href="#lA"/></svg>Ertix</div>
+<p class="mut small" style="text-align:center;margin:0">ertix · ürünler, oyunlar, uygulamalar</p>
+</div>
+</div>
+</section>
+
+<nav class="nav" aria-label="Bölümler"><a href="#adlar">Site adları</a><a href="#logolar">Logolar</a><a href="#tasarim">Tasarım yönleri</a><a href="#secim">Nasıl seçerim</a></nav>
+
+<section class="band" id="adlar">
+<div class="in">
+<h2>Beş site adı</h2>
+<p class="mut">Hepsi Türkçe ve İngilizcede aynı şekilde okunuyor, Türkçe karakter içermiyor (alan adında sorun çıkarmaz). Alan adlarının boş olup olmadığını henüz kontrol etmedim, seçtiğin ad için bakarım.</p>
+<div class="grid" id="names"></div>
+</div>
+</section>
+
+<section class="band" id="logolar" style="background:var(--card)">
+<div class="in">
+<h2>Üç logo konsepti</h2>
+<p class="mut">Her logo açık ve koyu zeminde, ayrıca tarayıcı sekmesindeki küçük boyutta (16 piksel) gösteriliyor. Logolar her adla kullanılabilir.</p>
+<div class="logos" id="logos"></div>
+</div>
+</section>
+
+<section class="band" id="tasarim">
+<div class="in">
+<h2>Üç tasarım yönü</h2>
+<p class="mut">Her yön, sitenin ana sayfasının küçük bir taslağıyla gösteriliyor. Ürün adları ve fiyatlar örnektir.</p>
+<div class="dirs" id="dirs"></div>
+</div>
+</section>
+
+<section class="band" id="secim">
+<div class="in rec-box">
+<div>
+<h2>Neden bu kombinasyon</h2>
+<p><b>Ertix</b> senin adından geliyor, 5 harf, her dilde aynı okunuyor ve uygulama, oyun, web gibi farklı ürünleri tek çatıda toplayabiliyor. <b>Katmanlı E</b> üst üste duran pencereleri andırıyor ve 16 pikselde bile okunuyor. <b>Gece atölyesi</b> ürün görsellerini (ekran görüntüleri, oyun kareleri) koyu zeminde öne çıkarıyor.</p>
+<p class="mut">Kurumsal ve sade bir his istersen Tasarım 2, oyunlar ağırlıktaysa Tasarım 3 daha uygun olur.</p>
+</div>
+<div>
+<h2>Nasıl seçerim</h2>
+<p>Bana üç şeyi yazman yeterli: ad numarası, logo harfi ve tasarım numarası.</p>
+<div class="how" style="color:var(--ink)">
+<div><code>1 A 1</code> önerdiğim kombinasyon</div>
+<div><code>3 C 3</code> Appkent, kutu logo, oyun salonu</div>
+<div>Kendi aklındaki bir ad da olur, logoyu ve renkleri ona göre uyarlarım.</div>
+</div>
+</div>
+</div>
+</section>
+
+<footer class="band"><div class="in mut small">Bu sayfa yalnızca öneri sunumudur, henüz kod yazılmadı. Seçimin onaylandıktan sonra site bu kararlara göre kurulacak.</div></footer>
+
+<script>
+{
+const names=[
+{w:"Ertix",rec:1,m:"Ertekin adından kısaltma. Kısa, akılda kalıcı, teknoloji markası gibi duruyor.",d:"ertix.app · ertix.dev · ertix.com.tr"},
+{w:"Appkent",m:"İngilizce app ile Türkçe kent birleşimi: uygulamalar şehri. İki dilde de anlamlı.",d:"appkent.com · appkent.app"},
+{w:"Kodova",m:"Kod ve ova: ürünlerin yetiştiği geniş bir alan. Yumuşak ve sıcak bir ses.",d:"kodova.com · kodova.app"},
+{w:"Tekra",m:"Ertekin adının ortasından geliyor. Sert, kısa, oyun ve yazılıma uygun.",d:"tekra.app · tekra.dev"},
+{w:"Ertekin Studio",m:"En açık seçenek: kişisel marka olarak senin adın. Güven verir ama uzun.",d:"ertekin.studio · ertekinstudio.com"}];
+document.getElementById('names').innerHTML=names.map((n,i)=>`<div class="nm${n.rec?' rec':''}">${n.rec?'<span class="tag">Önerim</span><br>':''}<span class="num">${i+1}</span><div class="w">${n.w}</div><p class="small">${n.m}</p><div class="dom">Alan adı fikirleri: ${n.d}</div></div>`).join('');
+
+const logos=[
+{id:"lA",k:"A",t:"Katmanlı E",m:"E harfi, üst üste duran üç pencereden oluşuyor. Ortadaki turuncu çubuk vurgu rengi. Her adla çalışır, en çok Ertix ve Ertekin Studio ile."},
+{id:"lB",k:"B",t:"Kod ve oynat",m:"Kod parantezleri arasında bir oynat düğmesi: hem yazılım hem oyun. Kodova ve Tekra ile iyi gider."},
+{id:"lC",k:"C",t:"Ürün kutusu",m:"Üç yüzlü bir kutu: paketlenmiş, satışa hazır ürün. Üst yüz vurgu rengi. Appkent ile iyi gider."}];
+document.getElementById('logos').innerHTML=logos.map(l=>`<div class="lg"><div class="pair"><div><svg><use href="#${l.id}"/></svg></div><div><svg><use href="#${l.id}"/></svg></div></div><div class="tx"><span class="num">${l.k}</span><h3>${l.t}</h3><p class="small mut">${l.m}</p><div class="mini small mut"><svg><use href="#${l.id}"/></svg>16 px<svg class="m"><use href="#${l.id}"/></svg>32 px</div></div></div>`).join('');
+
+const art={
+d1:`<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><rect x="30" y="28" width="120" height="80" rx="8" fill="#353d7d"/><rect x="30" y="28" width="120" height="14" rx="8" fill="#434c95"/><rect x="42" y="52" width="60" height="8" rx="3" fill="#ff5b45"/><rect x="42" y="66" width="90" height="6" rx="3" fill="#5b64ad"/><rect x="42" y="78" width="70" height="6" rx="3" fill="#5b64ad"/><rect x="120" y="60" width="52" height="78" rx="9" fill="#f2f2f0"/><rect x="126" y="70" width="40" height="40" rx="5" fill="#ff5b45"/><rect x="126" y="116" width="28" height="5" rx="2" fill="#1b1f3b"/></svg>`,
+d2:`<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><text x="14" y="120" font-family="Archivo" font-weight="800" font-size="120" fill="#fff">24</text><rect x="150" y="18" width="34" height="34" fill="#e4002b"/><text x="14" y="140" font-family="Archivo" font-size="11" fill="#bbb">ürün yayında</text></svg>`,
+d3:`<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice"><circle cx="150" cy="40" r="22" fill="#fff3c4"/><path d="M0 120 Q60 80 110 110 T200 100 V150 H0Z" fill="#0a5cff"/><rect x="60" y="62" width="56" height="40" rx="10" fill="#14213d"/><circle cx="74" cy="82" r="6" fill="#ffb400"/><circle cx="100" cy="76" r="4" fill="#e6261f"/><circle cx="106" cy="88" r="4" fill="#00a05a"/></svg>`};
+const prods=[["Not Defteri Pro","Masaüstü · Windows","₺149"],["Kelime Avı","Oyun · Android","₺49"],["Bütçem","Mobil · iOS ve Android","₺79"]];
+const tc={d1:["#ff5b45","#5b64ad","#353d7d"],d2:["#0e0e0e","#e4002b","#9a9a9a"],d3:["#0a5cff","#ffb400","#00a05a"]};
+const dirs=[
+{c:"d1",l:"lA",n:"Gece atölyesi",rec:1,m:"Koyu lacivert zemin, mercan turuncusu vurgu, Space Grotesk yazı tipi. Modern, teknolojik ve gece çalışan bir geliştirici atölyesi hissi. Ekran görüntüleri ve oyun kareleri koyu zeminde parlar.",s:[["#1b1f3b","Zemin"],["#262b52","Kart"],["#ff5b45","Vurgu"],["#ffffff","Yazı"]],f:"Space Grotesk"},
+{c:"d2",l:"lA",n:"Temiz vitrin",m:"Beyaz zemin, siyah yazı, sinyal kırmızısı vurgu, geniş Archivo başlıklar. İsviçre afişleri gibi sade ve ciddi. Kurumsal müşterilere ve iş uygulamalarına güven verir.",s:[["#ffffff","Zemin"],["#f0f0f0","Kart"],["#e4002b","Vurgu"],["#0e0e0e","Yazı"]],f:"Archivo Expanded"},
+{c:"d3",l:"lC",n:"Oyun salonu",m:"Sıcak krem zemin, elektrik mavisi ve güneş sarısı, yuvarlak köşeler, Figtree yazı tipi. Neşeli ve renkli; oyunlar ve mobil uygulamalar ağırlıktaysa en iyi seçenek.",s:[["#fff8e6","Zemin"],["#0a5cff","Ana renk"],["#ffb400","Destek"],["#14213d","Yazı"]],f:"Figtree"}];
+const nm={lA:"Ertix",lC:"Appkent"};
+document.getElementById('dirs').innerHTML=dirs.map((d,i)=>`<div class="dir"><div><span class="num">${i+1}</span>${d.rec?' <span class="tag">Önerim</span>':''}<h3>${d.n}</h3><p class="small">${d.m}</p><div class="sw">${d.s.map(s=>`<div><i style="background:${s[0]}"></i><small>${s[1]}</small></div>`).join('')}</div><p class="small mut">Yazı tipi: <span style="font-family:${d.f.split(' ')[0]}">${d.f}</span>, ücretsiz Google Fonts.</p></div>
+<div class="mock ${d.c}" aria-label="${d.n} ana sayfa taslağı"><div class="bar"><i></i><i></i><i></i></div>
+<header><span class="b"><svg style="color:currentColor"><use href="#${d.l}"/></svg>${nm[d.l]}</span><a>Ürünler</a><a>Temsilci ol</a><span class="lang">TR | EN</span></header>
+<div class="h"><div><b>Masaüstü, mobil ve oyun. Hepsi tek yerde.</b><p>Kendi geliştirdiğim yazılımları keşfet, güvenli ödemeyle Gumroad üzerinden hemen al.</p><span class="btn">Ürünleri gör</span></div><div class="art">${art[d.c]}</div></div>
+<div class="cards">${prods.map((p,j)=>`<div class="c"><div class="t" style="background:${tc[d.c][j]}"></div><b>${p[0]}</b><span>${p[1]}</span><em>${p[2]} · Gumroad'da al</em></div>`).join('')}</div></div></div>`).join('');
+}
+</script>
+</body>
+</html>

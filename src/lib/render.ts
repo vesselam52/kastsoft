@@ -1,0 +1,33 @@
+import type { Product } from './types';
+import { loc } from './types';
+import { esc, href, safeUrl, t } from './lang';
+import { formatPrice } from './products';
+
+const palettes = [['#ff5b45', '#7b2ff7'], ['#3a7bd5', '#00d2ff'], ['#f7971e', '#ffd200'], ['#11998e', '#38ef7d'], ['#c33764', '#1d2671']];
+
+export function coverHtml(p: Product, lang: string, cls = 'cover'): string {
+  const url = safeUrl(p.cover_url);
+  const title = loc(p.title, lang);
+  if (url) return `<img class="${cls}" src="${esc(url)}" alt="${esc(title)}" loading="lazy">`;
+  const [a, b] = palettes[(p.slug.length + p.slug.charCodeAt(0)) % palettes.length];
+  return `<div class="cover-fallback" style="background:linear-gradient(135deg,${a},${b})" aria-hidden="true">${esc(title.charAt(0))}</div>`;
+}
+
+export function badgesHtml(p: Product): string {
+  const b = [`<span class="badge">${esc(t('cat.' + p.category))}</span>`];
+  if (p.gold_included) b.push(`<span class="badge badge-gold">★ ${esc(t('product.goldIncluded'))}</span>`);
+  if (p.play_url || p.demo_url) b.push(`<span class="badge badge-accent">${esc(t('product.demo'))}</span>`);
+  return `<div class="badges">${b.join('')}</div>`;
+}
+
+export function productCard(p: Product, lang: string): string {
+  return `<a class="product-card" href="${href(`${lang}/product/?u=${encodeURIComponent(p.slug)}`)}">
+    ${coverHtml(p, lang)}
+    <div class="body">
+      ${badgesHtml(p)}
+      <h3>${esc(loc(p.title, lang))}</h3>
+      <p class="desc">${esc(loc(p.short, lang))}</p>
+      <div class="meta"><span class="price">${esc(formatPrice(p, lang, t('product.free')))}</span><span class="link">→</span></div>
+    </div>
+  </a>`;
+}

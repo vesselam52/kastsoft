@@ -1,0 +1,82 @@
+---
+import Base from '../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../i18n';
+
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('account.title')} path="account/" noindex>
+  <section class="section wrap">
+    <h1>{t('account.title')}</h1>
+    <div id="box" class="card acc"><p class="muted">{t('common.loading')}</p></div>
+  </section>
+</Base>
+
+<script>
+  import { sb } from '../../lib/supabase';
+  import { esc, href, pageLang, t } from '../../lib/lang';
+
+  const lang = pageLang();
+  const c = sb();
+  const box = document.getElementById('box')!;
+
+  async function load() {
+    if (!c) { box.innerHTML = `<p class="muted">${esc(t('auth.notConfigured'))}</p>`; return; }
+    const { data: { session } } = await c.auth.getSession();
+    if (!session) { location.href = href(`${lang}/login/`); return; }
+    const { data: p } = await c.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+    if (!p) { box.innerHTML = `<p class="muted">${esc(t('common.error'))}</p>`; return; }
+
+    // Google ile girenlerden doğum tarihi istenir (18+ zorunlu)
+    if (!p.birth_date) {
+      const max = new Date(); max.setFullYear(max.getFullYear() - 18);
+      box.innerHTML = `
+        <form id="bd-form" style="max-width:380px">
+          <div id="bd-msg" class="notice">${esc(t('footer.adult'))}</div>
+          <div class="field"><label for="bd">${esc(t('auth.birthDate'))}</label><input id="bd" type="date" required max="${max.toISOString().slice(0, 10)}"></div>
+          <label class="check"><input type="checkbox" required> ${esc(t('auth.adultConfirm'))}</label>
+          <label class="check"><input type="checkbox" required> ${esc(t('auth.termsConfirm'))}</label>
+          <button class="btn btn-primary" type="submit">${esc(t('admin.save'))}</button>
+        </form>`;
+      document.getElementById('bd-form')!.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const d = (document.getElementById('bd') as HTMLInputElement).value;
+        const { error } = await c.rpc('set_birth_date', { d });
+        if (error) {
+          const m = document.getElementById('bd-msg')!;
+          m.className = 'notice err';
+          m.textContent = /UNDER_18/.test(error.message) ? t('auth.under18') : t('common.error');
+          if (/UNDER_18/.test(error.message)) await c.auth.signOut();
+          return;
+        }
+        load();
+      });
+      return;
+    }
+
+    box.innerHTML = `
+      <div class="acc-head">
+        <div class="av">${esc((p.display_name || p.username).charAt(0).toUpperCase())}</div>
+        <div>
+          <h2 style="margin:0">${esc(t('account.welcome'))}, ${esc(p.display_name || p.username)}</h2>
+          <p class="muted" style="margin:0">@${esc(p.username)} · ${esc(t('account.role'))}: ${esc(t('account.role.' + p.role))}</p>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:1.5rem">${esc(t('account.soon'))}</p>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+        ${p.role === 'admin' ? `<a class="btn btn-primary" href="${href(`${lang}/admin/`)}">${esc(t('nav.admin'))}</a>` : ''}
+        <button id="logout" class="btn btn-ghost">${esc(t('auth.logout'))}</button>
+      </div>`;
+    document.getElementById('logout')!.addEventListener('click', async () => {
+      await c.auth.signOut();
+      location.href = href(`${lang}/`);
+    });
+  }
+  load();
+</script>
+
+<style is:global>
+  .acc-head { display: flex; align-items: center; gap: 1rem; }
+  .av { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; flex: none; }
+</style>

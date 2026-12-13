@@ -1,0 +1,90 @@
+---
+import Base from '../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../i18n';
+import { categories } from '../../lib/types';
+
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('products.title')} path="products/">
+  <section class="section wrap">
+    <h1>{t('products.title')}</h1>
+    <div id="demo-notice" class="notice hidden">{t('products.demoNotice')}</div>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder={t('products.search')} aria-label={t('products.search')} />
+      <label class="sr-only" for="sort">{t('products.sort')}</label>
+      <select id="sort">
+        <option value="featured">{t('products.sort.featured')}</option>
+        <option value="new">{t('products.sort.new')}</option>
+        <option value="priceAsc">{t('products.sort.priceAsc')}</option>
+        <option value="priceDesc">{t('products.sort.priceDesc')}</option>
+      </select>
+    </div>
+    <div class="chips" id="cats" role="group">
+      <button class="chip" data-c="" aria-pressed="true">{t('cat.all')}</button>
+      {categories.map((c) => <button class="chip" data-c={c} aria-pressed="false">{t('cat.' + c)}</button>)}
+    </div>
+    <div id="list" class="grid" style="margin-top:1.5rem">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+    <p id="empty" class="muted hidden">{t('products.empty')}</p>
+  </section>
+</Base>
+
+<script>
+  import { fetchProducts } from '../../lib/products';
+  import { productCard } from '../../lib/render';
+  import { pageLang } from '../../lib/lang';
+  import { type Product } from '../../lib/types';
+
+  const lang = pageLang();
+  const params = new URLSearchParams(location.search);
+  let cat = params.get('c') || '';
+  let all: Product[] = [];
+  const q = document.getElementById('q') as HTMLInputElement;
+  const sort = document.getElementById('sort') as HTMLSelectElement;
+  q.value = params.get('q') || '';
+
+  // Türkçe karakterleri ve büyük/küçük harfi önemsemeyen arama
+  const norm = (s: string) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
+
+  function render() {
+    const words = norm(q.value.trim()).split(/\s+/).filter(Boolean);
+    let list = all.filter((p) => !cat || p.category === cat).filter((p) => {
+      if (!words.length) return true;
+      const hay = norm([...Object.values(p.title), ...Object.values(p.short), p.platforms.join(' '), p.category].join(' '));
+      return words.every((w) => hay.includes(w));
+    });
+    const s = sort.value;
+    list = [...list].sort((a, b) =>
+      s === 'new' ? b.created_at.localeCompare(a.created_at)
+      : s === 'priceAsc' ? a.price - b.price
+      : s === 'priceDesc' ? b.price - a.price
+      : (Number(b.featured) - Number(a.featured)) || a.sort - b.sort);
+    document.getElementById('list')!.innerHTML = list.map((p) => productCard(p, lang)).join('');
+    document.getElementById('empty')!.classList.toggle('hidden', list.length > 0);
+    document.querySelectorAll<HTMLButtonElement>('#cats .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === cat)));
+    const u = new URL(location.href);
+    cat ? u.searchParams.set('c', cat) : u.searchParams.delete('c');
+    q.value ? u.searchParams.set('q', q.value) : u.searchParams.delete('q');
+    history.replaceState(null, '', u);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('#cats .chip').forEach((b) => b.addEventListener('click', () => { cat = b.dataset.c || ''; render(); }));
+  q.addEventListener('input', render);
+  sort.addEventListener('change', render);
+
+  fetchProducts().then(({ products, demo }) => {
+    all = products;
+    document.getElementById('demo-notice')!.classList.toggle('hidden', !demo);
+    render();
+  });
+</script>
+
+<style>
+  .toolbar { display: flex; gap: .8rem; margin: 1.2rem 0 1rem; }
+  .toolbar input { flex: 1; }
+  .toolbar select { width: auto; }
+  @media (max-width: 560px) { .toolbar { flex-direction: column; } .toolbar select { width: 100%; } }
+</style>

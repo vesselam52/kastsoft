@@ -1,0 +1,120 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import { getDict, languages, useT, type Lang } from '../i18n';
+
+interface Props { lang: Lang; title?: string; description?: string; path?: string; noindex?: boolean }
+const { lang, title, description, path = '', noindex = false } = Astro.props;
+const t = useT(lang);
+const dict = getDict(lang);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+const u = (p: string) => base + p.replace(/^\//, '');
+const fullTitle = title ? `${title} · KastSoft` : 'KastSoft';
+const desc = description ?? t('meta.description');
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang={lang} data-base={base}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={desc} />
+  <meta name="theme-color" content="#1b1f3b" />
+  {noindex && <meta name="robots" content="noindex" />}
+  <link rel="icon" type="image/svg+xml" href={u('favicon.svg')} />
+  {languages.map((l) => <link rel="alternate" hreflang={l} href={new URL(u(`${l}/${path}`), Astro.site).href} />)}
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={desc} />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/json" id="i18n" set:html={JSON.stringify(dict)} />
+</head>
+<body>
+  <a class="sr-only" href="#main">Skip</a>
+  <header class="site-header">
+    <div class="wrap bar">
+      <a href={u(`${lang}/`)} class="brand" aria-label="KastSoft"><Logo /></a>
+      <button class="menu-btn" aria-expanded="false" aria-controls="nav"><span class="sr-only">{t('nav.menu')}</span>☰</button>
+      <nav id="nav" class="nav">
+        <a href={u(`${lang}/products/`)}>{t('nav.products')}</a>
+        <a href={u(`${lang}/#meet`)}>{t('nav.meet')}</a>
+        <a href={u(`${lang}/#reps`)}>{t('nav.reps')}</a>
+        <a href={u(`${lang}/admin/`)} data-admin-link class="hidden">{t('nav.admin')}</a>
+        <a href={u(`${lang}/login/`)} data-login-link class="btn btn-primary btn-sm">{t('nav.login')}</a>
+        <a href={u(`${lang}/account/`)} data-account-link class="btn btn-ghost btn-sm hidden">{t('nav.account')}</a>
+        <div class="langs" aria-label={t('footer.language')}>
+          {languages.map((l) => (
+            <a href={u(`${l}/${path}`)} data-lang={l} aria-current={l === lang ? 'true' : undefined} lang={l}>{l.toUpperCase()}</a>
+          ))}
+        </div>
+      </nav>
+    </div>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="site-footer">
+    <div class="wrap foot">
+      <div>
+        <Logo size={28} />
+        <p class="muted small" style="margin-top:.6rem">{t('footer.tagline')}</p>
+      </div>
+      <div class="muted small">
+        <p>{t('footer.adult')}</p>
+        <p>© {year} KastSoft. {t('footer.rights')}</p>
+      </div>
+    </div>
+  </footer>
+  <script>
+    import { captureRef } from '../lib/ref';
+    import { currentProfile, supabaseReady } from '../lib/supabase';
+
+    captureRef();
+    // Dil seçimini hatırla
+    localStorage.setItem('ks_lang', document.documentElement.lang);
+    document.querySelectorAll<HTMLAnchorElement>('[data-lang]').forEach((a) => {
+      a.addEventListener('click', () => localStorage.setItem('ks_lang', a.dataset.lang!));
+      // Sorgu parametrelerini (ör. ürün adresi) koru
+      if (location.search) a.href = a.href.split('?')[0] + location.search;
+    });
+    // Mobil menü
+    const btn = document.querySelector<HTMLButtonElement>('.menu-btn')!;
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(open));
+      document.getElementById('nav')!.classList.toggle('open', open);
+    });
+    // Giriş durumuna göre menü
+    if (supabaseReady) {
+      currentProfile().then((p) => {
+        if (!p) return;
+        document.querySelector('[data-login-link]')?.classList.add('hidden');
+        document.querySelector('[data-account-link]')?.classList.remove('hidden');
+        if (p.role === 'admin') document.querySelector('[data-admin-link]')?.classList.remove('hidden');
+      });
+    }
+  </script>
+</body>
+</html>
+<style>
+  .site-header { position: sticky; top: 0; z-index: 50; background: rgba(27,31,59,.88); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,.06); }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 1rem; }
+  .brand { text-decoration: none; }
+  .nav { display: flex; align-items: center; gap: 1.4rem; }
+  .nav > a:not(.btn) { text-decoration: none; color: var(--muted); font-weight: 500; }
+  .nav > a:not(.btn):hover { color: var(--text); }
+  .langs { display: flex; gap: .2rem; border: 1px solid var(--line); border-radius: 999px; padding: .15rem; }
+  .langs a { text-decoration: none; font-size: .78rem; font-weight: 600; padding: .25rem .55rem; border-radius: 999px; color: var(--muted); }
+  .langs a[aria-current] { background: var(--accent); color: #fff; }
+  .menu-btn { display: none; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 10px; font-size: 1.2rem; padding: .3rem .7rem; cursor: pointer; }
+  @media (max-width: 820px) {
+    .menu-btn { display: block; }
+    .nav { display: none; position: absolute; top: 68px; left: 0; right: 0; flex-direction: column; align-items: stretch; padding: 1rem 1.25rem 1.5rem; background: var(--bg); border-bottom: 1px solid var(--line); gap: .9rem; }
+    .nav.open { display: flex; }
+    .langs { align-self: flex-start; }
+  }
+  .site-footer { border-top: 1px solid rgba(255,255,255,.06); background: var(--bg-deep); padding: 2.5rem 0; margin-top: 3rem; }
+  .foot { display: flex; justify-content: space-between; gap: 2rem; flex-wrap: wrap; }
+  .foot p { margin: 0 0 .3rem; }
+</style>

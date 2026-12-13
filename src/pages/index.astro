@@ -1,0 +1,25 @@
+---
+import { defaultLang, languages } from '../i18n';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+---
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <title>KastSoft</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href={base + 'favicon.svg'} />
+  <style>body{background:#1b1f3b;color:#fff;font-family:system-ui;display:grid;place-items:center;min-height:100vh;margin:0}a{color:#ff5b45}</style>
+  <script is:inline define:vars={{ base, languages, defaultLang }}>
+    // Kayıtlı dil > tarayıcı dili > Türkçe
+    var saved = localStorage.getItem('ks_lang');
+    var nav = (navigator.language || '').slice(0, 2).toLowerCase();
+    var lang = languages.indexOf(saved) >= 0 ? saved : (languages.indexOf(nav) >= 0 ? nav : defaultLang);
+    location.replace(base + lang + '/' + location.search + location.hash);
+  </script>
+</head>
+<body>
+  <p>{languages.map((l) => <a href={`${base}${l}/`} style="margin:0 .5rem">{l.toUpperCase()}</a>)}</p>
+</body>
+</html>
