@@ -3,7 +3,7 @@ import { t, esc } from '../lang';
 import { gameErr, sleep, type Ctx, type Engine } from './core';
 import { enableDrag } from './drag';
 
-export interface OS { phase: 'draw' | 'discard'; discards: string[][]; indicator: string; deck_count: number; first: number; result?: string; winner?: number; how?: string; drew?: string }
+export interface OS { phase: 'draw' | 'discard' | 'roundEnd'; round?: number; rounds?: number; totals?: number[]; dealer?: number; last?: { seat: number; how: string; pts: number } | null; discards: string[][]; indicator: string; deck_count: number; first: number; result?: string; winner?: number; how?: string; drew?: string }
 const COLORS = ['r', 'y', 'b', 'k'];
 const col = (x: string) => x[0];
 const num = (x: string) => Number(x.slice(1));
@@ -103,18 +103,31 @@ async function discard(ctx: Ctx, s: OS, seat: number, tile: string, finish = fal
   const okey = okeyOf(s.indicator);
   const n: OS = { ...s, discards: s.discards.map((d, i) => (i === seat ? [...d, tile] : [...d])), phase: 'draw' };
   const next = (seat + 1) % 4;
+  const rounds = s.rounds ?? 1, round = s.round ?? 1;
+  const endRound = (winner: number | null, how: string, pts: number) => {
+    const totals = (s.totals ?? [0, 0, 0, 0]).map((x, i) => (i === winner ? x + pts : x));
+    n.totals = totals; n.last = winner === null ? null : { seat: winner, how, pts };
+    const scores = totals.map((score, seat2) => ({ seat: seat2, score }));
+    if (round >= rounds) {
+      const top = Math.max(...totals); const tops = totals.filter((x) => x === top).length;
+      n.result = tops > 1 && rounds > 1 ? 'draw' : rounds === 1 && winner === null ? 'draw' : 'win';
+      n.winner = rounds === 1 ? winner ?? undefined : totals.indexOf(top); n.how = how;
+      const fin = totals.map((x, i) => ({ seat: i, result: (n.result === 'draw' ? (x === top ? 'draw' : 'loss') : i === n.winner ? 'win' : 'loss') as 'win' | 'draw' | 'loss',
+        points: i === n.winner && n.result === 'win' ? (rounds === 1 ? (pts >= 2 ? 20 : 10) : 10 + top * 2) : 0 }));
+      if (rounds === 1 && winner === null) fin.forEach((f) => { f.result = 'draw'; f.points = 0; });
+      return ctx.move(n, next, [tile], fin, scores);
+    }
+    n.phase = 'roundEnd';
+    return ctx.move(n, seat, [tile], null, scores);   // aynı koltuk yeni eli dağıtır
+  };
   if (finish) {
     const rest = [...hand]; rest.splice(rest.indexOf(tile), 1);
     const how = handDone(rest, okey);
     if (!how) { ctx.toast(t('gm.ok.notDone'), 'err'); return false; }
-    const big = how === 'cift' || tile === okey;
-    n.result = 'win'; n.winner = seat; n.how = tile === okey ? 'okey' : how;
-    return ctx.move(n, next, [tile], [0, 1, 2, 3].map((i) => ({ seat: i, result: i === seat ? 'win' : 'loss', points: i === seat ? (big ? 20 : 10) : 0 })));
+    const byOkey = tile === okey;
+    return endRound(seat, byOkey ? 'okey' : how, (how === 'cift' ? 2 : 1) * (byOkey ? 2 : 1));
   }
-  if (s.deck_count <= 0) {
-    n.result = 'draw';
-    return ctx.move(n, next, [tile], [0, 1, 2, 3].map((i) => ({ seat: i, result: 'draw' as const, points: 0 })));
-  }
+  if (s.deck_count <= 0) return endRound(null, 'draw', 0);
   return ctx.move(n, next, [tile]);
 }
 
@@ -237,17 +250,29 @@ export const tileHtml = (x: string, okey: string, attrs = '') => x === 'j'
 const backs = (n: number) => `<span class="tbacks">${Array.from({ length: Math.min(n, 15) }, () => '<i></i>').join('')}</span>`;
 
 let sel = -1;
+const redealing = new Set<number>();
+async function nextRound(ctx: Ctx, s: OS) {
+  if (redealing.has(ctx.room.version)) return;
+  redealing.add(ctx.room.version);
+  await sleep(3500);
+  const d = ((s.dealer ?? ctx.room.turn) + 1) % 4;
+  await ctx.redeal({ phase: 'discard', discards: [[], [], [], []], round: (s.round ?? 1) + 1, rounds: s.rounds, totals: s.totals, first: s.first, dealer: d, last: null }, d);
+}
 
 export const okey: Engine = {
-  init: () => ({ phase: 'discard', discards: [[], [], [], []] }),
+  init: (_n, settings) => ({ phase: 'discard', discards: [[], [], [], []], rounds: Math.min(Math.max(Number(settings?.rounds) || 1, 1), 15), totals: [0, 0, 0, 0] }),
   status(ctx) {
     const s = ctx.room.state as OS;
+    if (s.result === 'win' && (s.rounds ?? 1) > 1) return t('gm.matchWon').replace('{n}', ctx.seatName(s.winner!)) + ` · ${(s.totals ?? [])[s.winner!] ?? 0} ${t('gm.pts')}`;
     if (s.result === 'win') return t('gm.ok.won').replace('{n}', ctx.seatName(s.winner!)) + (s.how === 'cift' ? ' · ' + t('gm.ok.cift') : s.how === 'okey' ? ' · ' + t('gm.ok.okeyFinish') : '');
-    if (s.result === 'draw') return t('gm.ok.draw');
-    return `${t('gm.ok.deck')}: ${s.deck_count}`;
+    if (s.result === 'draw') return (s.rounds ?? 1) > 1 ? t('gm.matchDraw') : t('gm.ok.draw');
+    const r = (s.rounds ?? 1) > 1 ? t('gm.bt.round').replace('{n}', String(s.round ?? 1)).replace('{m}', String(s.rounds)) + ' · ' : '';
+    if (s.phase === 'roundEnd') return r + (s.last ? t('gm.ok.won').replace('{n}', ctx.seatName(s.last.seat)) + ` (+${s.last.pts})` : t('gm.ok.draw'));
+    return `${r}${t('gm.ok.deck')}: ${s.deck_count}`;
   },
   render(ctx) {
     const s = ctx.room.state as OS;
+    const root0 = () => ctx.el.firstElementChild as HTMLElement;
     const ok = okeyOf(s.indicator);
     const turn = ctx.room.turn; const playing = ctx.room.status === 'playing' && !s.result;
     const myTurn = playing && ctx.controls(turn) && turn === ctx.view && !isBot(ctx, turn);
@@ -283,6 +308,12 @@ export const okey: Engine = {
           <button class="btn btn-sm btn-gold ${done ? 'pulse' : ''}" data-finish ${sel < 0 ? 'disabled' : ''}>🏁 ${esc(t('gm.ok.finish'))}</button>` : ''}
         <span class="muted small">${esc(canDraw ? t('gm.ok.drawHint2') : canThrow ? (done ? t('gm.ok.canFinish') : t('gm.ok.throwHint2')) : t('gm.ok.dragHint'))}</span>
       </div></div>`;
+    if (s.phase === 'roundEnd') {
+      root0().insertAdjacentHTML('afterbegin', `<div class="ok-round">${s.last ? `🏁 <b>${esc(ctx.seatName(s.last.seat))}</b> ${esc(t('gm.ok.finished'))} <b>+${s.last.pts}</b>` : esc(t('gm.ok.draw'))}
+        <div class="small">${[0, 1, 2, 3].map((i) => `${esc(ctx.seatName(i))}: <b>${(s.totals ?? [])[i] ?? 0}</b>`).join(' · ')}</div><div class="muted small">${esc(t('gm.ok.nextHand'))}</div></div>`);
+      if (ctx.controls(turn)) nextRound(ctx, s);
+      return;
+    }
     const rerender = () => okey.render(ctx);
     const root = ctx.el.firstElementChild as HTMLElement;
     const act = async (f: () => Promise<unknown>) => { try { await f(); } catch (err) { ctx.toast(gameErr(err), 'err'); } };
@@ -326,6 +357,7 @@ export const okey: Engine = {
   async bot(ctx, seat) {
     const s = ctx.room.state as OS;
     if (s.result) return;
+    if (s.phase === 'roundEnd') return nextRound(ctx, s);
     const ok = okeyOf(s.indicator);
     const hand = ctx.hands[seat] ?? [];
     if (s.phase === 'draw') {

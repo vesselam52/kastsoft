@@ -664,3 +664,9 @@ body:has(.gm-room) .app-bar, body:has(.gm-room) .kast-fab, body:has(.gm-room) .l
   .okey .ctable .r1, .okey.ctable .r1 { right: 6px; } .okey.ctable .r3 { left: 6px; }
   .gm-room #g-board { scroll-margin-top: 64px; }
 }
+.gm-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: .2rem 0 .6rem; }
+.gm-rounds .chip { min-width: 2.2rem; justify-content: center; }
+.gm-rsel select { margin-left: .4rem; padding: .3rem .5rem; border-radius: 8px; }
+.ok-round { position: relative; z-index: 5; margin: 0 auto .6rem; max-width: 520px; text-align: center; padding: .7rem 1rem; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(247,201,72,.18), rgba(255,91,69,.12)); border: 1px solid rgba(247,201,72,.5); }
+.tv-act .ok-round { margin: .4rem auto; }

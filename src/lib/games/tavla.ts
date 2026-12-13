@@ -4,7 +4,7 @@ import { t, esc } from '../lang';
 import { gameErr, sleep, type Ctx, type Engine } from './core';
 
 // pts[i] > 0: beyaz (ilk başlayan koltuk), < 0: siyah. Beyaz 23→0 yönünde, siyah 0→23 yönünde ilerler.
-export interface TS { pts: number[]; bar: [number, number]; off: [number, number]; dice?: number[]; left: number[]; rolled: boolean; first: number; result?: string; mars?: boolean; moved?: [number, number][] }
+export interface TS { target?: number; totals?: number[]; gameEnd?: { seat: number; pts: number; mars: boolean } | null; game?: number; pts: number[]; bar: [number, number]; off: [number, number]; dice?: number[]; left: number[]; rolled: boolean; first: number; result?: string; mars?: boolean; moved?: [number, number][] }
 type Step = [number, number, number]; // [nereden (-1 = bar), nereye (-2 = dışarı), zar]
 
 const START = (() => { const p = Array(24).fill(0); p[23] = 2; p[12] = 5; p[7] = 3; p[5] = 5; p[0] = -2; p[11] = -5; p[16] = -3; p[18] = -5; return p; })();
@@ -84,17 +84,36 @@ async function finishTurn(ctx: Ctx, s: TS) {
   work = null; selFrom = null;
   if (n.off[ci] === 15) {
     const mars = n.off[1 - ci] === 0;
-    n.result = 'win'; n.mars = mars;
-    return ctx.move(n, other, [], [{ seat: ctx.room.turn, result: 'win', points: mars ? 20 : 10 }, { seat: other, result: 'loss', points: 0 }]);
+    const me = ctx.room.turn, target = s.target ?? 1, pts = mars ? 2 : 1;
+    const totals = (s.totals ?? [0, 0]).map((x, i) => (i === me ? x + pts : x));
+    n.totals = totals; n.gameEnd = { seat: me, pts, mars };
+    const scores = totals.map((score, seat) => ({ seat, score }));
+    if (target <= 1 || totals[me] >= target) {
+      n.result = 'win'; n.mars = mars;
+      return ctx.move(n, other, [], [{ seat: me, result: 'win', points: target <= 1 ? (mars ? 20 : 10) : 10 + target * 2 }, { seat: other, result: 'loss', points: 0 }], scores);
+    }
+    return ctx.move(n, me, [], null, scores);   // kazanan yeni oyunu başlatır
   }
   return ctx.move(n, other);
 }
 
+const redealing = new Set<number>();
+async function nextGame(ctx: Ctx, s: TS) {
+  if (redealing.has(ctx.room.version)) return;
+  redealing.add(ctx.room.version);
+  await sleep(3000);
+  await ctx.redeal({ pts: START, bar: [0, 0], off: [0, 0], left: [], rolled: false, target: s.target, totals: s.totals, game: (s.game ?? 1) + 1, first: s.first, gameEnd: null, dice: null }, ctx.room.turn);
+}
+
 export const tavla: Engine = {
-  init: () => ({ pts: START, bar: [0, 0], off: [0, 0], left: [], rolled: false }),
+  init: (_n, settings) => ({ pts: START, bar: [0, 0], off: [0, 0], left: [], rolled: false, target: Math.min(Math.max(Number(settings?.rounds) || 1, 1), 15), totals: [0, 0], game: 1 }),
   status(ctx) {
     const s = ctx.room.state as TS;
+    if (s.result && (s.target ?? 1) > 1) return t('gm.matchWon').replace('{n}', ctx.seatName(s.gameEnd?.seat ?? 0)) + ` · ${(s.totals ?? []).join(' – ')}`;
     if (s.result) return t('gm.tv.win') + (s.mars ? ' · ' + t('gm.tv.mars') : '');
+    const m = (s.target ?? 1) > 1 ? `${t('gm.tv.match').replace('{n}', String(s.target))} · ${ctx.seatName(0)} ${(s.totals ?? [0, 0])[0]} – ${(s.totals ?? [0, 0])[1]} ${ctx.seatName(1)} · ` : '';
+    if (s.gameEnd) return m + t('gm.ok.won').replace('{n}', ctx.seatName(s.gameEnd.seat)) + ` (+${s.gameEnd.pts})`;
+    return m + (s.rolled ? `🎲 ${s.dice?.join(' – ')}` : t('gm.tv.roll'));
     return s.rolled ? `🎲 ${s.dice?.join(' – ')}` : t('gm.tv.roll');
   },
   render(ctx) {
@@ -104,7 +123,7 @@ export const tavla: Engine = {
     const s = myTurn ? work.s : base;
     const w = ctx.room.turn === base.first;          // sırası gelen beyaz mı
     const iAmW = ctx.view === base.first;
-    const can = myTurn && s.rolled ? allowed(s, w) : [];
+    const can = myTurn && s.rolled && !s.gameEnd ? allowed(s, w) : [];
     const froms = new Set(can.map((m) => m[0]));
     const tos = new Set(can.filter((m) => m[0] === selFrom).map((m) => m[1]));
     // Ekran: benim evim sağ altta. Beyaz için gerçek indeks, siyah için ayna.
@@ -125,6 +144,11 @@ export const tavla: Engine = {
       <div class="tv-act">${myTurn && !s.rolled ? `<button class="btn btn-primary" data-roll>🎲 ${esc(t('gm.tv.rollBtn'))}</button>` : ''}
         ${myTurn && s.rolled ? `<button class="btn btn-ghost btn-sm" data-undo ${(s.moved ?? []).length ? '' : 'disabled'}>↶ ${esc(t('gm.tv.undo'))}</button>
           <button class="btn btn-primary" data-done ${can.length ? 'disabled' : ''}>✓ ${esc(t(can.length ? 'gm.tv.moveOn' : (s.moved ?? []).length ? 'gm.tv.done' : 'gm.tv.noMove'))}</button>` : ''}</div>`;
+    if (base.gameEnd && !base.result) {
+      ctx.el.querySelector('.tv-act')!.innerHTML = `<div class="ok-round">🏁 <b>${esc(ctx.seatName(base.gameEnd.seat))}</b> +${base.gameEnd.pts}${base.gameEnd.mars ? ' (' + esc(t('gm.tv.mars')) + ')' : ''}<div class="muted small">${esc(t('gm.tv.nextGame'))}</div></div>`;
+      if (ctx.controls(ctx.room.turn)) nextGame(ctx, base);
+      return;
+    }
     if (!myTurn) return;
     ctx.el.querySelector('[data-roll]')?.addEventListener('click', async (e) => {
       (e.target as HTMLButtonElement).disabled = true;
@@ -158,6 +182,7 @@ export const tavla: Engine = {
   async bot(ctx, seat) {
     let s = ctx.room.state as TS;
     if (s.result) return;
+    if (s.gameEnd) return nextGame(ctx, s);
     if (!s.rolled) { await ctx.rpc('tavla_roll', {}); return; }   // sonraki turda hamle yapılır
     const w = seat === s.first;
     const opts = seqs(clone({ ...s, moved: [] }), w);

@@ -701,5 +701,13 @@
   "gm.ok.drawHint2": "Ortadaki desteden ya da soldakinin attığı taştan çek: dokun veya ıstakana sürükle.",
   "gm.ok.throwHint2": "Atmak istediğin taşı sağ alttaki atma yerine sürükle (ya da seçip At'a bas).",
   "gm.ok.canFinish": "Elin bitmeye hazır! Parlayan taşı seç ve Bitir'e bas 🏁",
-  "gm.ok.dragHint": "Taşları sürükleyerek istediğin yere diz. Otomatik per düğmesi perleri senin için dizer."
+  "gm.ok.dragHint": "Taşları sürükleyerek istediğin yere diz. Otomatik per düğmesi perleri senin için dizer.",
+  "gm.tv.points": "Kaç sayılık maç?",
+  "gm.tv.match": "{n} sayılık maç",
+  "gm.tv.nextGame": "Yeni oyun başlıyor…",
+  "gm.matchWon": "{n} maçı kazandı!",
+  "gm.pts": "puan",
+  "gm.ok.finished": "eli bitirdi",
+  "gm.ok.nextHand": "Yeni el dağıtılıyor…",
+  "gm.matchDraw": "Maç berabere bitti 🤝"
 }

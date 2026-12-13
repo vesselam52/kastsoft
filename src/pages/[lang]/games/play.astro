@@ -27,7 +27,9 @@ const t = useT(lang);
   const rid = params.get('r') || '';
   let ctl: RoomCtl; let engine: Engine;
   let autoBots = params.get('bots') === '1';
-  let rounds = 5;
+  let rounds = 0;
+  const ROUND_OPTS: Record<string, number[]> = { okey: [1, 3, 5, 7], batak: [3, 5, 7, 10], tavla: [1, 3, 5, 7] };
+  const ROUND_DEF: Record<string, number> = { okey: 1, batak: 5, tavla: 1 };
 
   function layout() {
     app.innerHTML = `<div class="gm-top"><a class="link small" href="${esc(href(`${L}/games/`))}">← ${esc(t('gm.lobby'))}</a>
@@ -73,10 +75,12 @@ const t = useT(lang);
     const old = document.getElementById('g-board')!; const board = old.cloneNode(false) as HTMLElement; old.replaceWith(board);
     const ctrl = document.getElementById('g-ctrl')!;
     const isHost = r.host === me.id;
+    if (!rounds) rounds = Number(r.settings?.rounds) || ROUND_DEF[r.game] || 1;
     if (r.status === 'waiting') {
       const full = ctl.players.length >= g.seats;
       board.innerHTML = `<div class="card gm-wait"><h2>⏳ ${esc(t('gm.waitTitle'))}</h2><p class="muted">${esc(t(isHost ? 'gm.waitHost' : 'gm.waitGuest'))}</p>
-        ${r.game === 'batak' && isHost ? `<label>${esc(t('gm.bt.rounds'))} <select id="g-rounds">${[1, 3, 5, 7, 10].map((x) => `<option ${x === rounds ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}</div>`;
+        ${ROUND_OPTS[r.game] ? (isHost ? `<label class="gm-rsel">${esc(t(r.game === 'tavla' ? 'gm.tv.points' : 'gm.bt.rounds'))} <select id="g-rounds">${ROUND_OPTS[r.game].map((x) => `<option ${x === rounds ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`
+          : `<p class="small">${esc(t(r.game === 'tavla' ? 'gm.tv.points' : 'gm.bt.rounds'))} <b>${rounds}</b></p>`) : ''}</div>`;
       ctrl.innerHTML = isHost ? `${g.bots ? `<button class="btn btn-ghost" data-bot="1" ${full ? 'disabled' : ''}>🤖 ${esc(t('gm.addBot'))}</button>
           <button class="btn btn-ghost" data-bot="0" ${ctl.players.some((p) => p.is_bot) ? '' : 'disabled'}>➖ ${esc(t('gm.removeBot'))}</button>` : ''}
           <button class="btn btn-primary" data-start ${full ? '' : 'disabled'}>▶ ${esc(t('gm.start'))}</button> <button class="btn btn-ghost" data-leave>${esc(t('gm.leave'))}</button>`

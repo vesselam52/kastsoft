@@ -701,5 +701,13 @@
   "gm.ok.drawHint2": "Draw from the deck or the tile your left neighbour discarded: tap it or drag it onto your rack.",
   "gm.ok.throwHint2": "Drag the tile you want to discard onto the discard spot at the bottom right (or select it and press Discard).",
   "gm.ok.canFinish": "Your hand can finish! Select the glowing tile and press Finish 🏁",
-  "gm.ok.dragHint": "Drag tiles to arrange them anywhere. Auto-arrange groups your sets for you."
+  "gm.ok.dragHint": "Drag tiles to arrange them anywhere. Auto-arrange groups your sets for you.",
+  "gm.tv.points": "Match to how many points?",
+  "gm.tv.match": "Match to {n}",
+  "gm.tv.nextGame": "Next game starting…",
+  "gm.matchWon": "{n} won the match!",
+  "gm.pts": "pts",
+  "gm.ok.finished": "finished the hand",
+  "gm.ok.nextHand": "Dealing the next hand…",
+  "gm.matchDraw": "The match ended in a draw 🤝"
 }

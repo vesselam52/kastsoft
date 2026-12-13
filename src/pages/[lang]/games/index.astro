@@ -34,11 +34,16 @@ const t = useT(lang);
 
   async function needMe() { const m = await getMe(); if (!m) { location.href = loginUrl(); return null; } return m; }
 
+  const ROUND_OPTS: Record<string, { opts: number[]; def: number }> = { okey: { opts: [1, 3, 5, 7], def: 1 }, batak: { opts: [3, 5, 7, 10], def: 5 }, tavla: { opts: [1, 3, 5, 7], def: 1 } };
+  const chosen: Record<string, number> = {};
+  const optsFor = (g: string) => (ROUND_OPTS[g] ? { rounds: chosen[g] ?? ROUND_OPTS[g].def } : {});
   async function init() {
     const { data } = await c.from('games').select('*').eq('active', true).order('sort');
     games = data ?? [];
     document.getElementById('games')!.innerHTML = games.map((g) => `<div class="card gm-card"><div class="gm-ic">${g.icon}</div><h3>${esc(g.name[L] || g.name.tr)}</h3>
       <p class="muted small">${esc(g.description?.[L] || g.description?.tr || '')}</p><p class="small muted">👥 ${g.seats} ${esc(t('gm.players'))}</p>
+      ${ROUND_OPTS[g.slug] ? `<div class="gm-rounds" data-rfor="${g.slug}"><span class="small muted">${esc(t(g.slug === 'tavla' ? 'gm.tv.points' : 'gm.bt.rounds'))}</span>
+        ${ROUND_OPTS[g.slug].opts.map((x) => `<button class="chip" data-rv="${x}" aria-pressed="${x === ROUND_OPTS[g.slug].def}">${x}</button>`).join('')}</div>` : ''}
       <div class="gm-btns"><button class="btn btn-primary" data-quick="${g.slug}">⚡ ${esc(t('gm.quick'))}</button>
         <button class="btn btn-ghost" data-room="${g.slug}">👥 ${esc(t('gm.withFriends'))}</button>
         ${g.bots ? `<button class="btn btn-ghost" data-bots="${g.slug}">🤖 ${esc(t('gm.vsBots'))}</button>` : ''}</div></div>`).join('');
@@ -107,6 +112,8 @@ const t = useT(lang);
   document.addEventListener('click', async (e) => {
     const el = e.target as HTMLElement;
     const q = el.closest<HTMLElement>('[data-quick]'), rm = el.closest<HTMLElement>('[data-room]'), bt = el.closest<HTMLElement>('[data-bots]');
+    const rv = el.closest<HTMLElement>('[data-rfor] [data-rv]');
+    if (rv) { const box = rv.closest<HTMLElement>('[data-rfor]')!; chosen[box.dataset.rfor!] = Number(rv.dataset.rv); box.querySelectorAll('[data-rv]').forEach((x) => x.setAttribute('aria-pressed', String(x === rv))); return; }
     const lg = el.closest<HTMLElement>('#lb-g [data-g]'), lp = el.closest<HTMLElement>('#lb-p [data-p]');
     if (lg) { lbGame = lg.dataset.g!; document.querySelectorAll('#lb-g [data-g]').forEach((x) => x.setAttribute('aria-pressed', String(x === lg))); return leaderboard(); }
     if (lp) { lbP = lp.dataset.p!; document.querySelectorAll('#lb-p [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === lp))); return leaderboard(); }
@@ -115,8 +122,8 @@ const t = useT(lang);
     (el.closest('button') as HTMLButtonElement).disabled = true;
     try {
       if (q) { const { data, error } = await c.rpc('game_quick', { g: q.dataset.quick }); if (error) throw error; location.href = playUrl(data); }
-      if (rm) { const { data, error } = await c.rpc('game_create', { g: rm.dataset.room, priv: true, opts: {} }); if (error) throw error; location.href = playUrl(data); }
-      if (bt) { const { data, error } = await c.rpc('game_create', { g: bt.dataset.bots, priv: true, opts: {} }); if (error) throw error; location.href = playUrl(data, true); }
+      if (rm) { const { data, error } = await c.rpc('game_create', { g: rm.dataset.room, priv: true, opts: optsFor(rm.dataset.room!) }); if (error) throw error; location.href = playUrl(data); }
+      if (bt) { const { data, error } = await c.rpc('game_create', { g: bt.dataset.bots, priv: true, opts: optsFor(bt.dataset.bots!) }); if (error) throw error; location.href = playUrl(data, true); }
     } catch (err) { toast(gameErr(err), 'err'); (el.closest('button') as HTMLButtonElement).disabled = false; }
   });
   document.getElementById('join')!.addEventListener('submit', async (e) => {
