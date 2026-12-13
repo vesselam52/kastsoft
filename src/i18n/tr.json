@@ -126,5 +126,6 @@
   "footer.language": "Dil",
   "common.error": "Bir sorun oldu, lütfen tekrar dene.",
   "common.loading": "Yükleniyor...",
-  "home.noProducts": "Ürünler çok yakında burada!"
+  "home.noProducts": "Ürünler çok yakında burada!",
+  "footer.privacy": "Gizlilik"
 }

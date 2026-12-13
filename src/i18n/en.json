@@ -126,5 +126,6 @@
   "footer.language": "Language",
   "common.error": "Something went wrong, please try again.",
   "common.loading": "Loading...",
-  "home.noProducts": "Products are coming here very soon!"
+  "home.noProducts": "Products are coming here very soon!",
+  "footer.privacy": "Privacy"
 }
