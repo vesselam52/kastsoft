@@ -36,6 +36,7 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
   import { coverHtml } from '../../../lib/render';
   import { loc, type Product } from '../../../lib/types';
   import { mdLite } from '../../../lib/md';
+  import { cachedSite } from '../../../lib/site';
 
   const lang = pageLang();
   const c = sb()!;
@@ -95,6 +96,7 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
       <div class="stats4">
         <div class="card lvlcard"><span class="muted small">${esc(t('panel.level'))}</span>
           <b>${levelIcon[p.level] ?? ''} ${esc(t('rep.lvl.' + p.level))} · %${p.rate}</b>
+          ${cachedSite().settings?.features?.tokens === true ? `<span class="muted small">🪙 ${esc(t('rep.tok.t'))}: %${lv.rate_tokens}</span>` : ''}
           <div class="prog"><span style="width:${pct}%"></span></div>
           <span class="muted small">${next ? esc(t('panel.toNext').replace('{lvl}', t('rep.lvl.' + next[0])).replace('{n}', String(Math.max(0, (next[1] as number) - total)))) : esc(t('panel.max'))}</span></div>
         <div class="card"><span class="muted small">${esc(t('panel.thisMonth'))}</span><b>${esc(money(thisMonth?.commission ?? 0, thisMonth?.currency))}</b></div>

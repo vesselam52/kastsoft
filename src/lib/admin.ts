@@ -281,7 +281,7 @@ const entities: Record<string, () => Entity> = {
   tokens: () => ({
     table: 'token_packages', title: a('nav.tokens'), hint: a('hint.tokens'), order: [['sort', true]],
     rowTitle: (r) => tl(r.name) || `${r.tokens}`, rowSub: (r) => `${r.tokens} + ${r.bonus} · ${r.price} ${r.currency}`, badges: (r) => [yesNo(r.active, 'active', 'passive')],
-    defaults: { currency: 'USD', sort: 100, bonus: 0 },
+    defaults: { currency: 'TRY', sort: 100, bonus: 0, active: true },
     fields: [{ k: 'name', type: 'i18n' }, { k: 'tokens', type: 'number', step: '1', label: a('f.tokens_n') }, { k: 'bonus', type: 'number', step: '1' },
       { k: 'price', type: 'number', step: '0.01' }, { k: 'currency', type: 'select', options: currencies }, { k: 'sort', type: 'number', step: '1' },
       { k: 'gumroad_url', type: 'url', full: true }, { k: 'active', type: 'bool' }],
@@ -422,6 +422,7 @@ const settingGroups: { key: string; title: string; hint?: string; fields: Field[
     { k: 'auto_level', type: 'bool' }, { k: 'show_earnings', type: 'bool' },
     { k: 'silver_at', type: 'number', step: '1' }, { k: 'gold_at', type: 'number', step: '1' },
     { k: 'rate_bronze', type: 'number', step: '0.5' }, { k: 'rate_silver', type: 'number', step: '0.5' }, { k: 'rate_gold', type: 'number', step: '0.5' },
+    { k: 'rate_tokens', type: 'number', step: '1' },
     { k: 'prize', type: 'i18n' }, { k: 'share_text', type: 'i18n' }] },
   { key: 'features', title: 'set.features', fields: [
     { k: 'maintenance', type: 'bool' }, { k: 'meet', type: 'bool' }, { k: 'reps', type: 'bool' }, { k: 'app_banner', type: 'bool' },

@@ -315,5 +315,10 @@
   "store.goldSoon": "Gold membership opens very soon.",
   "store.goldHow": "Payment is handled securely by Gumroad and you can cancel anytime. Gold turns on in your account right after payment.",
   "store.goldSameEmail": "Use {e} on Gumroad so Gold is linked to this account automatically.",
-  "store.goldLoginFirst": "Sign in first so Gold is linked to your account automatically."
+  "store.goldLoginFirst": "Sign in first so Gold is linked to your account automatically.",
+  "rep.tok.t": "Token packs",
+  "rep.tok.d": "On every token pack you sell, regardless of level",
+  "rep.sim.tok": "Token packs per month? (avg ₺99)",
+  "rep.sim.tokOut": "Extra from token packs",
+  "rep.sim.perMonth": "month"
 }

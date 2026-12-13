@@ -315,5 +315,10 @@
   "store.goldSoon": "Gold üyelik çok yakında açılıyor.",
   "store.goldHow": "Ödeme Gumroad üzerinden güvenle yapılır, istediğin zaman iptal edebilirsin. Gold, ödemeden hemen sonra hesabında kendiliğinden açılır.",
   "store.goldSameEmail": "Gumroad'da {e} e-postasını kullan; Gold bu hesaba kendiliğinden tanımlanır.",
-  "store.goldLoginFirst": "Önce giriş yap ki Gold hesabına kendiliğinden tanımlansın."
+  "store.goldLoginFirst": "Önce giriş yap ki Gold hesabına kendiliğinden tanımlansın.",
+  "rep.tok.t": "Jeton paketleri",
+  "rep.tok.d": "Sattırdığın her jeton paketinde, seviyeden bağımsız",
+  "rep.sim.tok": "Ayda kaç jeton paketi? (ort. ₺99)",
+  "rep.sim.tokOut": "Jeton paketlerinden ek kazanç",
+  "rep.sim.perMonth": "ay"
 }

@@ -34,6 +34,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
     <div>
       <h2>{t('rep.levels')}</h2>
       <div class="levels" id="levels"></div>
+      <div class="card lvl lvl-tok hidden" id="tok-rate"><span class="ico">🪙</span><div><b>{t('rep.tok.t')}</b><span class="muted small">{t('rep.tok.d')}</span></div><strong id="tok-pct">%50</strong></div>
       <div class="card prize hidden" id="prize"><b>🏆 {t('rep.board.prize')}</b><span></span></div>
     </div>
     <div class="card sim">
@@ -41,7 +42,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
       <div class="field"><label for="s-sales">{t('rep.sim.sales')}: <b id="v-sales">10</b></label><input id="s-sales" type="range" min="1" max="100" value="10" /></div>
       <div class="field"><label for="s-price">{t('rep.sim.price')}: <b id="v-price">30</b></label><input id="s-price" type="range" min="5" max="200" step="5" value="30" /></div>
       <div class="field"><label for="s-level">{t('rep.sim.level')}</label><select id="s-level"></select></div>
+      <div class="field hidden" id="tok-f"><label for="s-tok">{t('rep.sim.tok')}: <b id="v-tok">10</b></label><input id="s-tok" type="range" min="0" max="200" value="10" /></div>
       <div class="out"><span class="muted">{t('rep.sim.month')}</span><b id="o-month">–</b><span class="muted small">{t('rep.sim.year')}: <b id="o-year">–</b></span></div>
+      <p class="muted small hidden" id="o-tok-l" style="margin:0">{t('rep.sim.tokOut')}: <b id="o-tok">–</b></p>
       <p class="muted small" style="margin:0">{t('rep.sim.note')}</p>
     </div>
   </section>
@@ -92,8 +95,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
     $('v-sales').textContent = String(s); $('v-price').textContent = String(p);
     const m = (s * p * r) / 100;
     $('o-month').textContent = money(m); $('o-year').textContent = money(m * 12);
+    const tk = Number($<HTMLInputElement>('s-tok').value); $('v-tok').textContent = String(tk);
+    $('o-tok').textContent = money((tk * 99 * lv.rate_tokens) / 100, 'TRY') + ' / ' + t('rep.sim.perMonth');
   }
-  ['s-sales', 's-price', 's-level'].forEach((id) => $(id).addEventListener('input', calc));
+  function tokens(on: boolean) {
+    ['tok-rate', 'tok-f', 'o-tok-l'].forEach((id) => $(id).classList.toggle('hidden', !on));
+    $('tok-pct').textContent = '%' + lv.rate_tokens;
+  }
+  document.addEventListener('ks:site', (e) => tokens((e as CustomEvent<SiteData>).detail.settings.features?.tokens === true));
+  ['s-sales', 's-price', 's-level', 's-tok'].forEach((id) => $(id).addEventListener('input', calc));
   document.addEventListener('ks:site', (e) => { lv = repLevels((e as CustomEvent<SiteData>).detail.settings.reps); drawLevels(); });
   drawLevels();
 
