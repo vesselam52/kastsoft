@@ -462,7 +462,7 @@ async function statsPage() {
         ['st.mobile', s.views_30d ? Math.round((s.mobile_30d / s.views_30d) * 100) + '%' : '–'], ['st.users', s.users], ['st.users7', s.users_7d],
         ['st.reps', s.reps], ['st.gold', s.gold]].map(([k, v]) => statCard(a(k), v)).join('')}</div>
       <div class="card" style="margin-top:1rem"><h3>${esc(a('st.daily'))}</h3>
-        <div class="bars">${daily.length ? daily.map((x) => `<div class="bar" title="${esc(x.d)}: ${x.n}"><span style="height:${(x.n / max) * 100}%"></span><small>${esc(x.d.slice(5))}</small></div>`).join('') : `<p class="muted">${esc(a('st.none'))}</p>`}</div></div>
+        <div class="bars">${daily.length ? daily.map((x) => `<div class="vbar" title="${esc(x.d)}: ${x.n}"><span style="height:${(x.n / max) * 100}%"></span><small>${esc(x.d.slice(5))}</small></div>`).join('') : `<p class="muted">${esc(a('st.none'))}</p>`}</div></div>
       <div class="dash-grid"><div class="card"><h3>${esc(a('st.topPages'))}</h3>${table(s.top_pages, 'path')}</div>
         <div class="card"><h3>${esc(a('st.topRefs'))}</h3>${table(s.top_refs, 'ref')}</div></div>
       <div class="card" style="margin-top:1rem"><h3>${esc(a('st.export'))}</h3><div class="quick">
