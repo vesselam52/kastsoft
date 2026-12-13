@@ -2,6 +2,15 @@
 // (eksik anahtarlar Türkçe gösterilir).
 export const adminDict: Record<string, Record<string, string>> = {
   tr: {
+    'gold.isOn': '● Gold açık', 'gold.isOff': 'Gold kapalı', 'gold.todoTitle': 'Gumroad\'da da şunları güncelle', 'gold.todoDone': 'Gumroad\'da yaptım',
+    'gold.sStatus': 'Durum', 'gold.enabled': 'Gold açık (sitede Gold sayfası ve menüde ★ Gold görünür)', 'gold.sPrice': 'Gumroad ürünü ve fiyat',
+    'gold.sProducts': 'Gold\'a dahil (Gold üyelere ücretsiz) ürünler', 'gold.productsHint': 'İşaretlediğin ürünler Gold üyelere ücretsiz kodla, diğerleri indirim koduyla verilir.',
+    'gold.freeProduct': 'zaten ücretsiz', 'gold.sPage': 'Gold sayfasındaki yazılar', 'gold.needUrl': 'Gold\'u açmak için Gumroad linki gerekli.',
+    'gold.syncNote': 'Gumroad fiyat ve kodların değiştirilmesine dışarıdan izin vermiyor. Burada fiyatı, ürünleri ya da yüzdeyi değiştirince üstte "Gumroad\'da da şunları güncelle" listesi çıkar; Gumroad\'da yapınca "Gumroad\'da yaptım"a bas.',
+    'gold.tPrice': 'Gumroad > Products > KastSoft Gold: aylık fiyatı {p} yap.', 'gold.tYearly': 'Gumroad > Products > KastSoft Gold: yıllık seçenek ekle, fiyatı {p} yap.',
+    'gold.tFree': 'Gumroad > Discounts > {c}: ürün listesini şöyle yap: {list}.', 'gold.tDisc': 'Gumroad > Discounts > {c}: ürün listesini Gold\'a dahil olmayan ücretli ürünler yap.',
+    'gold.tPercent': 'Gumroad > Discounts > {c}: indirimi %{n} yap.', 'gold.tCode': 'Gumroad > Discounts: "{c}" kodu Gumroad\'da var olmalı (yoksa oluştur).',
+
     'nav.gold': 'Gold üyelik', 'nav.reviews': 'Yorumlar', 'nav.purchases': 'Satın alımlar',
     'hint.reviews': 'Ürünü satın alanların yorumları. Uygunsuz olanı "Gizle" ile kaldır, istersen cevap yaz (ürün sayfasında "KastSoft:" olarak görünür).',
     'hint.purchases': 'Gumroad\'dan gelen her satış burada. Müşteri sitede aynı e-postayla giriş yapınca Kütüphanem\'de görür. Ürünü bağlı değilse (Gumroad linki sitedekiyle eşleşmediyse) ürünü seç ya da ürünlerin Gumroad linkini düzelttikten sonra "Eşleşmeyenleri yeniden bağla"ya bas.',
@@ -122,6 +131,15 @@ export const adminDict: Record<string, Record<string, string>> = {
     'soon.ideas': 'İstek kutusu ve oylama', 'soon.ai': 'Yapay zekâ asistanı Kast', 'soon.push': 'Uygulamaya anlık bildirim',
   },
   en: {
+    'gold.isOn': '● Gold on', 'gold.isOff': 'Gold off', 'gold.todoTitle': 'Also update these on Gumroad', 'gold.todoDone': 'Done on Gumroad',
+    'gold.sStatus': 'Status', 'gold.enabled': 'Gold on (Gold page and ★ Gold menu item visible)', 'gold.sPrice': 'Gumroad product and price',
+    'gold.sProducts': 'Gold-included (free for Gold) products', 'gold.productsHint': 'Checked products are free for Gold members via the free code; others use the discount code.',
+    'gold.freeProduct': 'already free', 'gold.sPage': 'Gold page texts', 'gold.needUrl': 'A Gumroad link is required to turn Gold on.',
+    'gold.syncNote': 'Gumroad does not allow changing prices and codes from outside. When you change the price, products or percent here, an "Also update these on Gumroad" list appears; press "Done on Gumroad" when finished.',
+    'gold.tPrice': 'Gumroad > Products > KastSoft Gold: set monthly price to {p}.', 'gold.tYearly': 'Gumroad > Products > KastSoft Gold: add a yearly option at {p}.',
+    'gold.tFree': 'Gumroad > Discounts > {c}: set its products to: {list}.', 'gold.tDisc': 'Gumroad > Discounts > {c}: set its products to the paid products not included in Gold.',
+    'gold.tPercent': 'Gumroad > Discounts > {c}: set discount to {n}%.', 'gold.tCode': 'Gumroad > Discounts: code "{c}" must exist on Gumroad (create it if not).',
+
     'nav.gold': 'Gold membership', 'nav.reviews': 'Reviews', 'nav.purchases': 'Purchases',
     'hint.reviews': 'Reviews by buyers. Hide inappropriate ones and optionally reply (shown as "KastSoft:" on the product page).',
     'hint.purchases': 'Every Gumroad sale is listed here. Customers see them in My library when signed in with the same email. If a product is not linked, pick it or fix the product\'s Gumroad link and press "Relink unmatched".',

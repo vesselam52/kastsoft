@@ -423,10 +423,6 @@ const settingGroups: { key: string; title: string; hint?: string; fields: Field[
     { k: 'silver_at', type: 'number', step: '1' }, { k: 'gold_at', type: 'number', step: '1' },
     { k: 'rate_bronze', type: 'number', step: '0.5' }, { k: 'rate_silver', type: 'number', step: '0.5' }, { k: 'rate_gold', type: 'number', step: '0.5' },
     { k: 'prize', type: 'i18n' }, { k: 'share_text', type: 'i18n' }] },
-  { key: 'gold', title: 'set.gold', hint: 'set.goldHint', fields: [
-    { k: 'enabled', type: 'bool' }, { k: 'gumroad_url', type: 'url', label: a('f.gold_gumroad_url') },
-    { k: 'monthly_price', type: 'text', label: a('f.monthly_price') }, { k: 'yearly_price', type: 'text', label: a('f.yearly_price') },
-    { k: 'title', type: 'i18n' }, { k: 'text', type: 'i18n' }, { k: 'benefits', type: 'i18nArea', label: a('f.benefits') }] },
   { key: 'features', title: 'set.features', fields: [
     { k: 'maintenance', type: 'bool' }, { k: 'meet', type: 'bool' }, { k: 'reps', type: 'bool' }, { k: 'app_banner', type: 'bool' },
     { k: 'gold', type: 'bool' }, { k: 'tokens', type: 'bool' }, { k: 'token_cashout', type: 'bool' }, { k: 'live_sales', type: 'bool' }, { k: 'ai_assistant', type: 'bool' }] },
@@ -798,31 +794,102 @@ async function gumroad() {
 // ─── Gold: gizli kodlar ve üyeler ─────────────────────────────────────────
 async function goldPage() {
   main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.gold'))}</h2></div><p class="muted">${esc(a('loading'))}</p>`;
-  const [{ data: cfg, error }, users] = await Promise.all([c.from('private_settings').select('value').eq('key', 'gold').maybeSingle(), c.rpc('admin_users')]);
-  if (error) { main().innerHTML += `<p class="notice err">${esc(errMsg(error))}</p>`; return; }
-  const v: any = cfg?.value ?? {};
+  const [priv, pub, feat, prods, users] = await Promise.all([
+    c.from('private_settings').select('value').eq('key', 'gold').maybeSingle(),
+    c.from('site_settings').select('value').eq('key', 'gold').maybeSingle(),
+    c.from('site_settings').select('value').eq('key', 'features').maybeSingle(),
+    c.from('products').select('slug,title,price,currency,gold_included,gumroad_url').order('sort'),
+    c.rpc('admin_users')]);
+  const err = priv.error || pub.error || prods.error;
+  if (err) { main().innerHTML += `<p class="notice err">${esc(errMsg(err))}</p>`; return; }
+  const v: any = priv.data?.value ?? {};
+  const g: any = pub.data?.value ?? {};
+  const fe: any = feat.data?.value ?? {};
+  const products: any[] = prods.data ?? [];
   const members = (users.data ?? []).filter((u: any) => u.gold_until && new Date(u.gold_until) > new Date());
-  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.gold'))}</h2></div>
-    <p class="notice">${a('gold.intro')}</p>
-    <form class="card gcard" id="gold-codes"><h3>🔑 ${esc(a('gold.codes'))}</h3>
+  const todo: string[] = Array.isArray(v.todo) ? v.todo : [];
+  const on = fe.gold !== false && g.enabled !== false && !!g.gumroad_url;
+  const pageFields: Field[] = [{ k: 'title', type: 'i18n' }, { k: 'text', type: 'i18n' }, { k: 'benefits', type: 'i18nArea', label: a('f.benefits') }];
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.gold'))}</h2><div class="sec-act">
+      <span class="badge ${on ? 'badge-gold' : 'badge-accent'}">${esc(a(on ? 'gold.isOn' : 'gold.isOff'))}</span>
+      ${g.gumroad_url ? `<a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="${esc(href(`${L}/gold/`))}">↗ ${esc(a('view'))}</a>` : ''}</div></div>
+    ${todo.length ? `<div class="card gcard gtodo"><h3>⚠ ${esc(a('gold.todoTitle'))}</h3><ul>${todo.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="form-btns"><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://gumroad.com/products">↗ Gumroad > Products</a>
+      <a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://gumroad.com/checkout/discounts">↗ Gumroad > Discounts</a>
+      <button type="button" class="btn btn-sm btn-primary" data-todo-done>✓ ${esc(a('gold.todoDone'))}</button></div></div>` : ''}
+    <form class="card gcard adm-form" id="gold-all">
+      <h3>1. ${esc(a('gold.sStatus'))}</h3>
+      <label class="check sw"><input type="checkbox" name="enabled" ${on ? 'checked' : ''}> <span>${esc(a('gold.enabled'))}</span></label>
+      <h3>2. ${esc(a('gold.sPrice'))}</h3>
+      <div class="form-grid">
+        <div class="field full"><label>${esc(a('f.gold_gumroad_url'))}</label><input type="url" name="gumroad_url" value="${esc(g.gumroad_url ?? '')}"></div>
+        <div class="field"><label>${esc(a('f.monthly_price'))}</label><input name="monthly_price" value="${esc(g.monthly_price ?? '')}"></div>
+        <div class="field"><label>${esc(a('f.yearly_price'))}</label><input name="yearly_price" value="${esc(g.yearly_price ?? '')}"></div>
+      </div>
+      <h3>3. ${esc(a('gold.sProducts'))}</h3>
+      <p class="muted small">${esc(a('gold.productsHint'))}</p>
+      <div class="pick">${products.map((p) => `<label class="check"><input type="checkbox" name="inc" value="${esc(p.slug)}" ${p.gold_included ? 'checked' : ''}> ${esc(tl(p.title))} <span class="muted small">${Number(p.price) ? `${p.price} ${p.currency}` : a('gold.freeProduct')}</span></label>`).join('')}</div>
+      <h3>4. ${esc(a('gold.codes'))}</h3>
       <div class="form-grid">
         <div class="field"><label>${esc(a('gold.free'))}</label><input name="free_code" value="${esc(v.free_code ?? '')}" pattern="[A-Za-z0-9_-]*"></div>
         <div class="field"><label>${esc(a('gold.discount'))}</label><input name="discount_code" value="${esc(v.discount_code ?? '')}" pattern="[A-Za-z0-9_-]*"></div>
         <div class="field"><label>${esc(a('gold.percent'))}</label><input name="discount_percent" type="number" min="0" max="100" value="${esc(v.discount_percent ?? 0)}"></div>
       </div>
       <p class="muted small">${esc(a('gold.codesHint'))}</p>
-      <div class="form-btns"><button class="btn btn-primary">${esc(a('save'))}</button><a class="btn btn-ghost" href="#settings">${esc(a('gold.pageSettings'))}</a>
-      <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://app.gumroad.com/checkout/discounts">↗ Gumroad > Discounts</a></div></form>
+      <h3>5. ${esc(a('gold.sPage'))}</h3>
+      <div class="form-grid">${pageFields.map((f) => fieldHtml(f, g[f.k])).join('')}</div>
+      <div class="form-btns"><button class="btn btn-primary" type="submit">${esc(a('save'))}</button></div>
+      <p class="muted small">${a('gold.syncNote')}</p>
+    </form>
     <div class="card gcard"><h3>★ ${esc(a('gold.members'))} (${members.length})</h3>
       ${members.length ? `<table class="mini full">${members.map((u: any) => `<tr><td><b>${esc(u.display_name || u.username)}</b> <span class="muted small">@${esc(u.username)} · ${esc(u.email ?? '')}</span></td><td>${esc(fmtDate(u.gold_until))}</td></tr>`).join('')}</table>`
         : `<p class="muted">${esc(a('empty'))}</p>`}
       <p class="muted small">${esc(a('gold.manual'))}</p></div>`;
-  main().querySelector<HTMLFormElement>('#gold-codes')!.addEventListener('submit', async (e) => {
+
+  main().querySelector('[data-todo-done]')?.addEventListener('click', async () => {
+    const { error } = await c.from('private_settings').upsert({ key: 'gold', value: { ...v, todo: [] } });
+    if (error) return toast(errMsg(error), 'err'); toast(a('saved')); goldPage();
+  });
+
+  const form = main().querySelector<HTMLFormElement>('#gold-all')!;
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const fd = new FormData(e.target as HTMLFormElement);
-    const value = { free_code: String(fd.get('free_code') || '').trim(), discount_code: String(fd.get('discount_code') || '').trim(), discount_percent: Number(fd.get('discount_percent') || 0) };
-    const { error } = await c.from('private_settings').upsert({ key: 'gold', value });
-    if (error) return toast(errMsg(error), 'err'); toast(a('saved'));
+    const fd = new FormData(form);
+    const s = (k: string) => String(fd.get(k) ?? '').trim();
+    const enabled = (form.elements.namedItem('enabled') as HTMLInputElement).checked;
+    const gNew: any = { ...g, enabled, gumroad_url: s('gumroad_url'), monthly_price: s('monthly_price'), yearly_price: s('yearly_price') };
+    for (const f of pageFields) gNew[f.k] = readField(form, f);
+    const inc = new Set(fd.getAll('inc').map(String));
+    const vNew: any = { ...v, free_code: s('free_code'), discount_code: s('discount_code'), discount_percent: Number(s('discount_percent') || 0) };
+    if (enabled && !gNew.gumroad_url) return toast(a('gold.needUrl'), 'err');
+
+    // Gumroad'da elle yapılması gerekenler
+    const t: string[] = [...todo];
+    const add = (x: string) => { if (!t.includes(x)) t.push(x); };
+    if (gNew.monthly_price !== (g.monthly_price ?? '') && gNew.monthly_price) add(a('gold.tPrice').replace('{p}', gNew.monthly_price));
+    if (gNew.yearly_price !== (g.yearly_price ?? '') && gNew.yearly_price) add(a('gold.tYearly').replace('{p}', gNew.yearly_price));
+    const changed = products.filter((p) => !!p.gold_included !== inc.has(p.slug));
+    if (changed.length) {
+      const names = products.filter((p) => inc.has(p.slug)).map((p) => tl(p.title)).join(', ') || '–';
+      add(a('gold.tFree').replace('{c}', vNew.free_code || '?').replace('{list}', names));
+      add(a('gold.tDisc').replace('{c}', vNew.discount_code || '?'));
+    }
+    if (vNew.discount_percent !== Number(v.discount_percent ?? 0)) add(a('gold.tPercent').replace('{c}', vNew.discount_code || '?').replace('{n}', String(vNew.discount_percent)));
+    if (vNew.free_code !== (v.free_code ?? '') && vNew.free_code) add(a('gold.tCode').replace('{c}', vNew.free_code));
+    if (vNew.discount_code !== (v.discount_code ?? '') && vNew.discount_code) add(a('gold.tCode').replace('{c}', vNew.discount_code));
+    vNew.todo = t;
+
+    const ops: PromiseLike<any>[] = [
+      c.from('site_settings').upsert({ key: 'gold', value: gNew }),
+      c.from('site_settings').upsert({ key: 'features', value: { ...fe, gold: enabled, token_cashout: false } }),
+      c.from('private_settings').upsert({ key: 'gold', value: vNew }),
+      ...changed.map((p) => c.from('products').update({ gold_included: inc.has(p.slug) }).eq('slug', p.slug)),
+    ];
+    const res = await Promise.all(ops);
+    const bad = res.find((r) => r.error);
+    if (bad) return toast(errMsg(bad.error), 'err');
+    localStorage.removeItem('ks_site');
+    toast(a('saved')); goldPage();
   });
 }
 
