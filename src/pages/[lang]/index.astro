@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import AppInstall from '../../components/AppInstall.astro';
 import { languages, useT, type Lang } from '../../i18n';
 import { categories } from '../../lib/types';
 
@@ -36,6 +37,8 @@ const icons: Record<string, string> = { desktop: '🖥️', mobile: '📱', game
       <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
     </div>
   </section>
+
+  <AppInstall lang={lang} />
 
   <section class="section wrap">
     <h2>{t('home.categories')}</h2>
