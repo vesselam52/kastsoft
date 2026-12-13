@@ -271,5 +271,6 @@
   "panel.shop.picks": "Products you feature on your storefront",
   "panel.shop.view": "View my storefront",
   "account.repPanel": "My rep panel",
-  "account.becomeRep": "Become a rep"
+  "account.becomeRep": "Become a rep",
+  "rep.adminNote": "You are the admin, no need to apply. To give yourself a rep code, fill in \"Rep code\" under Admin > Users."
 }

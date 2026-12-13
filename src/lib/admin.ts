@@ -570,7 +570,7 @@ async function loadOptions() {
   ]);
   productOpts = (p.data ?? []).map((r: any) => [r.slug, tl(r.title)]);
   const u = await c.rpc('admin_users');
-  repOpts = (u.data ?? []).filter((r: any) => r.role === 'rep' || r.ref_code).map((r: any) => [r.id, `${r.display_name || r.username} (@${r.username})`]);
+  repOpts = (u.data ?? []).filter((r: any) => r.role === 'rep' || (r.role === 'admin' && r.ref_code)).map((r: any) => [r.id, `${r.display_name || r.username} (@${r.username})`]);
   categoryOpts = cat.error || !(cat.data ?? []).length
     ? ['desktop', 'mobile', 'game', 'web', 'other'].map((s) => [s, s])
     : (cat.data ?? []).map((r: any) => [r.slug, `${r.icon} ${tl(r.name)}`]);

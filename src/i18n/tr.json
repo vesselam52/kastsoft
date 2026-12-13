@@ -271,5 +271,6 @@
   "panel.shop.picks": "Vitrininde öne çıkardığın ürünler",
   "panel.shop.view": "Vitrinimi gör",
   "account.repPanel": "Temsilci panelim",
-  "account.becomeRep": "Temsilci ol"
+  "account.becomeRep": "Temsilci ol",
+  "rep.adminNote": "Yöneticisin, başvurman gerekmiyor. Kendine temsilci kodu vermek istersen Yönetim > Kullanıcılar'dan \"Temsilci kodu\" alanını doldur."
 }

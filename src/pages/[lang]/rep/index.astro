@@ -111,6 +111,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
       state.innerHTML = `${esc(t('rep.already'))} <a class="btn btn-sm btn-primary" style="margin-left:.5rem" href="${href(`${lang}/rep/panel/`)}">${esc(t('rep.openPanel'))}</a>`;
       return;
     }
+    if (p.role === 'admin') { state.textContent = t('rep.adminNote'); return; }
     const { data } = await c.from('rep_applications').select('status').eq('user_id', p.id).order('created_at', { ascending: false }).limit(1);
     const last = data?.[0]?.status;
     if (last === 'pending') { state.className = 'notice ok'; state.textContent = t('rep.pending'); return; }
