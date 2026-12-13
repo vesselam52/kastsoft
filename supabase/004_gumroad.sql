@@ -159,7 +159,7 @@ create or replace function public.gumroad_ingest(k text, p jsonb) returns text
 language plpgsql security definer set search_path = public as $$
 declare
   cfg public.gumroad_config;
-  kind text;
+  ev_kind text;
   refc text;
   aff text;
   m record;
@@ -168,8 +168,8 @@ declare
 begin
   select * into cfg from public.gumroad_config where id = 1;
   if k is null or k <> cfg.ping_key then return 'bad key'; end if;
-  kind := case coalesce(p->>'resource_name', 'sale') when 'sale' then 'sale' when 'refund' then 'refund' else null end;
-  if kind is null then
+  ev_kind := case coalesce(p->>'resource_name', 'sale') when 'sale' then 'sale' when 'refund' then 'refund' else null end;
+  if ev_kind is null then
     update public.gumroad_config set last_ping_at = now(), last_ping_note = 'ignored: ' || (p->>'resource_name') where id = 1;
     return 'ignored';
   end if;
@@ -183,7 +183,7 @@ begin
   begin ts := (p->>'sale_timestamp')::timestamptz; exception when others then ts := now(); end;
   insert into public.rep_sale_events (sale_id, kind, source, rep_id, matched_by, affiliate, ref, month, sold_at, product,
     is_sub, is_renewal, revenue, commission, currency, country)
-  values (p->>'sale_id', kind, 'ping', m.rid, m.how, aff, refc, date_trunc('month', coalesce(ts, now()))::date, ts, p->>'product_name',
+  values (p->>'sale_id', ev_kind, 'ping', m.rid, m.how, aff, refc, date_trunc('month', coalesce(ts, now()))::date, ts, p->>'product_name',
     coalesce(p->>'subscription_id', '') <> '' or coalesce(p->>'recurrence', '') <> '',
     coalesce(p->>'is_recurring_charge', 'false') = 'true',
     coalesce(nullif(p->>'price', '')::numeric, 0) / 100,
@@ -192,7 +192,7 @@ begin
   on conflict (sale_id, kind) do nothing;
   get diagnostics n = row_count;
   update public.gumroad_config set last_ping_at = now(),
-    last_ping_note = kind || ': ' || coalesce(p->>'product_name', '') || case when m.rid is null then '' else ' → ' || m.how end where id = 1;
+    last_ping_note = ev_kind || ': ' || coalesce(p->>'product_name', '') || case when m.rid is null then '' else ' → ' || m.how end where id = 1;
   return case when n = 0 then 'duplicate' else 'ok' end;
 end $$;
 -- Gizli anahtar (k) olmadan hiçbir şey yazmaz; bu yüzden Edge Function herkese açık anahtarla çağırabilir.
