@@ -33,12 +33,13 @@ function localAnswer(text: string, role: string): { reply: string; products: str
   const wantCat = cats.find(([, w]) => has(q, w))?.[0];
   const wantFree = has(q, ['ucretsiz', 'bedava', 'free']);
   const wantCheap = has(q, ['ucuz', 'uygun', 'cheap', 'budget']);
-  const words = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  const stop = new Set(['bana', 'bir', 'icin', 'olan', 'oner', 'onerir', 'misin', 'var', 'neler', 'ne', 'the', 'for', 'and', 'recommend', 'some', 'what', 'with', 'istiyorum', 'ariyorum', 'looking', 'want', 'ucretsiz', 'bedava', 'free', 'oyun', 'game', 'mobil', 'web', 'site']);
+  const words = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !stop.has(w));
   const scored = products.map((p) => {
     const hay = norm([loc(p.title, 'tr'), loc(p.title, 'en'), loc(p.short, 'tr'), loc(p.short, 'en'), loc(p.description, pageLang()), p.category, ...(p.platforms ?? [])].join(' '));
     let s = words.reduce((n, w) => n + (hay.includes(w) ? 2 : 0), 0);
     if (wantCat && p.category === wantCat) s += 5;
-    if (wantCat && p.category !== wantCat) s -= 3;
+    if (wantCat && p.category !== wantCat) s = -99;
     if (wantFree && Number(p.price) === 0) s += 5;
     if (wantFree && Number(p.price) > 0 && !p.gold_included) s -= 2;
     if (p.featured) s += 0.5;
@@ -69,7 +70,7 @@ async function remote(messages: Msg[], extra: Record<string, unknown> = {}): Pro
     if (r.status === 429) { const j = await r.json().catch(() => ({})); if (j.error === 'LIMIT') return { reply: t('kast.limit'), products: [] }; return null; }
     if (!r.ok) { if (r.status === 404 || r.status === 503) { remoteOff = true; sessionStorage.setItem('ks_kast_local', '1'); } return null; }
     return await r.json();
-  } catch { return null; }
+  } catch { remoteOff = true; sessionStorage.setItem('ks_kast_local', '1'); return null; }
 }
 
 /** Temsilci paneli için satış mesajı yazdır. */
