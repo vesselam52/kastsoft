@@ -355,6 +355,7 @@ function userEntity(reps: boolean): Entity {
   ];
   const repFields: Field[] = [
     { k: 'ref_code', type: 'text', nullable: true, pattern: '[a-zA-Z0-9_\\-]{2,40}' }, { k: 'gumroad_affiliate_id', type: 'text', nullable: true },
+    { k: 'gumroad_email', type: 'email', nullable: true },
     { k: 'rep_level', type: 'select', options: levels }, { k: 'commission_rate', type: 'number', step: '0.5' },
   ];
   const userFields: Field[] = [
@@ -370,7 +371,8 @@ function userEntity(reps: boolean): Entity {
     rowSub: (r) => `@${r.username} · ${r.email ?? ''}${reps ? ` · %${r.commission_rate} · ${r.ref_code ?? '—'}` : ''}`,
     badges: (r) => [[a('role.' + r.role), r.role === 'admin' ? 'badge-accent' : ''] as [string, string],
       ...(r.gold_until && new Date(r.gold_until) > new Date() ? [['★ Gold', 'badge-gold'] as [string, string]] : []),
-      ...(r.is_blocked ? [['⛔']] as [string][] : [])],
+      ...(r.is_blocked ? [['⛔']] as [string][] : []),
+      ...(r.role === 'rep' && r.rate_synced === false ? [[a('gr.needSync'), 'badge-accent']] as [string, string][] : [])],
     csv: ['username', 'display_name', 'email', 'role', 'ref_code', 'rep_level', 'commission_rate', 'is_verified', 'is_blocked', 'gold_until', 'created_at', 'last_sign_in_at'],
     fields: reps ? [...base, { k: 'display_name', type: 'text', nullable: true }, ...repFields] : [...base, ...userFields, ...repFields],
     extra: (r) => `<div class="extra">
@@ -495,14 +497,19 @@ async function dashboard() {
     ].map(([k, v]) => statCard(a(k), v)).join('');
     const [{ data: st }, users] = await Promise.all([c.from('site_settings').select('value').eq('key', 'general').maybeSingle(), c.rpc('admin_users')]);
     const { data: pend } = await c.rpc('admin_pending_apps');
+    const rem: any = (await refreshBadges()) ?? {};
     const todo: [boolean, string, string][] = [
       [Number(pend) > 0, 'dash.todo.apps', '#repApps'],
+      [!!rem.ping_setup, 'gr.rem.ping', '#gumroad'],
+      [!!rem.report_due, 'gr.rem.report', '#gumroad'],
+      [rem.rate_sync > 0, 'gr.rem.rate', '#gumroad'],
+      [rem.unmatched > 0, 'gr.rem.unmatched', '#gumroad'],
       [!st?.value?.contact_email, 'dash.todo.contact', '#settings'],
       [(users.data ?? []).some((u: any) => u.role === 'rep' && !u.gumroad_affiliate_id), 'dash.todo.affiliate', '#reps'],
       [!s.campaigns, 'dash.todo.campaign', '#campaigns'],
       [true, 'dash.todo.pages', '#pages'],
     ];
-    main().querySelector('.todo')!.innerHTML = todo.filter(([show]) => show).map(([, k, h]) => `<li><a class="link" href="${h}">${esc(a(k).replace('{n}', String(pend)))} →</a></li>`).join('');
+    main().querySelector('.todo')!.innerHTML = todo.filter(([show]) => show).map(([, k, h]) => `<li><a class="link" href="${h}">${esc(a(k).replace('{n}', String(k === 'gr.rem.rate' ? rem.rate_sync : k === 'gr.rem.unmatched' ? rem.unmatched : pend)))} →</a></li>`).join('');
   } catch (err) { main().querySelector('.stats')!.innerHTML = `<p class="notice err">${esc(errMsg(err))}</p>`; }
 }
 
@@ -557,9 +564,198 @@ function soon() {
     <div class="soon">${items.map(([k, p, ico]) => `<div class="card"><span class="ico">${ico}</span><b>${esc(a(k))}</b><span class="badge">${esc(a('soon.phase'))} ${p}</span></div>`).join('')}</div>`;
 }
 
+// ─── Gumroad bağlantısı: otomatik satış (Ping), rapor yükleme, hatırlatmalar ─
+const PING_BASE = 'https://ltefzphlamkkzgcdspim.supabase.co/functions/v1/gumroad-ping';
+type ColKey = 'sale_id' | 'commission' | 'refunded' | 'renewal' | 'is_sub' | 'affiliate' | 'date' | 'product' | 'price' | 'ref' | 'country';
+const COLS: [ColKey, RegExp][] = [
+  ['sale_id', /^(purchase|sale|order)[ _-]?(id|number)$|^id$/i],
+  ['commission', /affiliate.*(commission|credit|amount|earn|cut|fee)/i],
+  ['refunded', /refund/i],
+  ['renewal', /recurring charge|renewal|is recurring/i],
+  ['is_sub', /subscription|recurrence|recurring/i],
+  ['affiliate', /affiliate/i],
+  ['date', /(purchase|sale|order|created).*(date|time)|^date$|^created/i],
+  ['product', /item name|product( name)?$|^item$|^product title/i],
+  ['price', /^(sale price|price|subtotal|total|amount|net total)/i],
+  ['ref', /ks_ref|url param|custom/i],
+  ['country', /country/i],
+];
+
+function parseCsv(text: string): string[][] {
+  text = text.replace(/^\uFEFF/, '');
+  const first = text.split(/\r?\n/, 1)[0];
+  const d = [',', ';', '\t'].map((x) => [x, first.split(x).length] as const).sort((p, q) => q[1] - p[1])[0][0];
+  const rows: string[][] = []; let row: string[] = []; let cell = ''; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === d) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((x) => x.trim()));
+}
+async function readSheet(file: File): Promise<string[][]> {
+  if (/\.xlsx?$/i.test(file.name)) {
+    const url = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
+    const X: any = await import(/* @vite-ignore */ url);
+    const wb = X.read(await file.arrayBuffer(), { cellDates: true });
+    return (X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' }) as any[][]).map((r) => r.map(String)).filter((r) => r.some((x) => x.trim()));
+  }
+  return parseCsv(await file.text());
+}
+const money = (v: string) => {
+  let s = String(v ?? '').replace(/[^\d.,-]/g, '');
+  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (s.includes(',')) s = s.replace(',', '.');
+  const n = parseFloat(s); return isFinite(n) ? n : 0;
+};
+const yes = (v: string) => { const s = String(v ?? '').trim().toLowerCase(); return !!s && !/^(0|false|no|hayır|none|-|one[ _-]?time|n\/a)$/.test(s); };
+const toIso = (v: string) => {
+  const s = String(v ?? '').trim(); if (!s) return null;
+  const t = Date.parse(s.replace(' UTC', 'Z').replace(/^(\d{4}-\d\d-\d\d) /, '$1T'));
+  if (isFinite(t)) return new Date(t).toISOString();
+  const m = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
+  return m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])).toISOString() : null;
+};
+const refOf = (v: string) => { const s = String(v ?? ''); const m = s.match(/ks_ref[=:]\s*"?([\w-]{2,40})/); return m ? m[1] : /^[\w-]{2,40}$/.test(s.trim()) ? s.trim() : ''; };
+
+export async function refreshBadges() {
+  const { data: r } = await c.rpc('admin_reminders');
+  if (!r) return;
+  const set = (id: string, n: number) => {
+    const link = document.querySelector(`.adm-nav a[href="#${id}"]`); if (!link) return;
+    link.querySelector('.nb')?.remove();
+    if (n > 0) link.insertAdjacentHTML('beforeend', `<b class="nb">${n}</b>`);
+  };
+  set('repApps', r.apps);
+  set('gumroad', r.rate_sync + r.unmatched + (r.report_due ? 1 : 0) + (r.ping_setup ? 1 : 0));
+  return r;
+}
+
+async function gumroad() {
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.gumroad'))}</h2></div><p class="muted">${esc(a('loading'))}</p>`;
+  const [{ data: cfg, error }, r, { data: evs }, users] = await Promise.all([
+    c.from('gumroad_config').select('*').eq('id', 1).maybeSingle(), refreshBadges(),
+    c.from('rep_sale_events').select('*').order('created_at', { ascending: false }).limit(100), c.rpc('admin_users'),
+  ]);
+  if (error || !cfg) { main().innerHTML += `<p class="notice err">${esc(errMsg(error ?? { message: 'gumroad_config' }))}</p>`; return; }
+  const pingUrl = `${PING_BASE}?k=${cfg.ping_key}`;
+  const unsynced = (users.data ?? []).filter((u: any) => u.role === 'rep' && u.rate_synced === false);
+  const reminders: string[] = [];
+  if (r?.ping_setup) reminders.push(a('gr.rem.ping'));
+  if (r?.report_due) reminders.push(a('gr.rem.report'));
+  if (r?.rate_sync) reminders.push(a('gr.rem.rate').replace('{n}', r.rate_sync));
+  if (r?.unmatched) reminders.push(a('gr.rem.unmatched').replace('{n}', r.unmatched));
+  const repSel = (e: any) => `<select data-assign="${e.id}"><option value="">—</option>${repOpts.map(([id, n]) => `<option value="${id}" ${id === e.rep_id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.gumroad'))}</h2></div>
+    <p class="notice">${esc(a('gr.intro'))}</p>
+    ${reminders.length ? `<div class="card rem"><h3>🔔 ${esc(a('gr.reminders'))}</h3><ul>${reminders.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : `<p class="notice ok">✓ ${esc(a('gr.allGood'))}</p>`}
+    <div class="card gcard"><h3>⚡ ${esc(a('gr.auto'))}</h3>
+      <p>${cfg.last_ping_at ? `<span class="badge badge-gold">● ${esc(a('gr.live'))}</span> ${esc(a('gr.lastPing'))}: <b>${esc(fmtDate(cfg.last_ping_at))}</b> <span class="muted small">${esc(cfg.last_ping_note ?? '')}</span>` : `<span class="badge badge-accent">${esc(a('gr.notSet'))}</span>`}</p>
+      <label class="muted small">${esc(a('gr.pingUrl'))}</label>
+      <div class="urlrow"><code>${esc(pingUrl)}</code><button type="button" class="btn btn-sm btn-primary" data-copy="${esc(pingUrl)}">${esc(a('copy'))}</button></div>
+      <ol class="steps">${[1, 2, 3, 4].map((i) => `<li>${a('gr.step' + i)}</li>`).join('')}</ol>
+      <div class="form-btns"><a class="btn btn-sm" target="_blank" rel="noopener" href="https://app.gumroad.com/settings/advanced">↗ ${esc(a('gr.openGumroad'))}</a>
+        <button type="button" class="btn btn-sm btn-ghost" data-refresh>↻ ${esc(a('gr.check'))}</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-newkey>${esc(a('gr.newKey'))}</button></div></div>
+    <div class="card gcard"><h3>📥 ${esc(a('gr.upload'))}</h3>
+      <p class="muted">${esc(a('gr.uploadText'))}</p>
+      <label class="drop" id="gr-drop"><input type="file" id="gr-file" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden><span>📄 ${esc(a('gr.drop'))}</span></label>
+      <div id="gr-map"></div>
+      ${cfg.last_import_at ? `<p class="muted small">${esc(a('gr.lastImport'))}: ${esc(fmtDate(cfg.last_import_at))}</p>` : ''}</div>
+    <div class="card gcard"><h3>🔁 ${esc(a('gr.rateTitle'))}</h3>
+      ${unsynced.length ? `<p class="muted">${esc(a('gr.rateText'))}</p><table class="mini full">${unsynced.map((u: any) => `<tr><td><b>${esc(u.display_name || u.username)}</b><br><span class="muted small">${esc(u.gumroad_email || u.email || '')}</span></td>
+        <td>${esc(a('lvl.' + u.rep_level))}</td><td><b>%${u.commission_rate}</b></td><td><button type="button" class="btn btn-sm btn-primary" data-synced="${u.id}">✓ ${esc(a('gr.synced'))}</button></td></tr>`).join('')}</table>
+        <p><a class="link" target="_blank" rel="noopener" href="https://app.gumroad.com/affiliates">↗ Gumroad > Affiliates</a></p>` : `<p class="muted">${esc(a('gr.rateNone'))}</p>`}</div>
+    <div class="card gcard"><h3>🧾 ${esc(a('gr.events'))}</h3><p class="muted small">${esc(a('gr.eventsText'))}</p>
+      ${(evs ?? []).length ? `<div class="tscroll"><table class="mini full"><tr><th>${esc(a('gr.when'))}</th><th>${esc(a('f.product'))}</th><th>$</th><th>${esc(a('f.commission'))}</th><th>${esc(a('gr.affiliate'))}</th><th>${esc(a('nav.reps'))}</th><th></th></tr>
+        ${(evs ?? []).map((e: any) => `<tr class="${e.kind === 'refund' ? 'refund' : ''}"><td>${esc(fmtDate(e.sold_at ?? e.created_at))}</td><td>${esc(e.product ?? '')}${e.is_sub ? ' <span class="badge">Gold</span>' : ''}</td>
+          <td>${e.kind === 'refund' ? '−' : ''}${e.revenue}</td><td>${e.commission}</td><td class="small">${esc(e.affiliate ?? e.ref ?? '')}</td><td>${repSel(e)}</td>
+          <td class="muted small">${esc(e.source === 'ping' ? '⚡' : '📥')} ${esc(e.kind === 'refund' ? a('gr.refund') : '')}</td></tr>`).join('')}</table></div>` : `<p class="muted">${esc(a('gr.noEvents'))}</p>`}</div>`;
+
+  main().querySelector('[data-refresh]')!.addEventListener('click', gumroad);
+  main().querySelector('[data-newkey]')!.addEventListener('click', async () => {
+    if (!confirm(a('gr.newKeyConfirm'))) return;
+    const { error } = await c.rpc('gumroad_new_key'); if (error) return toast(errMsg(error), 'err');
+    toast(a('saved')); gumroad();
+  });
+  main().querySelectorAll<HTMLButtonElement>('[data-synced]').forEach((b) => b.addEventListener('click', async () => {
+    const { error } = await c.from('profiles').update({ rate_synced: true }).eq('id', b.dataset.synced!);
+    if (error) return toast(errMsg(error), 'err'); toast(a('saved')); gumroad();
+  }));
+  main().querySelectorAll<HTMLSelectElement>('[data-assign]').forEach((s) => s.addEventListener('change', async () => {
+    const { error } = await c.from('rep_sale_events').update({ rep_id: s.value || null, matched_by: s.value ? 'admin' : null }).eq('id', s.dataset.assign!);
+    if (error) return toast(errMsg(error), 'err'); toast(a('saved')); refreshBadges();
+  }));
+
+  // Rapor yükleme
+  const drop = main().querySelector<HTMLLabelElement>('#gr-drop')!;
+  const input = main().querySelector<HTMLInputElement>('#gr-file')!;
+  const handle = async (file?: File | null) => {
+    if (!file) return;
+    const box = main().querySelector('#gr-map')!;
+    box.innerHTML = `<p class="muted">${esc(a('loading'))}</p>`;
+    let rows: string[][];
+    try { rows = await readSheet(file); } catch (err) { box.innerHTML = `<p class="notice err">${esc(String(err))}</p>`; return; }
+    if (rows.length < 2) { box.innerHTML = `<p class="notice err">${esc(a('gr.emptyFile'))}</p>`; return; }
+    const head = rows[0].map((h) => h.trim()); const body = rows.slice(1);
+    const used = new Set<number>(); const map: Partial<Record<ColKey, number>> = {};
+    for (const [k, re] of COLS) {
+      const i = head.findIndex((h, j) => !used.has(j) && re.test(h) && !(k === 'affiliate' && /(commission|credit|amount|earn|cut|fee)/i.test(h)));
+      if (i >= 0) { map[k] = i; used.add(i); }
+    }
+    const opt = (k: ColKey) => `<select data-col="${k}"><option value="-1">—</option>${head.map((h, i) => `<option value="${i}" ${map[k] === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select>`;
+    box.innerHTML = `<p><b>${esc(file.name)}</b> · ${body.length} ${esc(a('gr.rows'))}</p>
+      <details ${map.sale_id === undefined ? 'open' : ''}><summary>${esc(a('gr.mapping'))}</summary><div class="mapgrid">${COLS.map(([k]) => `<label>${esc(a('gr.col.' + k))}${opt(k)}</label>`).join('')}</div></details>
+      <div id="gr-prev"></div><div class="form-btns"><button type="button" class="btn btn-primary" id="gr-go">📥 ${esc(a('gr.import'))}</button></div><div id="gr-res"></div>`;
+    const build = () => {
+      const m: Record<string, number> = {};
+      box.querySelectorAll<HTMLSelectElement>('[data-col]').forEach((s) => (m[s.dataset.col!] = Number(s.value)));
+      const g = (r: string[], k: string) => (m[k] >= 0 ? r[m[k]] ?? '' : '');
+      return body.map((r) => ({
+        sale_id: g(r, 'sale_id').trim(), date: toIso(g(r, 'date')), product: g(r, 'product'), price: money(g(r, 'price')),
+        commission: money(g(r, 'commission')), affiliate: g(r, 'affiliate').trim().toLowerCase(), ref: refOf(g(r, 'ref')),
+        is_sub: m.is_sub >= 0 && yes(g(r, 'is_sub')), renewal: m.renewal >= 0 && yes(g(r, 'renewal')), refunded: m.refunded >= 0 && yes(g(r, 'refunded')),
+        country: g(r, 'country'),
+      })).filter((x) => x.sale_id);
+    };
+    const preview = () => {
+      const data = build();
+      const withAff = data.filter((x) => x.affiliate || x.ref).length;
+      box.querySelector('#gr-prev')!.innerHTML = !data.length ? `<p class="notice err">${esc(a('gr.noId'))}</p>` :
+        `<p class="muted small">${esc(a('gr.summary').replace('{n}', String(data.length)).replace('{a}', String(withAff)))}</p>
+        <div class="tscroll"><table class="mini full"><tr><th>ID</th><th>${esc(a('gr.when'))}</th><th>${esc(a('f.product'))}</th><th>$</th><th>${esc(a('gr.affiliate'))}</th><th>${esc(a('f.commission'))}</th></tr>
+        ${data.slice(0, 5).map((x) => `<tr><td><code>${esc(x.sale_id.slice(0, 12))}</code></td><td>${esc(x.date ? fmtDate(x.date) : '?')}</td><td>${esc(x.product)}</td><td>${x.price}</td><td>${esc(x.affiliate || x.ref)}</td><td>${x.commission}</td></tr>`).join('')}</table></div>`;
+    };
+    box.querySelectorAll('[data-col]').forEach((s) => s.addEventListener('change', preview));
+    preview();
+    box.querySelector('#gr-go')!.addEventListener('click', async (ev) => {
+      const data = build(); if (!data.length) return;
+      const btn = ev.currentTarget as HTMLButtonElement; btn.disabled = true;
+      const tot = { inserted: 0, duplicates: 0, matched: 0, unmatched_affiliate: 0 };
+      for (let i = 0; i < data.length; i += 500) {
+        const { data: res, error } = await c.rpc('gumroad_import', { rows: data.slice(i, i + 500) });
+        if (error) { btn.disabled = false; return toast(errMsg(error), 'err'); }
+        for (const k of Object.keys(tot) as (keyof typeof tot)[]) tot[k] += Number(res?.[k] ?? 0);
+      }
+      box.querySelector('#gr-res')!.innerHTML = `<p class="notice ok">✓ ${esc(a('gr.done').replace('{i}', String(tot.inserted)).replace('{m}', String(tot.matched)).replace('{d}', String(tot.duplicates)))}
+        ${tot.unmatched_affiliate ? `<br>⚠ ${esc(a('gr.rem.unmatched').replace('{n}', String(tot.unmatched_affiliate)))}` : ''}</p>`;
+      toast(a('saved')); setTimeout(gumroad, 2500);
+    });
+  };
+  input.addEventListener('change', () => handle(input.files?.[0]));
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); handle(e.dataTransfer?.files?.[0]); });
+}
+
 // ─── Yönlendirme ──────────────────────────────────────────────────────────
 const routes: Record<string, () => void> = {
-  dashboard, settings, stats: statsPage, translations, audit, soon,
+  dashboard, settings, stats: statsPage, translations, audit, soon, gumroad,
   ...Object.fromEntries(Object.keys(entities).map((k) => [k, () => crud(entities[k]())])),
 };
 
@@ -590,4 +786,5 @@ export async function startAdmin(client: SupabaseClient) {
   await loadOptions();
   addEventListener('hashchange', route);
   route();
+  refreshBadges();
 }

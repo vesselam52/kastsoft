@@ -12,7 +12,7 @@ const boot = { adm, langs: languages, dicts: dictionaries };
 const nav: [string, [string, string][]][] = [
   ['nav.g.general', [['dashboard', '🏠'], ['settings', '⚙️'], ['stats', '📊']]],
   ['nav.g.store', [['products', '📦'], ['categories', '🗂️'], ['bundles', '🎁'], ['campaigns', '⏳'], ['coupons', '🏷️'], ['tokens', '🪙']]],
-  ['nav.g.people', [['users', '👤'], ['repApps', '📝'], ['reps', '🤝'], ['repSales', '💰'], ['repNews', '📣']]],
+  ['nav.g.people', [['users', '👤'], ['repApps', '📝'], ['reps', '🤝'], ['repSales', '💰'], ['gumroad', '🔗'], ['repNews', '📣']]],
   ['nav.g.content', [['pages', '📄'], ['translations', '🌐']]],
   ['nav.g.system', [['audit', '🧾'], ['soon', '🚀']]],
 ];
@@ -88,6 +88,19 @@ const nav: [string, [string, string][]][] = [
   .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 1rem; background: var(--bg-deep); border-radius: var(--radius); padding: .8rem .9rem 0; }
   .ro { padding: .7rem .85rem; border-radius: var(--radius); background: rgba(255,255,255,.04); color: var(--muted); min-height: 2.9rem; }
   .prev { margin-top: .5rem; max-height: 120px; border-radius: 10px; width: auto; }
+  .adm-nav .nb { margin-left: auto; background: var(--accent); color: #fff; border-radius: 99px; font-size: .72rem; padding: .05rem .45rem; }
+  .gcard { margin-top: 1rem; }
+  .rem { margin: 1rem 0; border: 1px solid rgba(255,91,69,.4); }
+  .rem ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+  .urlrow { display: flex; gap: .5rem; align-items: center; margin: .3rem 0 .8rem; }
+  .urlrow code { flex: 1; background: var(--bg-deep); padding: .55rem .8rem; border-radius: 10px; word-break: break-all; font-size: .85rem; }
+  .steps { padding-left: 1.2rem; line-height: 1.7; }
+  .drop { display: flex; align-items: center; justify-content: center; min-height: 110px; border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; font-weight: 600; color: var(--muted); margin: .5rem 0 1rem; }
+  .drop:hover, .drop.over { border-color: var(--accent); color: var(--text); }
+  .mapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .6rem 1rem; margin: .7rem 0; }
+  .mapgrid label { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); }
+  .tscroll { overflow-x: auto; }
+  tr.refund td { color: var(--accent); }
   .approve { margin: .5rem 0 1rem; background: var(--bg-deep); border: 1px solid rgba(255,91,69,.35); }
   .approve > b { display: block; margin-bottom: .8rem; }
   .extra { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .3rem 0 1rem; }

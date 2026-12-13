@@ -46,11 +46,14 @@ async function affiliateId(): Promise<string | null> {
 }
 
 export async function gumroadLink(url: string): Promise<string> {
+  const code = read()?.code;
+  if (!code) return url;
   const id = await affiliateId();
-  if (!id) return url;
   try {
     const u = new URL(url);
-    u.searchParams.set('affiliate_id', id);
+    if (id) u.searchParams.set('affiliate_id', id);
+    // Gumroad bu parametreyi satış bildiriminde (Ping) geri gönderir → satış temsilciye otomatik yazılır
+    u.searchParams.set('ks_ref', code);
     return u.toString();
   } catch { return url; }
 }

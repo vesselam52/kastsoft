@@ -184,7 +184,7 @@ const year = new Date().getFullYear();
   </script>
   <script>
     import { captureRef } from '../lib/ref';
-    import { currentProfile, supabaseReady } from '../lib/supabase';
+    import { currentProfile, sb, supabaseReady } from '../lib/supabase';
 
     captureRef();
     // Dil seçimini hatırla
@@ -207,7 +207,14 @@ const year = new Date().getFullYear();
         if (!p) return;
         document.querySelector('[data-login-link]')?.classList.add('hidden');
         document.querySelector('[data-account-link]')?.classList.remove('hidden');
-        if (p.role === 'admin') document.querySelector('[data-admin-link]')?.classList.remove('hidden');
+        if (p.role !== 'admin') return;
+        const link = document.querySelector<HTMLElement>('[data-admin-link]')!;
+        link.classList.remove('hidden');
+        // Yönetici hatırlatmaları: menüdeki "Yönetim" yanında sayı
+        sb()?.rpc('admin_reminders').then(({ data: r }) => {
+          const n = r ? Number(r.apps) + Number(r.rate_sync) + Number(r.unmatched) + (r.report_due ? 1 : 0) + (r.ping_setup ? 1 : 0) : 0;
+          if (n > 0) link.insertAdjacentHTML('beforeend', ` <b class="admin-nb" title="${document.documentElement.lang === 'tr' ? 'Hatırlatma' : 'Reminders'}">${n}</b>`);
+        });
       });
     }
   </script>
@@ -220,6 +227,7 @@ const year = new Date().getFullYear();
   .nav { display: flex; align-items: center; gap: 1.4rem; }
   .nav > a:not(.btn) { text-decoration: none; color: var(--muted); font-weight: 500; }
   .nav > a:not(.btn):hover { color: var(--text); }
+  .admin-nb { background: var(--accent); color: #fff; border-radius: 99px; font-size: .7rem; padding: .05rem .42rem; vertical-align: 2px; }
   .langs { display: flex; gap: .2rem; border: 1px solid var(--line); border-radius: 999px; padding: .15rem; }
   .langs a { text-decoration: none; font-size: .78rem; font-weight: 600; padding: .25rem .55rem; border-radius: 999px; color: var(--muted); }
   .langs a[aria-current] { background: var(--accent); color: #fff; }
