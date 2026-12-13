@@ -592,3 +592,8 @@ body.has-app-bar .ls-pop { bottom: 86px; }
   .chess { box-shadow: 0 0 0 7px #5b3416, 0 0 0 9px #2f1a08, 0 14px 30px rgba(0,0,0,.6); }
 }
 .tile:not(.wild):not(.fake) i { font-size: calc(var(--tw, 44px) * .2); }
+.chess { grid-template-rows: repeat(8, 1fr); }
+.chess .sq { min-width: 0; min-height: 0; overflow: hidden; font-size: min(3.3rem, calc(min(100vw - 40px, 560px) / 8 * .78)); }
+.chess .sq .pc { pointer-events: none; }
+.pt.can .chip-c { box-shadow: 0 0 0 2px #ffd166, 0 2px 3px rgba(0,0,0,.6); }
+.myhand .pcard { margin-left: -20px; }
