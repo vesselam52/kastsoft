@@ -756,3 +756,9 @@ body.my-turn .myhand, body.my-turn .istaka { box-shadow: 0 0 0 3px var(--accent)
 .share-pop a, .share-pop button { display: block; text-align: left; padding: .5rem .6rem; border-radius: 9px; color: inherit; text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
 .share-pop a:hover, .share-pop button:hover { background: rgba(255,255,255,.07); }
 button.link-plain { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+/* Telefon tarayıcılarının zorla karanlık modu oyun renklerini bozmasın (site zaten koyu) */
+html { color-scheme: dark only; }
+.felt, .tavla, .chess, .istaka, .tile, .pcard, .die, .batak, .okey { forced-color-adjust: none; }
+/* Samsung Internet: sitenin kendi koyu teması olduğunu bildir, sayfayı yeniden karartmasın */
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark only; } }
+@media (prefers-color-scheme: light) { :root { color-scheme: dark only; } }
