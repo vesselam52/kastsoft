@@ -10,6 +10,9 @@
     var p = location.pathname;
     var m = p.match(/^(.*?)\/(?:(tr|en)\/)?t\/([A-Za-z0-9_]{3,24})\/?$/);
     var lang = (m && m[2]) || localStorage.getItem('ks_lang') || ((navigator.language || 'tr').slice(0, 2) === 'tr' ? 'tr' : 'en');
+    // Derlemeden sonra eklenen blog yazısı: /tr/blog/yazi/  →  /tr/blog/p/?s=yazi
+    var b = p.match(/^(.*?)\/(tr|en)\/blog\/([a-z0-9-]{2,100})\/?$/);
+    if (b) { location.replace(b[1] + '/' + b[2] + '/blog/p/?s=' + b[3]); return; }
     if (m) { location.replace(m[1] + '/' + lang + '/t/?u=' + encodeURIComponent(m[3]) + location.search.replace(/^\?/, '&')); return; }
     var base = p.indexOf('/kastsoft/') === 0 ? '/kastsoft/' : '/';
     document.addEventListener('DOMContentLoaded', function () { document.getElementById('home').href = base + lang + '/'; });

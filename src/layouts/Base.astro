@@ -72,6 +72,10 @@ const year = new Date().getFullYear();
       <div>
         <Logo size={28} />
         <p class="muted small" style="margin-top:.6rem">{t('footer.tagline')}</p>
+        <p class="foot-links small"><a href={u(`${lang}/blog/`)} data-feature="blog">📰 Blog</a> · <a href={u(`${lang}/events/`)} data-feature="events">🔴 {t('ev.title')}</a> · <a href={u(`${lang}/ideas/`)} data-feature="ideas">💡 {t('idea.title')}</a></p>
+        <form class="nl-form" data-nl><label for="nl-e" class="small">✉️ {t('nl.title')}</label>
+          <div><input id="nl-e" type="email" required maxlength="200" placeholder={t('nl.ph')}><button class="btn btn-sm btn-primary">{t('nl.btn')}</button></div>
+          <span class="nl-msg small muted"></span></form>
       </div>
       <div class="muted small">
         <p>{t('footer.adult')}</p>
@@ -188,9 +192,20 @@ const year = new Date().getFullYear();
   </script>
   <script>
     import { captureRef } from '../lib/ref';
+    import { captureInvite, liveSales, newsletterForm } from '../lib/growth';
+    import { initKast } from '../lib/kast';
+    import { loadSite } from '../lib/site';
     import { currentProfile, sb, supabaseReady } from '../lib/supabase';
 
     captureRef();
+    captureInvite();
+    newsletterForm(document.querySelector<HTMLFormElement>('[data-nl]')!);
+    // Kast asistanı ve canlı satış bildirimi (panelden kapatılabilir)
+    loadSite().then((d) => {
+      const fe = d.settings.features || {};
+      if (fe.ai !== false) initKast();
+      if (fe.live_sales !== false) liveSales();
+    });
     // Dil seçimini hatırla
     localStorage.setItem('ks_lang', document.documentElement.lang);
     document.querySelectorAll<HTMLAnchorElement>('[data-lang]').forEach((a) => {
@@ -224,7 +239,7 @@ const year = new Date().getFullYear();
         link.classList.remove('hidden');
         // Yönetici hatırlatmaları: menüdeki "Yönetim" yanında sayı
         sb()?.rpc('admin_reminders').then(({ data: r }) => {
-          const n = r ? Number(r.apps) + Number(r.rate_sync) + Number(r.unmatched) + (r.report_due ? 1 : 0) + (r.ping_setup ? 1 : 0) + Number(r.reports || 0) : 0;
+          const n = r ? Number(r.apps) + Number(r.rate_sync) + Number(r.unmatched) + (r.report_due ? 1 : 0) + (r.ping_setup ? 1 : 0) + Number(r.reports || 0) + Number(r.verify || 0) : 0;
           if (n > 0) link.insertAdjacentHTML('beforeend', ` <b class="admin-nb" title="${document.documentElement.lang === 'tr' ? 'Hatırlatma' : 'Reminders'}">${n}</b>`);
         });
       });

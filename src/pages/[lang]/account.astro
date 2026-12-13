@@ -12,6 +12,7 @@ const t = useT(lang);
     <div id="box" class="card acc"><p class="muted">{t('common.loading')}</p></div>
     <div id="extra" class="hidden">
       <div id="gold-box"></div>
+      <div id="grow-box" class="grow-grid"></div>
       <h2 id="library">📚 {t('store.library')}</h2>
       <div id="lib" class="card"><p class="muted">{t('common.loading')}</p></div>
       <h2 id="favs">♥ {t('store.favorites')}</h2>
@@ -27,6 +28,7 @@ const t = useT(lang);
   import { productCard } from '../../lib/render';
   import { myGold } from '../../lib/store';
   import { loc } from '../../lib/types';
+  import { claimInvite, inviteUrl } from '../../lib/growth';
 
   const lang = pageLang();
   const c = sb();
@@ -91,6 +93,7 @@ const t = useT(lang);
       location.href = href(`${lang}/`);
     });
     extras(session.user.email || '');
+    growBox(p);
   }
 
   // Gold durumu, Kütüphanem (satın alınanlar) ve favoriler
@@ -129,10 +132,41 @@ const t = useT(lang);
     });
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   }
+  // Davet et kazan + doğrulanmış profil başvurusu
+  async function growBox(p: any) {
+    const box = document.getElementById('grow-box')!;
+    await claimInvite();
+    const [{ data: inv }, { data: vr }, { data: pr }] = await Promise.all([
+      c!.rpc('my_invites'), c!.from('verify_requests').select('status,admin_note').eq('user_id', p.id).maybeSingle(),
+      c!.from('profiles').select('is_verified').eq('id', p.id).single()]);
+    const url = inviteUrl(p.username);
+    box.innerHTML = `<div class="card" id="invite"><h3>🎁 ${esc(t('inv.title'))}</h3>
+        <p class="muted small">${esc(t('inv.text').replace('{n}', String(inv?.gold_days ?? 7)))}</p>
+        <div class="copy-row"><input readonly value="${esc(url)}"><button class="btn btn-sm" data-copy="${esc(url)}">${esc(t('panel.copy'))}</button></div>
+        <div class="quick" style="margin-top:.6rem"><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('inv.share') + ' ' + url)}">WhatsApp</a>
+          <a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(t('inv.share'))}">Telegram</a></div>
+        <p class="small" style="margin:.6rem 0 0">👥 ${esc(t('inv.joined'))}: <b>${inv?.joined ?? 0}</b> · ★ ${esc(t('inv.rewarded'))}: <b>${inv?.rewarded ?? 0}</b>${inv?.invited_by ? ` · <span class="muted">${esc(t('inv.by'))} @${esc(inv.invited_by)}</span>` : ''}</p></div>
+      <div class="card" id="verify"><h3>✔ ${esc(t('vf.title'))}</h3>${pr?.is_verified ? `<p>✔ <b>${esc(t('vf.done'))}</b></p>`
+        : vr?.status === 'pending' ? `<p class="muted">${esc(t('vf.pending'))}</p>`
+        : `${vr?.status === 'rejected' ? `<p class="notice err">${esc(t('vf.rejected'))}${vr.admin_note ? ': ' + esc(vr.admin_note) : ''}</p>` : ''}
+          <p class="muted small">${esc(t('vf.text'))}</p>
+          <form id="vf-form"><div class="field"><label for="vfl">${esc(t('vf.link'))}</label><input id="vfl" name="link" type="url" maxlength="300" placeholder="https://instagram.com/..."></div>
+            <div class="field"><label for="vfn">${esc(t('vf.note'))}</label><textarea id="vfn" name="note" maxlength="500" rows="2"></textarea></div>
+            <button class="btn btn-primary btn-sm">${esc(t('vf.send'))}</button></form>`}</div>`;
+    box.querySelector<HTMLFormElement>('#vf-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = new FormData(e.target as HTMLFormElement);
+      await c!.from('verify_requests').delete().eq('user_id', p.id).eq('status', 'rejected');
+      const { error } = await c!.from('verify_requests').insert({ user_id: p.id, link: String(f.get('link') || '') || null, note: String(f.get('note') || '') || null });
+      if (error) alert(t('common.error')); else growBox(p);
+    });
+  }
   load();
 </script>
 
 <style is:global>
+  .grow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .grow-grid h3 { margin-top: 0; }
+  .copy-row { display: flex; gap: .4rem; } .copy-row input { flex: 1; min-width: 0; }
   .acc-head { display: flex; align-items: center; gap: 1rem; }
   #extra h2 { margin-top: 2.2rem; }
   .gold-card { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: 1.5rem; color: var(--gold); text-decoration: none; border: 1px solid rgba(247,201,72,.4); }

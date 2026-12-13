@@ -317,6 +317,62 @@ const entities: Record<string, () => Entity> = {
       { k: 'starts_at', type: 'datetime', label: a('f.starts_at') }, { k: 'ends_at', type: 'datetime', label: a('f.ends_at') },
       { k: 'min_games', type: 'number', step: '1', label: a('f.min_games') }, { k: 'active', type: 'bool' }],
   }),
+  blog: () => ({
+    table: 'blog_posts', title: a('nav.blog'), hint: a('hint.blog'), order: [['published_at', false]],
+    rowTitle: (r) => tl(r.title) || r.slug, rowSub: (r) => `${fmtDate(r.published_at)} · 👁 ${r.views ?? 0}${(r.tags ?? []).length ? ' · #' + r.tags.join(' #') : ''}`,
+    badges: (r) => [yesNo(r.published, 'published', 'draft')],
+    viewUrl: (r) => href(`${L}/blog/p/?s=${encodeURIComponent(r.slug)}`),
+    defaults: { published: false, published_at: new Date().toISOString() },
+    fields: [{ k: 'title', type: 'i18n', required: true }, { k: 'slug', type: 'slug', from: 'title', required: true },
+      { k: 'summary', type: 'i18n' }, { k: 'body', type: 'i18nArea', label: a('f.blog_body') }, { k: 'cover_url', type: 'url', full: true },
+      { k: 'tags', type: 'csv' }, { k: 'product_slugs', type: 'products', label: a('f.blog_products') },
+      { k: 'published_at', type: 'datetime' }, { k: 'published', type: 'bool' }],
+  }),
+  events: () => ({
+    table: 'events', title: a('nav.events'), hint: a('hint.events'), order: [['starts_at', false]],
+    rowTitle: (r) => `${({ live: '🔴', early: '⚡', beta: '🧪', other: '📅' } as any)[r.kind] ?? ''} ${tl(r.title)}`, rowSub: (r) => `${fmtDate(r.starts_at)}${r.gold_only ? ' · ★ Gold' : ''}`,
+    badges: (r) => [yesNo(r.active, 'active', 'passive')],
+    defaults: { kind: 'live', gold_only: true, active: true, starts_at: new Date(Date.now() + 864e5).toISOString() },
+    fields: [{ k: 'kind', type: 'select', options: () => ['live', 'early', 'beta', 'other'].map((x) => [x, a('ev.' + x)] as [string, string]) },
+      { k: 'title', type: 'i18n', required: true }, { k: 'description', type: 'i18nArea' }, { k: 'cover_url', type: 'url' },
+      { k: 'starts_at', type: 'datetime', label: a('f.starts_at') }, { k: 'ends_at', type: 'datetime', label: a('f.ends_at'), nullable: true },
+      { k: 'link', type: 'url', label: a('f.ev_link'), full: true },
+      { k: 'product_slug', type: 'select', nullable: true, options: () => [['', '—'], ...productOpts] },
+      { k: 'gold_only', type: 'bool', label: a('f.gold_only') }, { k: 'active', type: 'bool' }],
+  }),
+  ideas: () => ({
+    table: 'ideas', title: a('nav.ideas'), hint: a('hint.ideas'), noCreate: true,
+    load: async () => {
+      const { data, error } = await c.from('ideas').select('*, profiles(username), idea_votes(count)').order('created_at', { ascending: false });
+      if (error) throw error; return (data ?? []).map((r: any) => ({ ...r, votes: r.idea_votes?.[0]?.count ?? 0 })).sort((x: any, y: any) => y.votes - x.votes);
+    },
+    rowTitle: (r) => `👍 ${r.votes} · ${r.title}`, rowSub: (r) => `@${r.profiles?.username ?? '?'} · ${fmtDate(r.created_at)} · ${a('idea.cat.' + r.category)}`,
+    badges: (r) => [[a('idea.st.' + r.status), r.status === 'open' ? 'badge-accent' : r.status === 'done' ? 'badge-gold' : ''], ...(r.hidden ? [[a('hidden')] as [string]] : [])],
+    csv: ['title', 'body', 'category', 'status', 'votes', 'created_at'],
+    fields: [{ k: 'title', type: 'readonly' }, { k: 'body', type: 'readonly' }, { k: 'category', type: 'readonly' },
+      { k: 'status', type: 'select', options: () => ['open', 'planned', 'in_progress', 'done', 'declined'].map((x) => [x, a('idea.st.' + x)] as [string, string]) },
+      { k: 'admin_note', type: 'textarea', label: a('f.admin_note'), nullable: true }, { k: 'hidden', type: 'bool', label: a('f.hide') }],
+  }),
+  verify: () => ({
+    table: 'verify_requests', pk: 'user_id', title: a('nav.verify'), hint: a('hint.verify'), noCreate: true,
+    load: async () => {
+      const { data, error } = await c.from('verify_requests').select('*, profiles(username, display_name, gold_until)').order('created_at', { ascending: false });
+      if (error) throw error; return data ?? [];
+    },
+    rowTitle: (r) => `${r.profiles?.display_name || ''} @${r.profiles?.username ?? '?'}`, rowSub: (r) => `${fmtDate(r.created_at)}${r.profiles?.gold_until && new Date(r.profiles.gold_until) > new Date() ? ' · ★ Gold' : ''}`,
+    badges: (r) => [[a('app.' + r.status), r.status === 'pending' ? 'badge-accent' : r.status === 'approved' ? 'badge-gold' : '']],
+    viewUrl: (r) => href(`${L}/u/?n=${encodeURIComponent(r.profiles?.username ?? '')}`),
+    fields: [{ k: 'note', type: 'readonly' }, { k: 'link', type: 'readonly' },
+      { k: 'status', type: 'select', options: () => ['pending', 'approved', 'rejected'].map((x) => [x, a('app.' + x)] as [string, string]) },
+      { k: 'admin_note', type: 'textarea', label: a('f.admin_note'), nullable: true }],
+    afterSave: () => refreshBadges(),
+  }),
+  newsletter: () => ({
+    table: 'newsletter', pk: 'email', title: a('nav.newsletter'), hint: a('hint.newsletter'), noCreate: true, order: [['created_at', false]],
+    rowTitle: (r) => r.email, rowSub: (r) => `${r.lang.toUpperCase()} · ${fmtDate(r.created_at)}`, badges: (r) => [yesNo(r.active, 'active', 'passive')],
+    csv: ['email', 'lang', 'active', 'created_at'],
+    fields: [{ k: 'email', type: 'readonly' }, { k: 'lang', type: 'select', options: () => LANGS.map((l) => [l, l.toUpperCase()] as [string, string]) }, { k: 'active', type: 'bool' }],
+  }),
   repApps: () => ({
     table: 'rep_applications', title: a('nav.repApps'), hint: a('hint.repApps'), noCreate: true,
     load: async () => {
@@ -691,6 +747,8 @@ export async function refreshBadges() {
   };
   set('repApps', r.apps);
   set('reports', r.reports ?? 0);
+  set('verify', r.verify ?? 0);
+  set('ideas', r.ideas ?? 0);
   set('gumroad', r.rate_sync + r.unmatched + (r.report_due ? 1 : 0) + (r.ping_setup ? 1 : 0));
   return r;
 }
@@ -967,9 +1025,50 @@ async function reportsPage(st = 'open') {
   });
 }
 
+
+// ─── Büyüme: istatistikler, duyuru, davet ve asistan ayarları ──────────────
+async function growthPage() {
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.growth'))}</h2></div><p class="muted">${esc(a('loading'))}</p>`;
+  const [{ data: s, error }, { data: inv }, { data: ai }] = await Promise.all([
+    c.rpc('growth_stats'), c.from('site_settings').select('value').eq('key', 'invite').maybeSingle(), c.from('site_settings').select('value').eq('key', 'ai').maybeSingle()]);
+  if (error) { main().innerHTML += `<p class="notice err">${esc(errMsg(error))}</p>`; return; }
+  const iv = inv?.value ?? { enabled: true, gold_days: 7 }; const av = ai?.value ?? { enabled: true, daily_limit: 30 };
+  const bars = (rows: any[], key: 'n' | 'r') => { const max = Math.max(1, ...rows.map((x) => Number(x[key]))); return rows.length ? rows.map((x) => `<div class="vbar" title="${esc(x.d)}: ${x[key]}"><span style="height:${(Number(x[key]) / max) * 100}%"></span><small>${esc(String(x.d).slice(5))}</small></div>`).join('') : `<p class="muted">${esc(a('st.none'))}</p>`; };
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.growth'))}</h2></div>
+    <div class="stats">${[['st.users', s.users], ['st.users7', s.users_7d], ['st.gold', s.gold], ['gr.verified', s.verified], ['gr.sales30', s.sales_30d],
+      ['gr.revenue30', '$' + Number(s.revenue_30d).toFixed(2)], ['gr.newsletter', s.newsletter], ['gr.invites', s.invites], ['gr.ideas', s.ideas],
+      ['gr.blogViews', s.blog_views], ['gr.ai7', s.ai_7d]].map(([k, v]) => statCard(a(k), v)).join('')}</div>
+    <div class="dash-grid"><div class="card"><h3>${esc(a('gr.signups'))}</h3><div class="bars">${bars(s.signups_daily, 'n')}</div></div>
+      <div class="card"><h3>${esc(a('gr.salesDaily'))}</h3><div class="bars">${bars(s.sales_daily, 'n')}</div></div></div>
+    <form class="card" data-bc style="margin-top:1rem"><h3>📣 ${esc(a('gr.broadcast'))}</h3><p class="muted small">${esc(a('gr.broadcastHint'))}</p>
+      <div class="field"><label>${esc(a('gr.message'))}</label><textarea name="m" maxlength="300" required></textarea></div>
+      <div class="field"><label>${esc(a('gr.link'))}</label><input name="l" type="url" placeholder="https://"></div>
+      <button class="btn btn-primary btn-sm">${esc(a('gr.send'))}</button></form>
+    <form class="card" data-cfg style="margin-top:1rem"><h3>⚙️ ${esc(a('gr.settings'))}</h3>
+      <label class="check sw"><input type="checkbox" name="ie" ${iv.enabled !== false ? 'checked' : ''}> <span>${esc(a('gr.inviteOn'))}</span></label>
+      <div class="field"><label>${esc(a('gr.inviteDays'))}</label><input type="number" name="id" min="0" max="90" value="${Number(iv.gold_days ?? 7)}"></div>
+      <label class="check sw"><input type="checkbox" name="ae" ${av.enabled !== false ? 'checked' : ''}> <span>${esc(a('gr.aiOn'))}</span></label>
+      <div class="field"><label>${esc(a('gr.aiLimit'))}</label><input type="number" name="al" min="1" max="500" value="${Number(av.daily_limit ?? 30)}"></div>
+      <p class="muted small">${esc(a('gr.aiHint'))}</p>
+      <button class="btn btn-primary btn-sm">${esc(a('save'))}</button></form>`;
+  main().querySelector<HTMLFormElement>('[data-bc]')!.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target as HTMLFormElement;
+    if (!confirm(a('gr.confirm'))) return;
+    const { data, error } = await c.rpc('broadcast', { msg: (f.m as any).value.trim(), link: (f.l as any).value.trim() || null });
+    if (error) return toast(errMsg(error), 'err');
+    toast(a('gr.sent').replace('{n}', String(data))); f.reset();
+  });
+  main().querySelector<HTMLFormElement>('[data-cfg]')!.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target as HTMLFormElement; const g = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
+    const r1 = await c.from('site_settings').upsert({ key: 'invite', value: { enabled: g('ie').checked, gold_days: Number(g('id').value) || 0 } });
+    const r2 = await c.from('site_settings').upsert({ key: 'ai', value: { ...av, enabled: g('ae').checked, daily_limit: Number(g('al').value) || 30 } });
+    const err = r1.error || r2.error; err ? toast(errMsg(err), 'err') : toast(a('saved'));
+  });
+}
+
 // ─── Yönlendirme ──────────────────────────────────────────────────────────
 const routes: Record<string, () => void> = {
-  dashboard, settings, stats: statsPage, translations, audit, soon, gumroad, gold: goldPage, reports: () => reportsPage(),
+  dashboard, settings, stats: statsPage, translations, audit, soon, gumroad, gold: goldPage, reports: () => reportsPage(), growth: growthPage,
   ...Object.fromEntries(Object.keys(entities).map((k) => [k, () => crud(entities[k]())])),
 };
 

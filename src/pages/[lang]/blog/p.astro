@@ -1,0 +1,31 @@
+---
+// Blog yazısı (tarayıcıda yüklenir). Derlemeden sonra eklenen yazılar 404 sayfasından buraya yönlenir.
+import Base from '../../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('blog.title')} path="blog/p/">
+  <section class="section wrap narrow-blog">
+    <article id="doc" class="blog-post"><div class="skeleton" style="min-height:300px"></div></article>
+    <div id="prods"></div>
+  </section>
+</Base>
+<script>
+  import { sb } from '../../../lib/supabase';
+  import { esc, href, pageLang, t } from '../../../lib/lang';
+  import { loc } from '../../../lib/types';
+  import { BLOG_COLS, postArticle, type BlogPost } from '../../../lib/blog';
+  import { blogExtras } from '../../../lib/blog-client';
+  const L = pageLang(); const s = new URLSearchParams(location.search).get('s') || '';
+  const doc = document.getElementById('doc')!;
+  (async () => {
+    const { data } = s ? await sb()!.from('blog_posts').select(BLOG_COLS).eq('slug', s).maybeSingle() : { data: null };
+    if (!data) { doc.innerHTML = `<h1>404</h1><p class="muted">${esc(t('page.notFound'))}</p>`; return; }
+    const p = data as BlogPost;
+    document.title = `${loc(p.title, L)} · KastSoft`;
+    doc.innerHTML = postArticle(p, L, { min: t('blog.min'), back: t('blog.title'), backUrl: href(`${L}/blog/`) });
+    blogExtras(p);
+  })();
+</script>

@@ -1,0 +1,31 @@
+---
+// Blog yazısı: derleme anında statik sayfa (arama motorları ve paylaşım önizlemesi için)
+import Base from '../../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../../i18n';
+import { buildTimePosts, postArticle, type BlogPost } from '../../../lib/blog';
+import { loc } from '../../../lib/types';
+export async function getStaticPaths() {
+  const posts = await buildTimePosts();
+  return languages.flatMap((lang) => posts.map((post) => ({ params: { lang, slug: post.slug }, props: { post } })));
+}
+const lang = Astro.params.lang as Lang;
+const { post } = Astro.props as { post: BlogPost };
+const t = useT(lang);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+const html = postArticle(post, lang, { min: t('blog.min'), back: t('blog.title'), backUrl: `${base}${lang}/blog/` });
+const ld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: loc(post.title, lang), description: loc(post.summary, lang),
+  datePublished: post.published_at, image: post.cover_url || undefined, inLanguage: lang, author: { '@type': 'Organization', name: 'KastSoft' } };
+---
+<Base lang={lang} title={loc(post.title, lang)} description={loc(post.summary, lang) || undefined} path={`blog/${post.slug}/`}>
+  <section class="section wrap narrow-blog">
+    <article id="doc" class="blog-post" set:html={html} />
+    <div id="prods"></div>
+  </section>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <script type="application/json" id="blog-post" set:html={JSON.stringify({ slug: post.slug, product_slugs: post.product_slugs })} />
+</Base>
+<script>
+  import { blogExtras } from '../../../lib/blog-client';
+  const p = JSON.parse(document.getElementById('blog-post')!.textContent!);
+  blogExtras(p);
+</script>

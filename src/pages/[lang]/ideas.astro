@@ -1,0 +1,74 @@
+---
+// İstek kutusu: üyeler ürün/özellik fikri yazar ve oylar
+import Base from '../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('idea.title')} description={t('idea.desc')} path="ideas/">
+  <section class="section wrap">
+    <div class="section-head"><div><h1>💡 {t('idea.title')}</h1><p class="muted">{t('idea.desc')}</p></div></div>
+    <form id="new" class="card idea-form hidden">
+      <div class="field"><label for="it">{t('idea.f.title')}</label><input id="it" name="title" minlength="5" maxlength="120" required></div>
+      <div class="field"><label for="ib">{t('idea.f.body')}</label><textarea id="ib" name="body" maxlength="2000" rows="3"></textarea></div>
+      <div class="field"><label for="ic">{t('idea.f.cat')}</label><select id="ic" name="category">
+        {['product', 'feature', 'game', 'other'].map((c) => <option value={c}>{t('idea.cat.' + c)}</option>)}</select></div>
+      <button class="btn btn-primary">{t('idea.send')}</button> <span class="muted small" id="imsg"></span>
+    </form>
+    <p id="login" class="notice hidden"><a class="link" data-login>{t('idea.login')}</a></p>
+    <div class="chips" id="sort">
+      <button class="chip" data-sort="top" aria-pressed="true">{t('idea.top')}</button>
+      <button class="chip" data-sort="new" aria-pressed="false">{t('idea.new')}</button>
+      <button class="chip" data-st="done" aria-pressed="false">✓ {t('idea.st.done')}</button>
+    </div>
+    <div id="list" class="ideas"><div class="skeleton"></div></div>
+  </section>
+</Base>
+<script>
+  import { sb, currentProfile } from '../../lib/supabase';
+  import { esc, href, pageLang, t } from '../../lib/lang';
+  import { ago } from '../../lib/social';
+  const L = pageLang(); const c = sb()!;
+  const list = document.getElementById('list')!; const form = document.getElementById('new') as HTMLFormElement;
+  let sort = 'top'; let st = ''; let me: any = null;
+  const draw = async () => {
+    const { data, error } = await c.rpc('idea_list', { sort, st });
+    if (error) { list.innerHTML = `<p class="notice err">${esc(error.message)}</p>`; return; }
+    list.innerHTML = (data ?? []).map((i: any) => `<div class="card idea" data-id="${i.id}">
+      <button class="vote ${i.voted ? 'on' : ''}" data-vote aria-pressed="${i.voted}" title="${esc(t('idea.vote'))}">▲<b>${i.votes}</b></button>
+      <div class="idea-b"><h3>${esc(i.title)} <span class="badge ${i.status === 'done' ? 'badge-gold' : i.status === 'open' ? '' : 'badge-accent'}">${esc(t('idea.st.' + i.status))}</span></h3>
+        ${i.body ? `<p class="muted">${esc(i.body)}</p>` : ''}
+        ${i.admin_note ? `<p class="idea-note">💬 <b>KastSoft:</b> ${esc(i.admin_note)}</p>` : ''}
+        <span class="muted small">${esc(t('idea.cat.' + i.category))} · @${esc(i.username)} · ${esc(ago(i.created_at))}${i.mine ? ` · <a class="link" data-del>${esc(t('idea.delete'))}</a>` : ''}</span></div></div>`).join('')
+      || `<p class="notice">${esc(t('idea.empty'))}</p>`;
+  };
+  list.addEventListener('click', async (e) => {
+    const el = e.target as HTMLElement; const id = el.closest<HTMLElement>('[data-id]')?.dataset.id; if (!id) return;
+    if (el.closest('[data-vote]')) {
+      if (!me) { location.href = href(`${L}/login/?next=${encodeURIComponent(location.pathname)}`); return; }
+      const on = el.closest('[data-vote]')!.classList.contains('on');
+      const r = on ? await c.from('idea_votes').delete().eq('idea_id', id).eq('user_id', me.id) : await c.from('idea_votes').insert({ idea_id: id });
+      if (!r.error) draw();
+    }
+    if (el.closest('[data-del]') && confirm(t('idea.confirmDel'))) { await c.from('ideas').delete().eq('id', id); draw(); }
+  });
+  document.getElementById('sort')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!b) return;
+    if (b.dataset.sort) { sort = b.dataset.sort; st = ''; } else st = st ? '' : b.dataset.st!;
+    document.querySelectorAll('#sort button').forEach((x: any) => x.setAttribute('aria-pressed', String(x.dataset.sort ? x.dataset.sort === sort && !st : !!st)));
+    draw();
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = new FormData(form); const msg = document.getElementById('imsg')!;
+    const { error } = await c.from('ideas').insert({ title: String(f.get('title')).trim(), body: String(f.get('body') || '').trim() || null, category: f.get('category') });
+    msg.textContent = error ? (/row-level/.test(error.message) ? t('idea.tooMany') : t('common.error')) : t('idea.thanks');
+    if (!error) { form.reset(); sort = 'new'; draw(); }
+  });
+  currentProfile().then((p) => {
+    me = p;
+    if (p) form.classList.remove('hidden');
+    else { const l = document.getElementById('login')!; l.classList.remove('hidden'); l.querySelector('a')!.setAttribute('href', href(`${L}/login/?next=${encodeURIComponent(location.pathname)}`)); }
+  });
+  draw();
+</script>

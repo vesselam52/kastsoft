@@ -1,0 +1,31 @@
+---
+// Blog listesi
+import Base from '../../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('blog.title')} description={t('blog.desc')} path="blog/">
+  <section class="section wrap">
+    <div class="section-head"><div><h1>📰 {t('blog.title')}</h1><p class="muted">{t('blog.desc')}</p></div></div>
+    <div class="chips" id="tags"></div>
+    <div id="posts" class="blog-grid"><div class="skeleton"></div><div class="skeleton"></div></div>
+  </section>
+</Base>
+<script>
+  import { sb } from '../../../lib/supabase';
+  import { esc, href, pageLang, t } from '../../../lib/lang';
+  import { BLOG_COLS, postCard, type BlogPost } from '../../../lib/blog';
+  const L = pageLang(); const box = document.getElementById('posts')!;
+  const tag = new URLSearchParams(location.search).get('tag');
+  (async () => {
+    const { data } = await sb()!.from('blog_posts').select(BLOG_COLS).eq('published', true).order('published_at', { ascending: false }).limit(200);
+    const all = (data ?? []) as BlogPost[];
+    const tags = [...new Set(all.flatMap((p) => p.tags ?? []))];
+    document.getElementById('tags')!.innerHTML = tags.length ? [`<a class="chip" aria-pressed="${!tag}" href="${href(`${L}/blog/`)}">${esc(t('blog.all'))}</a>`,
+      ...tags.map((x) => `<a class="chip" aria-pressed="${x === tag}" href="${href(`${L}/blog/?tag=${encodeURIComponent(x)}`)}">#${esc(x)}</a>`)].join('') : '';
+    const rows = tag ? all.filter((p) => (p.tags ?? []).includes(tag)) : all;
+    box.innerHTML = rows.map((p) => postCard(p, L, href(`${L}/blog/${p.slug}/`), t('blog.min'))).join('') || `<p class="notice">${esc(t('blog.empty'))}</p>`;
+  })();
+</script>

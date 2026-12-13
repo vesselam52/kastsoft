@@ -15,18 +15,23 @@ const t = useT(lang);
 </Base>
 <script>
   import { sb } from '../../lib/supabase';
-  import { t, esc, href, pageLang } from '../../lib/lang';
+  import { t, esc, href, pageLang, safeUrl } from '../../lib/lang';
   import { gate, avatar, ago, notifText, profUrl, msgUrl, type Me } from '../../lib/social';
   const app = document.getElementById('app')!;
   const c = sb()!;
-  const ic: Record<string, string> = { follow: '👤', friend_request: '➕', friend_accept: '🤝', like: '♥', comment: '💬', message: '✉️', gift: '🎁', system: '📣' };
+  const ic: Record<string, string> = { follow: '👤', friend_request: '➕', friend_accept: '🤝', like: '♥', comment: '💬', message: '✉️', gift: '🎁', system: '📣', invite_join: '🎁', invite_reward: '★', verify_approved: '✔', verify_rejected: '✖',
+    idea_planned: '💡', idea_in_progress: '💡', idea_done: '💡', idea_declined: '💡', idea_open: '💡' };
 
   async function draw(m: Me) {
     const { data } = await c.from('notifications').select('*').eq('user_id', m.id).order('created_at', { ascending: false }).limit(100);
     const ids = [...new Set((data ?? []).map((x: any) => x.actor).filter(Boolean))];
     const { data: ps } = ids.length ? await c.from('pub_profiles').select('id, username, display_name, avatar_url').in('id', ids) : { data: [] as any[] };
     const by = Object.fromEntries((ps ?? []).map((p: any) => [p.id, p]));
-    const link = (n: any, p: any) => n.kind === 'message' && p ? msgUrl(p.username)
+    const link = (n: any, p: any) => n.kind === 'system' ? (safeUrl(n.ref) || '#')
+      : n.kind.startsWith('idea_') ? href(`${pageLang()}/ideas/`)
+      : n.kind.startsWith('verify_') ? href(`${pageLang()}/account/#verify`)
+      : n.kind.startsWith('invite_') ? href(`${pageLang()}/account/#invite`)
+      : n.kind === 'message' && p ? msgUrl(p.username)
       : (n.kind === 'like' || n.kind === 'comment') ? href(`${pageLang()}/community/#${n.ref}`) : p ? profUrl(p.username) : '#';
     app.innerHTML = `<div class="section-head"><h1>🔔 ${esc(t('soc.notifications'))}</h1>${(data ?? []).length ? `<button class="btn btn-ghost btn-sm" data-clear>${esc(t('soc.clearAll'))}</button>` : ''}</div>
       <div class="nlist">${(data ?? []).map((n: any) => { const p = by[n.actor] ?? { username: 'KastSoft' };
