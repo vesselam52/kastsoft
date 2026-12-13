@@ -709,5 +709,11 @@
   "gm.pts": "puan",
   "gm.ok.finished": "eli bitirdi",
   "gm.ok.nextHand": "Yeni el dağıtılıyor…",
-  "gm.matchDraw": "Maç berabere bitti 🤝"
+  "gm.matchDraw": "Maç berabere bitti 🤝",
+  "gm.rot.title": "Telefonu yan çevir",
+  "gm.rot.text": "Oyunlar yatay ekranda çok daha rahat oynanır: taşlar ve kartlar büyür, yanlışlıkla atma olmaz.",
+  "gm.rot.full": "Tam ekran yatay oyna",
+  "gm.rot.stay": "Dikey devam et",
+  "gm.bt.playSel": "Bu kartı oyna",
+  "gm.bt.tapAgain": "Kartı oynamak için tekrar dokun ya da Oyna'ya bas."
 }

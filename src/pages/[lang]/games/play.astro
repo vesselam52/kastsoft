@@ -125,6 +125,24 @@ const t = useT(lang);
   const chatRow = (m: any) => { const p = ctl.players.find((x) => x.user_id === m.user_id);
     return `<div class="gm-msg ${m.user_id === ctl.me.id ? 'me' : ''}"><b>${esc(p?.display_name || p?.username || '?')}</b> ${esc(m.body)}</div>`; };
 
+  // Telefonda yatay oyun: dik tutulunca uyarı, tam ekran + yön kilidi
+  function rotateHint() {
+    document.body.classList.add('in-game');
+    const goFull = async () => {
+      try { await document.documentElement.requestFullscreen?.(); } catch { /* desteklenmiyor */ }
+      try { await (screen.orientation as any)?.lock?.('landscape'); } catch { /* iOS kilitlemez */ }
+    };
+    const box = document.createElement('div'); box.className = 'rot-hint';
+    box.innerHTML = `<div class="rot-card"><div class="rot-ic">📱↻</div><h2>${esc(t('gm.rot.title'))}</h2><p class="muted">${esc(t('gm.rot.text'))}</p>
+      <button class="btn btn-primary" data-full>⛶ ${esc(t('gm.rot.full'))}</button><button class="btn btn-ghost btn-sm" data-portrait>${esc(t('gm.rot.stay'))}</button></div>`;
+    document.body.appendChild(box);
+    box.querySelector('[data-full]')!.addEventListener('click', goFull);
+    box.querySelector('[data-portrait]')!.addEventListener('click', () => document.body.classList.add('rot-ok'));
+    const fs = document.createElement('button'); fs.className = 'fs-btn'; fs.title = t('gm.rot.full'); fs.textContent = '⛶';
+    fs.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : goFull()));
+    document.body.appendChild(fs);
+  }
+
   async function main(me: Me) {
     if (!rid) { location.href = href(`${L}/games/`); return; }
     ctl = new RoomCtl(rid, me);
@@ -138,6 +156,7 @@ const t = useT(lang);
       await ctl.load();
     }
     layout();
+    rotateHint();
     ctl.onChange = draw;
     draw(); chatLoad();
     app.addEventListener('click', async (e) => {

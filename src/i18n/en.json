@@ -709,5 +709,11 @@
   "gm.pts": "pts",
   "gm.ok.finished": "finished the hand",
   "gm.ok.nextHand": "Dealing the next hand…",
-  "gm.matchDraw": "The match ended in a draw 🤝"
+  "gm.matchDraw": "The match ended in a draw 🤝",
+  "gm.rot.title": "Turn your phone sideways",
+  "gm.rot.text": "Games play much better in landscape: bigger tiles and cards, no accidental throws.",
+  "gm.rot.full": "Play full screen, landscape",
+  "gm.rot.stay": "Stay in portrait",
+  "gm.bt.playSel": "Play this card",
+  "gm.bt.tapAgain": "Tap the card again or press Play to play it."
 }

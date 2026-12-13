@@ -670,3 +670,59 @@ body:has(.gm-room) .app-bar, body:has(.gm-room) .kast-fab, body:has(.gm-room) .l
 .ok-round { position: relative; z-index: 5; margin: 0 auto .6rem; max-width: 520px; text-align: center; padding: .7rem 1rem; border-radius: 14px;
   background: linear-gradient(135deg, rgba(247,201,72,.18), rgba(255,91,69,.12)); border: 1px solid rgba(247,201,72,.5); }
 .tv-act .ok-round { margin: .4rem auto; }
+
+/* ═══ Telefonda yatay oyun ═══ */
+.rot-hint, .fs-btn { display: none; }
+.myhand .pcard.sel { transform: translateY(-26px) !important; box-shadow: 0 0 0 3px var(--accent), 0 10px 16px rgba(0,0,0,.5) !important; z-index: 3; }
+.bt-play { display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap; margin: .5rem 0 -.6rem; }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 700px) {
+  body.in-game:not(.rot-ok) .rot-hint { display: grid; position: fixed; inset: 0; z-index: 2000; place-items: center; padding: 1.5rem;
+    background: rgba(12,16,38,.96); text-align: center; }
+  .rot-card { display: flex; flex-direction: column; align-items: center; gap: .7rem; max-width: 320px; }
+  .rot-ic { font-size: 3.2rem; animation: rot 1.6s ease-in-out infinite; }
+  @keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  body.in-game .site-header, body.in-game .site-footer, body.in-game .gm-chat, body.in-game .gm-seats, body.in-game .gm-top { display: none !important; }
+  body.in-game .fs-btn { display: grid; place-items: center; position: fixed; right: 8px; top: 8px; z-index: 50; width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--line); background: rgba(0,0,0,.45); color: #fff; font-size: 1.1rem; }
+  body.in-game main { padding: 0; }
+  .gm-room.wrap { width: calc(100% - 16px); padding: 4px 0 0; margin-top: 0; }
+  .gm-room.section { padding-block: 4px; }
+  .gm-grid { display: block; margin: 0; }
+  .gm-status { font-size: .8rem; margin: 0 44px 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gm-ctrl { margin-top: .3rem; }
+  .felt { margin: 6px 10px; border-radius: 60px / 40px; box-shadow: 0 0 0 6px #6a3d1a, 0 0 0 8px #3d220d, 0 10px 20px rgba(0,0,0,.6), inset 0 0 40px rgba(0,0,0,.5); }
+  /* okey: masa üstte ince, ıstaka geniş */
+  .okw { --tw: min(calc((100vw - 60px) / 14), calc((100vh - 200px) / 2.9)); }
+  .okey.ctable { height: 118px; max-width: none; }
+  .okey .center { gap: 1.2rem; } .okey .ind small { display: none; }
+  .okey .center .tile, .dpile .tile { --tw: 30px; height: 42px; font-size: 17px; }
+  .dpile.p-left, .dpile.p-me { bottom: 8px; } .dpile.p-top, .dpile.p-right { top: 8px; }
+  .dpile.p-left, .dpile.p-top { left: 90px; } .dpile.p-right, .dpile.p-me { right: 90px; }
+  .ctable .opp small { font-size: .66rem; }
+  .istaka { max-width: calc(var(--tw) * 14 + 24px); margin: .35rem auto .25rem; padding: 6px 8px 5px; gap: 5px; }
+  .tile { height: calc(var(--tw) * 1.42); font-size: calc(var(--tw) * .58); } .slot { height: calc(var(--tw) * 1.42); }
+  .ok-act { gap: .4rem; } .ok-act .btn { min-height: 38px; } .ok-act .muted { display: none; }
+  /* batak: masa solda, el altta geniş */
+  .batak.ctable { height: calc(100vh - 175px); min-height: 150px; max-width: none; }
+  .ctable .r2 { top: 4px; } .backs .pcard { width: 26px; height: 36px; margin-left: -20px; }
+  .ctable .r1 .backs .pcard, .ctable .r3 .backs .pcard { width: 36px; height: 26px; margin: -20px 0 0; }
+  .batak .tc .pcard { width: 48px; height: 68px; }
+  .pcard { width: 60px; height: 86px; } .pcard .pip { font-size: 1.9rem; } .pcard .face { inset: 17px 10px; font-size: 1.5rem; } .pcard .cn { font-size: .9rem; }
+  .myhand { padding: .9rem 0 .2rem; margin: .2rem auto 0; max-width: none; }
+  .myhand .pcard { margin-left: calc(min(60px, (100vw - 90px) / 13) - 60px); } .myhand .pcard:first-child { margin-left: 0; }
+  .myhand + .muted, .bt-tot { display: none; }
+  .bt-act { margin: .2rem 0; } .bt-play { margin: .2rem 0 -.5rem; }
+  /* tavla: tahta ekran yüksekliğinde, toplama yeri yanda */
+  .tavla { flex-direction: row; max-width: none; }
+  .tv-board { margin: 6px; }
+  .tv-row { height: calc((100vh - 150px) / 2); min-height: 110px; }
+  .tv-mid { height: 40px; }
+  .tv-off { width: 66px; flex-direction: column; }
+  .tv-act { margin-top: .2rem; }
+  /* satranç: tahta ekran yüksekliğinde, ortada */
+  .chess { width: min(calc(100vh - 70px), calc(100vw - 40px)); margin: 8px auto; }
+  .chess .sq { font-size: calc(min(calc(100vh - 70px), calc(100vw - 40px)) / 8 * .8); }
+  .ch-caps { display: none; }
+}

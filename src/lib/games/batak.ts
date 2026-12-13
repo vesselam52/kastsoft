@@ -88,6 +88,7 @@ async function doPlay(ctx: Ctx, s: BS, seat: number, c: string) {
   n.phase = 'roundEnd';
   return ctx.move(n, seat, [c], null, scores);   // aynı koltuk yeni eli dağıtır
 }
+let bsel = '';
 const redealing = new Set<number>();
 async function nextRound(ctx: Ctx, s: BS) {
   if (redealing.has(ctx.room.version)) return;
@@ -146,14 +147,23 @@ export const batak: Engine = {
       act = `<div class="bt-act">${esc(t('gm.bt.roundEnd'))}: ${s.roundPts.map((p, i) => `${esc(ctx.seatName(i))} <b>${p > 0 ? '+' : ''}${p}</b>`).join(' · ')}</div>`;
     }
     const table = `<table class="bt-tot"><tr>${[0, 1, 2, 3].map((i) => `<th>${esc(ctx.seatName(i))}</th>`).join('')}</tr><tr>${s.totals.map((x) => `<td>${x}</td>`).join('')}</tr></table>`;
-    ctx.el.innerHTML = `<div class="ctable batak felt">${s.trump ? `<div class="trump-badge ${s.trump === 'H' || s.trump === 'D' ? 'red' : ''}">${esc(t('gm.bt.trump'))} <b>${SUIT[s.trump]}</b></div>` : ''}${seatsHtml}<div class="center">${center}</div></div>${act}
+    ctx.el.innerHTML = `<div class="btw"><div class="ctable batak felt">${s.trump ? `<div class="trump-badge ${s.trump === 'H' || s.trump === 'D' ? 'red' : ''}">${esc(t('gm.bt.trump'))} <b>${SUIT[s.trump]}</b></div>` : ''}${seatsHtml}<div class="center">${center}</div></div>${act}
       <div class="myhand ${turn === ctx.view && playing ? 'turn' : ''}">${hand.map((c) => cardHtml(c, legal.has(c) ? 'data-ok' : (myTurn && s.phase === 'play' ? 'disabled' : ''))).join('')}</div>
-      <div class="muted small center">${esc(ctx.seatName(ctx.view))}${s.bids[ctx.view] != null ? ` · ${s.bids[ctx.view] ? t('gm.bt.bid') + ' ' + s.bids[ctx.view] : t('gm.bt.pass')}` : ''}${s.phase === 'play' ? ` · ${s.tricks[ctx.view]} ${esc(t('gm.bt.tricks'))}` : ''}</div>${table}`;
+      <div class="muted small center">${esc(ctx.seatName(ctx.view))}${s.bids[ctx.view] != null ? ` · ${s.bids[ctx.view] ? t('gm.bt.bid') + ' ' + s.bids[ctx.view] : t('gm.bt.pass')}` : ''}${s.phase === 'play' ? ` · ${s.tricks[ctx.view]} ${esc(t('gm.bt.tricks'))}` : ''}</div>${table}</div>`;
     if (s.phase === 'roundEnd' && ctx.controls(turn)) nextRound(ctx, s);
     if (!myTurn) return;
-    const playCard = async (c: HTMLElement) => { c.classList.add('played'); try { await doPlay(ctx, s, turn, c.dataset.card!); } catch (err) { ctx.toast(gameErr(err), 'err'); } };
-    enableDrag(ctx.el, { handle: '.myhand [data-ok]', target: '.ctable', onTap: playCard, onDrop: (c, dst) => { if (dst) playCard(c); } });
-    ctx.el.addEventListener('click', async (e) => {
+    const playCard = async (card: string) => { bsel = ''; try { await doPlay(ctx, s, turn, card); } catch (err) { ctx.toast(gameErr(err), 'err'); } };
+    if (bsel && !legal.has(bsel)) bsel = '';
+    if (bsel) {
+      ctx.el.querySelector(`.myhand [data-card="${bsel}"]`)?.classList.add('sel');
+      ctx.el.querySelector('.myhand')!.insertAdjacentHTML('beforebegin', `<div class="bt-play"><button class="btn btn-primary" data-playsel>✓ ${esc(t('gm.bt.playSel'))}</button><span class="muted small">${esc(t('gm.bt.tapAgain'))}</span></div>`);
+      ctx.el.querySelector('[data-playsel]')!.addEventListener('click', () => playCard(bsel));
+    }
+    const root = ctx.el.firstElementChild as HTMLElement;
+    enableDrag(root, { handle: '.myhand [data-ok]', target: '.ctable',
+      onTap: (c) => { const card = c.dataset.card!; if (bsel === card) return void playCard(card); bsel = card; batak.render(ctx); },
+      onDrop: (c, dst) => { if (dst) playCard(c.dataset.card!); } });
+    root.addEventListener('click', async (e) => {
       const el = e.target as HTMLElement;
       const b = el.closest<HTMLElement>('[data-bid]'); const tr = el.closest<HTMLElement>('[data-trump]');
       try {
