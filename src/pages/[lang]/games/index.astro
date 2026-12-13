@@ -1,0 +1,131 @@
+---
+// Oyun lobisi: oyunlar, hızlı oyna, oda kur, kodla katıl, skor tablosu, turnuvalar, tarayıcıda oyna
+import Base from '../../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('gm.title')} path="games/">
+  <section class="section wrap gm-lobby">
+    <div class="section-head"><div><h1>🎮 {t('gm.title')}</h1><p class="muted" style="margin:0">{t('gm.text')}</p></div>
+      <form id="join" class="row"><input name="code" maxlength="6" placeholder={t('gm.codePh')} style="width:9rem;text-transform:uppercase"><button class="btn btn-ghost">{t('gm.join')}</button></form></div>
+    <div id="mine"></div>
+    <div class="gm-cards" id="games"><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div id="tourn"></div>
+    <div class="gm-2"><div><h2>🏆 {t('gm.board')}</h2>
+      <div class="chips" id="lb-g"></div><div class="chips" id="lb-p" style="margin-top:.5rem">
+        <button class="chip" data-p="month" aria-pressed="true">{t('gm.thisMonth')}</button><button class="chip" data-p="all" aria-pressed="false">{t('gm.allTime')}</button></div>
+      <ol class="lb" id="lb"></ol></div>
+      <div><h2>🚪 {t('gm.openRooms')}</h2><div id="rooms" class="rooms"></div></div></div>
+    <div id="webplay"></div>
+    <p class="muted small center">🚫 {t('gm.noBet')}</p>
+  </section>
+</Base>
+<script>
+  import { sb } from '../../../lib/supabase';
+  import { t, esc, href, pageLang, safeUrl } from '../../../lib/lang';
+  import { me as getMe, avatar, nameHtml, toast, profUrl } from '../../../lib/social';
+  import { gameErr } from '../../../lib/games/core';
+  const c = sb()!; const L = pageLang();
+  const playUrl = (id: string, bots = false) => href(`${L}/games/play/?r=${id}${bots ? '&bots=1' : ''}`);
+  const loginUrl = () => href(`${L}/login/?next=${encodeURIComponent(location.pathname)}`);
+  let games: any[] = []; let lbGame = ''; let lbP = 'month';
+
+  async function needMe() { const m = await getMe(); if (!m) { location.href = loginUrl(); return null; } return m; }
+
+  async function init() {
+    const { data } = await c.from('games').select('*').eq('active', true).order('sort');
+    games = data ?? [];
+    document.getElementById('games')!.innerHTML = games.map((g) => `<div class="card gm-card"><div class="gm-ic">${g.icon}</div><h3>${esc(g.name[L] || g.name.tr)}</h3>
+      <p class="muted small">${esc(g.description?.[L] || g.description?.tr || '')}</p><p class="small muted">👥 ${g.seats} ${esc(t('gm.players'))}</p>
+      <div class="gm-btns"><button class="btn btn-primary" data-quick="${g.slug}">⚡ ${esc(t('gm.quick'))}</button>
+        <button class="btn btn-ghost" data-room="${g.slug}">👥 ${esc(t('gm.withFriends'))}</button>
+        ${g.bots ? `<button class="btn btn-ghost" data-bots="${g.slug}">🤖 ${esc(t('gm.vsBots'))}</button>` : ''}</div></div>`).join('');
+    document.getElementById('lb-g')!.innerHTML = `<button class="chip" data-g="" aria-pressed="true">${esc(t('gm.allGames'))}</button>` +
+      games.map((g) => `<button class="chip" data-g="${g.slug}" aria-pressed="false">${g.icon} ${esc(g.name[L] || g.name.tr)}</button>`).join('');
+    leaderboard(); tournaments(); webPlay();
+    const m = await getMe();
+    if (m) { mine(m.id); rooms(); } else document.getElementById('rooms')!.innerHTML = `<p class="muted small"><a href="${esc(loginUrl())}">${esc(t('nav.login'))}</a></p>`;
+  }
+
+  async function leaderboard() {
+    const now = new Date(); const since = lbP === 'month' ? new Date(now.getFullYear(), now.getMonth(), 1).toISOString() : null;
+    const { data } = await c.rpc('game_leaderboard', { g: lbGame || null, since, till: null, lim: 20, min_games: 1 });
+    document.getElementById('lb')!.innerHTML = (data ?? []).map((r: any, i: number) => `<li><span class="rk">${['🥇', '🥈', '🥉'][i] ?? i + 1}</span>${avatar(r, 32)}
+      <span class="nm">${nameHtml(r)}</span><span class="muted small">${r.wins}/${r.games}</span><b>${r.points}</b></li>`).join('') || `<p class="muted">${esc(t('gm.lbEmpty'))}</p>`;
+  }
+
+  async function tournaments() {
+    const now = new Date().toISOString();
+    const { data } = await c.from('tournaments').select('*').eq('active', true).gte('ends_at', now).order('ends_at').limit(4);
+    if (!data?.length) return;
+    const parts = await Promise.all(data.map(async (tr: any) => {
+      const g = games.find((x) => x.slug === tr.game);
+      const { data: lb } = await c.rpc('game_leaderboard', { g: tr.game, since: tr.starts_at, till: tr.ends_at, lim: 5, min_games: tr.min_games });
+      const started = new Date(tr.starts_at) <= new Date();
+      return `<div class="card tourn"><div class="row"><b>🏆 ${esc(tr.title[L] || tr.title.tr)}</b><span class="badge">${g?.icon ?? ''} ${esc(g?.name[L] || g?.name.tr || tr.game)}</span><span class="sp"></span>
+        <span class="small muted">${esc(t(started ? 'gm.tEnds' : 'gm.tStarts'))}: <b data-cd="${started ? tr.ends_at : tr.starts_at}"></b></span></div>
+        ${tr.description?.[L] || tr.description?.tr ? `<p class="small">${esc(tr.description[L] || tr.description.tr)}</p>` : ''}
+        ${tr.prize?.[L] || tr.prize?.tr ? `<p class="small">🎁 ${esc(t('gm.prize'))}: <b>${esc(tr.prize[L] || tr.prize.tr)}</b></p>` : ''}
+        <p class="small muted">${esc(t('gm.tRule').replace('{n}', String(tr.min_games)))}</p>
+        <ol class="lb sm">${(lb ?? []).map((r: any, i: number) => `<li><span class="rk">${i + 1}</span>${avatar(r, 24)}<span class="nm">${nameHtml(r)}</span><b>${r.points}</b></li>`).join('') || `<p class="muted small">${esc(t('gm.lbEmpty'))}</p>`}</ol>
+        <button class="btn btn-primary btn-sm" data-quick="${tr.game}">⚡ ${esc(t('gm.quick'))}</button></div>`;
+    }));
+    document.getElementById('tourn')!.innerHTML = `<h2>🏟️ ${esc(t('gm.tournaments'))}</h2><div class="tourns">${parts.join('')}</div>`;
+    const tick = () => document.querySelectorAll<HTMLElement>('[data-cd]').forEach((el) => {
+      const ms = Math.max(0, new Date(el.dataset.cd!).getTime() - Date.now()); const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
+      el.textContent = `${d ? d + t('gm.d') + ' ' : ''}${h}${t('gm.h')} ${m}${t('gm.m')}`;
+    });
+    tick(); setInterval(tick, 30000);
+  }
+
+  async function mine(uid: string) {
+    const { data } = await c.from('game_players').select('room_id, game_rooms!inner(id, game, status, code, updated_at)').eq('user_id', uid).neq('game_rooms.status', 'finished').limit(10);
+    const rs = (data ?? []).map((x: any) => x.game_rooms).filter((r: any) => Date.now() - new Date(r.updated_at).getTime() < 864e5);
+    if (!rs.length) return;
+    document.getElementById('mine')!.innerHTML = `<div class="card mine-rooms"><b>🎲 ${esc(t('gm.myRooms'))}</b> ${rs.map((r: any) => { const g = games.find((x) => x.slug === r.game);
+      return `<a class="btn btn-sm btn-ghost" href="${esc(playUrl(r.id))}">${g?.icon ?? ''} ${esc(g?.name[L] || r.game)} · ${esc(t(r.status === 'playing' ? 'gm.playing' : 'gm.waiting'))}</a>`; }).join('')}</div>`;
+  }
+
+  async function rooms() {
+    const { data } = await c.from('game_rooms').select('id, game, code, created_at, game_players(seat, user_id, is_bot)').eq('status', 'waiting').eq('is_private', false)
+      .gte('updated_at', new Date(Date.now() - 6e5).toISOString()).order('created_at', { ascending: false }).limit(12);
+    document.getElementById('rooms')!.innerHTML = (data ?? []).map((r: any) => { const g = games.find((x) => x.slug === r.game); if (!g) return '';
+      return `<div class="card room-row">${g.icon} <b>${esc(g.name[L] || g.name.tr)}</b><span class="muted small">👥 ${r.game_players.length}/${g.seats}</span><span class="sp"></span>
+        <a class="btn btn-sm btn-primary" href="${esc(playUrl(r.id))}">${esc(t('gm.join'))}</a></div>`; }).join('') || `<p class="muted small">${esc(t('gm.noRooms'))}</p>`;
+  }
+
+  async function webPlay() {
+    const { data } = await c.from('products').select('slug, title, cover_url, play_url').eq('published', true).not('play_url', 'is', null).neq('play_url', '').order('sort');
+    if (!data?.length) return;
+    document.getElementById('webplay')!.innerHTML = `<h2>🕹️ ${esc(t('gm.webPlay'))}</h2><p class="muted">${esc(t('gm.webPlayText'))}</p><div class="gm-cards">${data.map((p: any) =>
+      `<a class="card gm-card wp" href="${esc(href(`${L}/play/?p=${p.slug}`))}">${safeUrl(p.cover_url) ? `<img src="${esc(p.cover_url)}" alt="" loading="lazy">` : '<div class="gm-ic">🕹️</div>'}
+        <h3>${esc(p.title?.[L] || p.title?.tr || p.slug)}</h3><span class="btn btn-primary btn-sm">▶ ${esc(t('product.playNow'))}</span></a>`).join('')}</div>`;
+  }
+
+  document.addEventListener('click', async (e) => {
+    const el = e.target as HTMLElement;
+    const q = el.closest<HTMLElement>('[data-quick]'), rm = el.closest<HTMLElement>('[data-room]'), bt = el.closest<HTMLElement>('[data-bots]');
+    const lg = el.closest<HTMLElement>('#lb-g [data-g]'), lp = el.closest<HTMLElement>('#lb-p [data-p]');
+    if (lg) { lbGame = lg.dataset.g!; document.querySelectorAll('#lb-g [data-g]').forEach((x) => x.setAttribute('aria-pressed', String(x === lg))); return leaderboard(); }
+    if (lp) { lbP = lp.dataset.p!; document.querySelectorAll('#lb-p [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === lp))); return leaderboard(); }
+    if (!q && !rm && !bt) return;
+    if (!(await needMe())) return;
+    (el.closest('button') as HTMLButtonElement).disabled = true;
+    try {
+      if (q) { const { data, error } = await c.rpc('game_quick', { g: q.dataset.quick }); if (error) throw error; location.href = playUrl(data); }
+      if (rm) { const { data, error } = await c.rpc('game_create', { g: rm.dataset.room, priv: true, opts: {} }); if (error) throw error; location.href = playUrl(data); }
+      if (bt) { const { data, error } = await c.rpc('game_create', { g: bt.dataset.bots, priv: true, opts: {} }); if (error) throw error; location.href = playUrl(data, true); }
+    } catch (err) { toast(gameErr(err), 'err'); (el.closest('button') as HTMLButtonElement).disabled = false; }
+  });
+  document.getElementById('join')!.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!(await needMe())) return;
+    const code = String(new FormData(e.target as HTMLFormElement).get('code') || '').trim();
+    if (!code) return;
+    const { data, error } = await c.rpc('game_join_code', { c: code });
+    if (error) return toast(gameErr(error), 'err');
+    location.href = playUrl(data);
+  });
+  init();
+</script>

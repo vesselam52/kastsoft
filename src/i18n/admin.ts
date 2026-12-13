@@ -11,6 +11,10 @@ export const adminDict: Record<string, Record<string, string>> = {
     'gold.tFree': 'Gold üyelere ücretsiz kod ({c}) şu ürünlerde geçerli olmalı: {list}.', 'gold.tDisc': 'İndirim kodu ({c}) geri kalan bütün ücretli ürünlerde geçerli olmalı.',
     'gold.tPercent': 'İndirim kodu ({c}) %{n} indirim yapmalı.', 'gold.tCode': '"{c}" kodu Gumroad\'da oluşturulmalı.',
 
+    'nav.games': 'Oyunlar', 'nav.tournaments': 'Turnuvalar', 'f.turn_seconds': 'Hamle süresi (sn)', 'f.bots': 'Boş yerlere bot oturabilir',
+    'hint.games': 'Okey, batak, tavla ve satranç. Oyunu kapatabilir, adını/açıklamasını ve hamle süresini değiştirebilirsin. Süre dolunca yerine bot oynar. Bahis yoktur.',
+    'hint.tournaments': 'Dönemsel turnuva: seçtiğin tarihler arasında en çok puanı toplayan kazanır (galibiyet 3, beraberlik 1 puan). Katılım ücretsizdir; ödülü (ör. 1 ay Gold) sen elle verirsin. Jetonla katılım ya da para ödülü yoktur.',
+    'f.prize': 'Ödül (ör. 1 ay Gold)', 'f.starts_at': 'Başlangıç', 'f.ends_at': 'Bitiş', 'f.min_games': 'En az oyun sayısı', 'tn.leaders': 'Sıralamayı göster', 'tn.pts': 'puan',
     'nav.g.community': 'Topluluk', 'nav.reports': 'Şikayetler', 'nav.gifts': 'Hediyeler',
     'hint.gifts': 'Üyelerin jetonla birbirine gönderdiği sanal hediyeler (çay, gül, buket...). Fiyat jeton cinsinden; 1 jeton = 1 $, küçük hediyeler 0,25 gibi kesirli olabilir. Jeton karşı tarafa geçmez, hediyeye harcanır.',
     'f.gift_price': 'Fiyat (jeton)', 'f.emoji': 'Simge (emoji)', 'gf.cat.fun': 'Eğlenceli', 'gf.cat.romantic': 'Romantik', 'gf.cat.special': 'Özel',
@@ -151,6 +155,10 @@ export const adminDict: Record<string, Record<string, string>> = {
     'gold.tFree': 'Gumroad > Discounts > {c}: set its products to: {list}.', 'gold.tDisc': 'Gumroad > Discounts > {c}: set its products to the paid products not included in Gold.',
     'gold.tPercent': 'Gumroad > Discounts > {c}: set discount to {n}%.', 'gold.tCode': 'Gumroad > Discounts: code "{c}" must exist on Gumroad (create it if not).',
 
+    'nav.games': 'Games', 'nav.tournaments': 'Tournaments', 'f.turn_seconds': 'Turn time (s)', 'f.bots': 'Bots can fill empty seats',
+    'hint.games': 'Okey, Batak, Backgammon and Chess. Turn a game off or change its name, description and turn time. A bot plays when time runs out. No betting.',
+    'hint.tournaments': 'Periodic tournament: most points between the dates wins (win 3, draw 1). Free to enter; you award the prize (e.g. 1 month Gold) manually. No token entry or cash prizes.',
+    'f.prize': 'Prize (e.g. 1 month Gold)', 'f.starts_at': 'Starts', 'f.ends_at': 'Ends', 'f.min_games': 'Minimum games', 'tn.leaders': 'Show standings', 'tn.pts': 'pts',
     'nav.g.community': 'Community', 'nav.reports': 'Reports', 'nav.gifts': 'Gifts',
     'hint.gifts': 'Virtual gifts members send each other with tokens (tea, rose, bouquet...). Price is in tokens; 1 token = $1, small gifts can be fractional like 0.25. Tokens are spent, not transferred.',
     'f.gift_price': 'Price (tokens)', 'f.emoji': 'Icon (emoji)', 'gf.cat.fun': 'Fun', 'gf.cat.romantic': 'Romantic', 'gf.cat.special': 'Special',

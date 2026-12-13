@@ -1,0 +1,168 @@
+---
+// Oyun odası: /games/play/?r=odaId
+import Base from '../../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../../i18n';
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title={t('gm.title')} path="games/play/" noindex>
+  <section class="section wrap gm-room" id="app"><div class="skeleton"></div></section>
+</Base>
+<script>
+  import { sb } from '../../../lib/supabase';
+  import { t, esc, href, pageLang } from '../../../lib/lang';
+  import { gate, avatar, toast, giftDialog, tokensOn, errText, type Me } from '../../../lib/social';
+  import { RoomCtl, gameErr, type Ctx, type Engine } from '../../../lib/games/core';
+  import { chess } from '../../../lib/games/chess';
+  import { tavla } from '../../../lib/games/tavla';
+  import { batak } from '../../../lib/games/batak';
+  import { okey } from '../../../lib/games/okey';
+
+  const ENGINES: Record<string, Engine> = { satranc: chess, tavla, batak, okey };
+  const app = document.getElementById('app')!;
+  const c = sb()!;
+  const L = pageLang();
+  const params = new URLSearchParams(location.search);
+  const rid = params.get('r') || '';
+  let ctl: RoomCtl; let engine: Engine;
+  let autoBots = params.get('bots') === '1';
+  let rounds = 5;
+
+  function layout() {
+    app.innerHTML = `<div class="gm-top"><a class="link small" href="${esc(href(`${L}/games/`))}">← ${esc(t('gm.lobby'))}</a>
+        <h1 id="g-title"></h1><span class="sp"></span><span class="gm-code" id="g-code"></span></div>
+      <div class="gm-grid"><div class="gm-left"><div class="gm-status" id="g-status"></div><div class="gm-seats" id="g-seats"></div>
+        <div id="g-board" class="gm-board"></div><div class="gm-ctrl" id="g-ctrl"></div></div>
+        <aside class="card gm-chat"><h3>💬 ${esc(t('gm.chat'))}</h3><div class="gm-msgs" id="g-msgs"></div>
+          <form id="g-form" class="cm-form"><input name="b" maxlength="300" autocomplete="off" placeholder="${esc(t('soc.typeMsg'))}"><button class="btn btn-sm btn-primary">${esc(t('soc.send'))}</button></form></aside></div>`;
+  }
+
+  function ctx(board: HTMLElement): Ctx {
+    const mySeat = ctl.mySeat();
+    const n = ctl.game.seats;
+    const view = mySeat ?? 0;
+    return {
+      room: ctl.room, players: ctl.players, game: ctl.game, me: ctl.me, mySeat, n, hands: ctl.hands, counts: ctl.counts, el: board, view,
+      controls: (s) => ctl.controls(s), seatName: (s) => ctl.seatName(s), rel: (s) => (s - view + n) % n,
+      move: async (st, next, played, finish, scores) => { try { return await ctl.move(st, next, played, finish, scores); } catch (e) { toast(gameErr(e), 'err'); return false; } },
+      rpc: (fn, args) => ctl.rpc(fn, args), redeal: (st, next) => ctl.redeal(st, next), toast,
+    };
+  }
+
+  function draw() {
+    const r = ctl.room; const g = ctl.game; const me = ctl.me; const mySeat = ctl.mySeat();
+    document.getElementById('g-title')!.textContent = `${g.icon} ${g.name[L] || g.name.tr}`;
+    document.title = `${g.name[L] || g.name.tr} · KastSoft`;
+    const link = `${location.origin}${href(`${L}/games/play/?r=${r.id}`)}`;
+    document.getElementById('g-code')!.innerHTML = `${esc(t('gm.code'))}: <b>${esc(r.code)}</b> <button class="btn btn-ghost btn-sm" data-copy>🔗 ${esc(t('gm.invite'))}</button>`;
+    document.querySelector<HTMLElement>('[data-copy]')!.onclick = () => {
+      const text = t('gm.inviteText').replace('{g}', g.name[L] || g.name.tr).replace('{c}', r.code) + ' ' + link;
+      if (navigator.share) navigator.share({ text }).catch(() => {}); else navigator.clipboard.writeText(text).then(() => toast(t('gm.copied')));
+    };
+    const st = r.status === 'waiting' ? t('gm.waiting') : r.status === 'finished' ? t('gm.finished') : (engine.status?.(ctx(document.createElement('div'))) ?? '');
+    const turnName = r.status === 'playing' ? ` · ${t('gm.turn')}: <b>${esc(ctl.seatName(r.turn))}</b>` : '';
+    document.getElementById('g-status')!.innerHTML = `${st}${turnName}${r.status === 'playing' && ctl.controls(r.turn) && r.turn === mySeat ? ` <span class="badge badge-accent">${esc(t('gm.yourTurn'))}</span>` : ''}`;
+    // Koltuklar
+    const seats = Array.from({ length: g.seats }, (_, s) => ctl.players.find((p) => p.seat === s));
+    document.getElementById('g-seats')!.innerHTML = seats.map((p, s) => `<div class="seat ${r.status === 'playing' && r.turn === s ? 'turn' : ''} ${p?.user_id === me.id ? 'me' : ''}">
+      ${p ? (p.is_bot ? '<span class="av av-txt" style="width:36px;height:36px;background:#555">🤖</span>' : avatar(p, 36)) : '<span class="av av-txt empty" style="width:36px;height:36px">+</span>'}
+      <span class="small"><b>${p ? esc(ctl.seatName(s)) : esc(t('gm.empty'))}</b>${r.status !== 'waiting' && p ? `<br><span class="muted">${esc(t('gm.score'))}: ${p.score}</span>` : ''}</span>
+      ${p && p.user_id && p.user_id !== me.id && tokensOn() ? `<button class="icon-btn" data-gift="${p.user_id}" data-n="${esc(p.display_name || p.username || '')}" title="${esc(t('soc.gift'))}">🎁</button>` : ''}</div>`).join('');
+    // Tahta
+    const old = document.getElementById('g-board')!; const board = old.cloneNode(false) as HTMLElement; old.replaceWith(board);
+    const ctrl = document.getElementById('g-ctrl')!;
+    const isHost = r.host === me.id;
+    if (r.status === 'waiting') {
+      const full = ctl.players.length >= g.seats;
+      board.innerHTML = `<div class="card gm-wait"><h2>⏳ ${esc(t('gm.waitTitle'))}</h2><p class="muted">${esc(t(isHost ? 'gm.waitHost' : 'gm.waitGuest'))}</p>
+        ${r.game === 'batak' && isHost ? `<label>${esc(t('gm.bt.rounds'))} <select id="g-rounds">${[1, 3, 5, 7, 10].map((x) => `<option ${x === rounds ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}</div>`;
+      ctrl.innerHTML = isHost ? `${g.bots ? `<button class="btn btn-ghost" data-bot="1" ${full ? 'disabled' : ''}>🤖 ${esc(t('gm.addBot'))}</button>
+          <button class="btn btn-ghost" data-bot="0" ${ctl.players.some((p) => p.is_bot) ? '' : 'disabled'}>➖ ${esc(t('gm.removeBot'))}</button>` : ''}
+          <button class="btn btn-primary" data-start ${full ? '' : 'disabled'}>▶ ${esc(t('gm.start'))}</button> <button class="btn btn-ghost" data-leave>${esc(t('gm.leave'))}</button>`
+        : `<button class="btn btn-ghost" data-leave>${esc(t('gm.leave'))}</button>`;
+      document.getElementById('g-rounds')?.addEventListener('change', (e) => { rounds = Number((e.target as HTMLSelectElement).value); });
+      if (autoBots && isHost) { autoBots = false; fillBotsAndStart(); }
+    } else {
+      engine.render(ctx(board));
+      if (r.status === 'finished') {
+        const res = (r.result ?? []) as any[];
+        const mine = Array.isArray(res) ? res.find((x) => x.seat === mySeat) : null;
+        board.insertAdjacentHTML('afterbegin', `<div class="card gm-over ${mine?.result ?? ''}"><h2>${mine?.result === 'win' ? '🏆 ' + esc(t('gm.youWon')) : mine?.result === 'draw' ? '🤝 ' + esc(t('gm.draw')) : mine ? esc(t('gm.youLost')) : esc(t('gm.finished'))}</h2>
+          ${Array.isArray(res) ? `<p class="muted">${res.map((x) => `${esc(ctl.seatName(x.seat))}: ${esc(t('gm.res.' + x.result))}`).join(' · ')}</p>` : ''}</div>`);
+        ctrl.innerHTML = `${isHost ? `<button class="btn btn-primary" data-start>🔄 ${esc(t('gm.again'))}</button>` : `<span class="muted small">${esc(t('gm.againWait'))}</span>`}
+          <a class="btn btn-ghost" href="${esc(href(`${L}/games/`))}">${esc(t('gm.lobby'))}</a>`;
+      } else {
+        ctrl.innerHTML = mySeat != null ? `<button class="btn btn-ghost btn-sm" data-resign>🏳 ${esc(t(g.seats === 2 ? 'gm.resign' : 'gm.leaveGame'))}</button>` : `<span class="muted small">👀 ${esc(t('gm.spectating'))}</span>`;
+      }
+      ctl.runBots(engine, () => ctx(document.getElementById('g-board')!));
+    }
+  }
+
+  async function fillBotsAndStart() {
+    try {
+      while (ctl.players.length < ctl.game.seats) { const { error } = await c.rpc('game_bot', { r: rid, add: true }); if (error) throw error; await ctl.load(); }
+      await start();
+    } catch (e) { toast(gameErr(e), 'err'); }
+  }
+  async function start() {
+    const init = engine.init(ctl.game.seats, { rounds });
+    const { error } = await c.rpc('game_start', { r: rid, init });
+    if (error) toast(gameErr(error), 'err');
+    await ctl.refresh();
+  }
+
+  async function chatLoad() {
+    const { data } = await c.from('game_chat').select('id, user_id, body, created_at').eq('room_id', rid).order('id', { ascending: false }).limit(60);
+    const box = document.getElementById('g-msgs')!;
+    box.innerHTML = (data ?? []).reverse().map(chatRow).join('') || `<p class="muted small">${esc(t('gm.chatEmpty'))}</p>`;
+    box.scrollTop = box.scrollHeight;
+  }
+  const chatRow = (m: any) => { const p = ctl.players.find((x) => x.user_id === m.user_id);
+    return `<div class="gm-msg ${m.user_id === ctl.me.id ? 'me' : ''}"><b>${esc(p?.display_name || p?.username || '?')}</b> ${esc(m.body)}</div>`; };
+
+  async function main(me: Me) {
+    if (!rid) { location.href = href(`${L}/games/`); return; }
+    ctl = new RoomCtl(rid, me);
+    try { await ctl.load(); } catch (e) { app.innerHTML = `<p class="notice">${esc(gameErr(e))}</p><a class="btn btn-ghost" href="${esc(href(`${L}/games/`))}">${esc(t('gm.lobby'))}</a>`; return; }
+    engine = ENGINES[ctl.room.game];
+    // davet linkiyle gelen: odaya katıl; geri dönen: koltuğu geri al
+    const mine = ctl.players.find((p) => p.user_id === me.id);
+    if ((!mine && ctl.room.status === 'waiting') || mine?.left_game) {
+      const { error } = await c.rpc('game_join', { r: rid });
+      if (error && !mine) toast(gameErr(error), 'err');
+      await ctl.load();
+    }
+    layout();
+    ctl.onChange = draw;
+    draw(); chatLoad();
+    app.addEventListener('click', async (e) => {
+      const el = e.target as HTMLElement;
+      try {
+        const bot = el.closest<HTMLElement>('[data-bot]');
+        if (bot) { const { error } = await c.rpc('game_bot', { r: rid, add: bot.dataset.bot === '1' }); if (error) throw error; await ctl.refresh(); }
+        if (el.closest('[data-start]')) await start();
+        if (el.closest('[data-leave]')) { await c.rpc('game_leave', { r: rid }); location.href = href(`${L}/games/`); }
+        if (el.closest('[data-resign]')) { if (!confirm(t('gm.resignConfirm'))) return; const { error } = await c.rpc('game_resign', { r: rid }); if (error) throw error; await ctl.refresh(); }
+        const gf = el.closest<HTMLElement>('[data-gift]');
+        if (gf) giftDialog(gf.dataset.gift!, gf.dataset.n!, 'game', async (emoji) => { await c.from('game_chat').insert({ room_id: rid, body: `🎁 ${emoji} → ${gf.dataset.n}` }); });
+      } catch (err) { toast(gameErr(err), 'err'); }
+    });
+    document.getElementById('g-form')!.addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = e.target as HTMLFormElement; const inp = f.elements.namedItem('b') as HTMLInputElement;
+      const body = inp.value.trim(); if (!body) return; inp.value = '';
+      const { error } = await c.from('game_chat').insert({ room_id: rid, body });
+      if (error) { toast(errText(error), 'err'); inp.value = body; }
+    });
+    c.channel('room-' + rid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_rooms', filter: `id=eq.${rid}` }, () => ctl.refresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_players', filter: `room_id=eq.${rid}` }, () => ctl.refresh())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_chat', filter: `room_id=eq.${rid}` }, (ev: any) => {
+        const box = document.getElementById('g-msgs')!; box.querySelector('.muted')?.remove();
+        box.insertAdjacentHTML('beforeend', chatRow(ev.new)); box.scrollTop = box.scrollHeight;
+      }).subscribe();
+    setInterval(() => { if (!document.hidden) ctl.poll(); }, 4000);
+    setInterval(() => ctl.checkTimeout(), 5000);
+  }
+  gate(app).then((m) => { if (m) main(m); });
+</script>

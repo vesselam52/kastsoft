@@ -78,7 +78,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
           ${goldBox ? `<div style="margin-top:.6rem">${goldBox}</div>` : ''}
           ${coupons.map((k) => `<div class="coupon">🏷️ ${esc(t('store.coupon').replace('{p}', String(k.percent ?? '')))} <code>${esc(k.code)}</code>
             ${buy ? `<a class="link" href="${esc(withOfferCode(buy, k.code))}" target="_blank" rel="noopener">${esc(t('store.useCode'))} →</a>` : ''}</div>`).join('')}
-          ${play ? `<a class="btn btn-block" href="${esc(play)}" target="_blank" rel="noopener" style="margin-top:.6rem">▶ ${esc(t('product.playNow'))}</a>` : ''}
+          ${play ? `<a class="btn btn-block" href="${esc(href(`${lang}/play/?p=${encodeURIComponent(p.slug)}`))}" style="margin-top:.6rem">▶ ${esc(t('product.playNow'))}</a>` : ''}
           ${demo ? `<a class="btn btn-ghost btn-block" href="${esc(demo)}" target="_blank" rel="noopener" style="margin-top:.6rem">${esc(t('product.demo'))}</a>` : ''}
           <button class="fav-btn" id="fav" aria-pressed="${favs.has(p.slug)}" style="margin-top:.8rem">${favs.has(p.slug) ? '♥' : '♡'} ${esc(t('store.fav'))}</button>
           <p class="muted small" style="margin-top:1rem">🔒 ${esc(t('product.secure'))}</p>

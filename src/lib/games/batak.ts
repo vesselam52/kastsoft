@@ -1,0 +1,190 @@
+// İhaleli batak: 4 kişi, 52 kart, kartlar sunucuda dağıtılır
+import { t, esc } from '../lang';
+import { SUIT, cardHtml, cardBack, gameErr, type Ctx, type Engine } from './core';
+
+export interface BS {
+  phase: 'bid' | 'trump' | 'play' | 'roundEnd' | 'over';
+  dealer: number; round: number; rounds: number; first: number;
+  bids: (number | null)[]; bidder: number; bid: number; trump: string;
+  trick: { s: number; c: string }[]; tricks: number[]; broken: boolean; totals: number[];
+  lastTrick?: { s: number; c: string }[]; lastWin?: number; roundPts?: number[];
+}
+const suit = (c: string) => c[0];
+const val = (c: string) => Number(c.slice(1));
+const ORDER = 'SHCD';
+export const sortHand = (h: string[]) => [...h].sort((a, b) => ORDER.indexOf(suit(a)) - ORDER.indexOf(suit(b)) || val(b) - val(a));
+
+export function legalCards(h: string[], s: BS): string[] {
+  if (!s.trick.length) {
+    const nonT = h.filter((c) => suit(c) !== s.trump);
+    return !s.broken && nonT.length ? nonT : h;
+  }
+  const L = suit(s.trick[0].c);
+  const same = h.filter((c) => suit(c) === L);
+  const trickHasTrump = s.trick.some((x) => suit(x.c) === s.trump);
+  if (same.length) {
+    if (trickHasTrump && L !== s.trump) return same;
+    const maxL = Math.max(...s.trick.filter((x) => suit(x.c) === L).map((x) => val(x.c)));
+    const hi = same.filter((c) => val(c) > maxL);
+    return hi.length ? hi : same;
+  }
+  const tr = h.filter((c) => suit(c) === s.trump);
+  if (tr.length) {
+    if (trickHasTrump) {
+      const maxT = Math.max(...s.trick.filter((x) => suit(x.c) === s.trump).map((x) => val(x.c)));
+      const hi = tr.filter((c) => val(c) > maxT);
+      return hi.length ? hi : tr;
+    }
+    return tr;
+  }
+  return h;
+}
+function winner(trick: { s: number; c: string }[], trump: string): number {
+  const L = suit(trick[0].c);
+  let best = trick[0];
+  for (const x of trick.slice(1)) {
+    const bt = suit(best.c) === trump, xt = suit(x.c) === trump;
+    if ((xt && !bt) || (suit(x.c) === suit(best.c) && val(x.c) > val(best.c)) || (!bt && !xt && suit(x.c) === L && suit(best.c) !== L)) best = x;
+  }
+  return best.s;
+}
+
+export function initState(dealer: number, round: number, rounds: number, totals: number[], first: number): BS {
+  return { phase: 'bid', dealer, round, rounds, first, bids: [null, null, null, null], bidder: -1, bid: 0, trump: '', trick: [], tricks: [0, 0, 0, 0], broken: false, totals };
+}
+
+// ─── Hamleler ────────────────────────────────────────────────────────────
+async function doBid(ctx: Ctx, s: BS, seat: number, v: number) {
+  const n: BS = { ...s, bids: [...s.bids] }; n.bids[seat] = v;
+  const done = n.bids.every((x) => x !== null);
+  if (!done) return ctx.move(n, (seat + 1) % 4);
+  const max = Math.max(...(n.bids as number[]));
+  if (max === 0) { n.bidder = n.dealer; n.bid = 4; }
+  else { n.bidder = n.bids.indexOf(max); n.bid = max; }
+  n.phase = 'trump';
+  return ctx.move(n, n.bidder);
+}
+async function doTrump(ctx: Ctx, s: BS, tr: string) {
+  return ctx.move({ ...s, trump: tr, phase: 'play' }, s.bidder);
+}
+async function doPlay(ctx: Ctx, s: BS, seat: number, c: string) {
+  const n: BS = { ...s, trick: [...s.trick, { s: seat, c }], tricks: [...s.tricks] };
+  if (suit(c) === s.trump) n.broken = true;
+  if (n.trick.length < 4) return ctx.move(n, (seat + 1) % 4, [c]);
+  const w = winner(n.trick, s.trump);
+  n.tricks[w]++; n.lastTrick = n.trick; n.lastWin = w; n.trick = [];
+  if (n.tricks.reduce((a, b) => a + b, 0) < 13) return ctx.move(n, w, [c]);
+  // el bitti: puanla
+  const pts = n.tricks.map((k, i) => (i === n.bidder ? (k >= n.bid ? k : -n.bid) : k));
+  n.roundPts = pts; n.totals = n.totals.map((x, i) => x + pts[i]);
+  const scores = n.totals.map((score, seat2) => ({ seat: seat2, score }));
+  if (n.round >= n.rounds) {
+    n.phase = 'over';
+    const top = Math.max(...n.totals); const tops = n.totals.filter((x) => x === top).length;
+    const fin = n.totals.map((x, i) => ({ seat: i, result: (x === top ? (tops > 1 ? 'draw' : 'win') : 'loss') as 'win' | 'draw' | 'loss', points: Math.max(0, x) }));
+    return ctx.move(n, seat, [c], fin, scores);
+  }
+  n.phase = 'roundEnd';
+  return ctx.move(n, seat, [c], null, scores);   // aynı koltuk yeni eli dağıtır
+}
+const redealing = new Set<number>();
+async function nextRound(ctx: Ctx, s: BS) {
+  if (redealing.has(ctx.room.version)) return;
+  redealing.add(ctx.room.version);
+  await new Promise((r) => setTimeout(r, 2500));
+  const d = (s.dealer + 1) % 4;
+  await ctx.redeal(initState(d, s.round + 1, s.rounds, s.totals, s.first), d);
+}
+
+// ─── Bot ─────────────────────────────────────────────────────────────────
+function estimate(h: string[], tr: string) {
+  let e = 0;
+  for (const s of ORDER) {
+    const cs = h.filter((c) => suit(c) === s); const n = cs.length;
+    for (const c of cs) { const v = val(c); e += v === 14 ? 1 : v === 13 ? (n >= 2 ? 0.8 : 0.3) : v === 12 ? (n >= 3 ? 0.45 : 0.1) : 0; }
+    if (s === tr) e += Math.max(0, n - 3) * 0.9;
+  }
+  return e;
+}
+const bestTrump = (h: string[]) => [...ORDER].sort((a, b) => estimate(h, b) - estimate(h, a))[0];
+
+// ─── Motor ───────────────────────────────────────────────────────────────
+export const batak: Engine = {
+  init: (_n, settings) => ({ ...initState(0, 1, Math.min(Math.max(Number(settings?.rounds) || 5, 1), 20), [0, 0, 0, 0], 0), dealer: -1 }),
+  status(ctx) {
+    const s = ctx.room.state as BS;
+    const tr = s.trump ? ` · ${t('gm.bt.trump')}: <b class="${s.trump === 'H' || s.trump === 'D' ? 'red' : ''}">${SUIT[s.trump]}</b>` : '';
+    const bid = s.bidder >= 0 ? ` · ${t('gm.bt.bidder')}: ${esc(ctx.seatName(s.bidder))} (${s.bid})` : '';
+    return `${t('gm.bt.round').replace('{n}', String(s.round)).replace('{m}', String(s.rounds))}${bid}${tr}`;
+  },
+  render(ctx) {
+    const s = fix(ctx.room.state as BS, ctx);
+    const turn = ctx.room.turn;
+    const playing = ctx.room.status === 'playing';
+    const myTurn = playing && ctx.controls(turn) && !isBot(ctx, turn);
+    const hand = sortHand(ctx.hands[ctx.view] ?? []);
+    const legal = myTurn && s.phase === 'play' ? new Set(legalCards(hand, s)) : new Set<string>();
+    const seatsHtml = [1, 2, 3].map((r) => {
+      const seat = (ctx.view + r) % 4;
+      const tk = s.phase === 'play' || s.phase === 'roundEnd' ? ` · ${s.tricks[seat]} ${esc(t('gm.bt.tricks'))}` : '';
+      const bid = s.bids[seat] === null ? '' : s.bids[seat] === 0 ? ` · ${esc(t('gm.bt.pass'))}` : ` · ${esc(t('gm.bt.bid'))} ${s.bids[seat]}`;
+      return `<div class="opp r${r} ${turn === seat && playing ? 'turn' : ''}"><div class="backs">${Array.from({ length: Math.min(ctx.counts[seat] ?? 0, 13) }, cardBack).join('')}</div>
+        <small>${esc(ctx.seatName(seat))}${bid}${tk}</small></div>`;
+    }).join('');
+    const shown = s.trick.length ? s.trick : s.phase === 'roundEnd' || s.phase === 'over' || (s.lastTrick && !s.trick.length && s.phase === 'play') ? s.lastTrick ?? [] : [];
+    const center = shown.map((x) => `<div class="tc r${(x.s - ctx.view + 4) % 4} ${!s.trick.length && x.s === s.lastWin ? 'won' : ''}">${cardHtml(x.c, 'disabled')}</div>`).join('');
+    let act = '';
+    if (myTurn && s.phase === 'bid') {
+      const cur = Math.max(0, ...(s.bids.filter((x) => x !== null) as number[]));
+      const from = Math.max(5, cur + 1);
+      act = `<div class="bt-act"><b>${esc(t('gm.bt.yourBid'))}</b> ${Array.from({ length: 14 - from }, (_, k) => `<button class="btn btn-sm btn-ghost" data-bid="${from + k}">${from + k}</button>`).join('')}
+        <button class="btn btn-sm btn-primary" data-bid="0">${esc(t('gm.bt.pass'))}</button></div>`;
+    } else if (myTurn && s.phase === 'trump') {
+      act = `<div class="bt-act"><b>${esc(t('gm.bt.pickTrump'))}</b> ${[...ORDER].map((x) => `<button class="btn btn-ghost suit ${x === 'H' || x === 'D' ? 'red' : ''}" data-trump="${x}">${SUIT[x]}</button>`).join('')}</div>`;
+    } else if (s.phase === 'roundEnd' && s.roundPts) {
+      act = `<div class="bt-act">${esc(t('gm.bt.roundEnd'))}: ${s.roundPts.map((p, i) => `${esc(ctx.seatName(i))} <b>${p > 0 ? '+' : ''}${p}</b>`).join(' · ')}</div>`;
+    }
+    const table = `<table class="bt-tot"><tr>${[0, 1, 2, 3].map((i) => `<th>${esc(ctx.seatName(i))}</th>`).join('')}</tr><tr>${s.totals.map((x) => `<td>${x}</td>`).join('')}</tr></table>`;
+    ctx.el.innerHTML = `<div class="ctable batak">${seatsHtml}<div class="center">${center}</div></div>${act}
+      <div class="myhand ${turn === ctx.view && playing ? 'turn' : ''}">${hand.map((c) => cardHtml(c, legal.has(c) ? 'data-ok' : (myTurn && s.phase === 'play' ? 'disabled' : ''))).join('')}</div>
+      <div class="muted small center">${esc(ctx.seatName(ctx.view))}${s.bids[ctx.view] != null ? ` · ${s.bids[ctx.view] ? t('gm.bt.bid') + ' ' + s.bids[ctx.view] : t('gm.bt.pass')}` : ''}${s.phase === 'play' ? ` · ${s.tricks[ctx.view]} ${esc(t('gm.bt.tricks'))}` : ''}</div>${table}`;
+    if (s.phase === 'roundEnd' && ctx.controls(turn)) nextRound(ctx, s);
+    if (!myTurn) return;
+    ctx.el.addEventListener('click', async (e) => {
+      const el = e.target as HTMLElement;
+      const b = el.closest<HTMLElement>('[data-bid]'); const tr = el.closest<HTMLElement>('[data-trump]'); const c = el.closest<HTMLElement>('[data-card][data-ok]');
+      try {
+        if (b) await doBid(ctx, s, turn, Number(b.dataset.bid));
+        else if (tr) await doTrump(ctx, s, tr.dataset.trump!);
+        else if (c) { c.classList.add('played'); await doPlay(ctx, s, turn, c.dataset.card!); }
+      } catch (err) { ctx.toast(gameErr(err), 'err'); }
+    });
+  },
+  async bot(ctx, seat) {
+    const s = fix(ctx.room.state as BS, ctx);
+    const h = ctx.hands[seat] ?? [];
+    if (s.phase === 'roundEnd') return nextRound(ctx, s);
+    if (s.phase === 'over') return;
+    if (s.phase === 'bid') {
+      const cur = Math.max(0, ...(s.bids.filter((x) => x !== null) as number[]));
+      const est = Math.floor(estimate(h, bestTrump(h)) + 0.3);
+      const want = Math.max(5, cur + 1);
+      return void doBid(ctx, s, seat, est >= want ? want : 0);
+    }
+    if (s.phase === 'trump') return void doTrump(ctx, s, bestTrump(h));
+    const L = legalCards(h, s);
+    let pick: string;
+    if (!s.trick.length) {
+      const aces = L.filter((c) => val(c) === 14 && suit(c) !== s.trump);
+      pick = aces[0] ?? [...L].sort((a, b) => val(a) - val(b))[0];
+    } else {
+      const wins = L.filter((c) => winner([...s.trick, { s: seat, c }], s.trump) === seat).sort((a, b) => val(a) - val(b));
+      pick = wins[0] ?? [...L].sort((a, b) => (suit(a) === s.trump ? 20 : 0) + val(a) - ((suit(b) === s.trump ? 20 : 0) + val(b)))[0];
+    }
+    await doPlay(ctx, s, seat, pick);
+  },
+};
+
+const isBot = (ctx: Ctx, seat: number) => { const p = ctx.players.find((x) => x.seat === seat); return !!p && (p.is_bot || p.left_game); };
+/** İlk dağıtımda dağıtıcı = ilk sıradaki koltuk */
+function fix(s: BS, ctx: Ctx): BS { return s.dealer === -1 || s.dealer === undefined ? { ...s, dealer: (s as any).first ?? ctx.room.turn } : s; }

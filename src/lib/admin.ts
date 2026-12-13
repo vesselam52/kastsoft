@@ -295,6 +295,28 @@ const entities: Record<string, () => Entity> = {
       { k: 'category', type: 'select', options: () => ['fun', 'romantic', 'special'].map((x) => [x, a('gf.cat.' + x)] as [string, string]) },
       { k: 'sort', type: 'number', step: '1' }, { k: 'active', type: 'bool' }],
   }),
+  games: () => ({
+    table: 'games', pk: 'slug', title: a('nav.games'), hint: a('hint.games'), order: [['sort', true]], noCreate: true,
+    rowTitle: (r) => `${r.icon} ${tl(r.name) || r.slug}`, rowSub: (r) => `👥 ${r.seats} · ⏱ ${r.turn_seconds} sn · ${r.bots ? '🤖' : ''}`, badges: (r) => [yesNo(r.active, 'active', 'passive')],
+    fields: [{ k: 'name', type: 'i18n', required: true }, { k: 'description', type: 'i18nArea' }, { k: 'icon', type: 'text' },
+      { k: 'turn_seconds', type: 'number', step: '5', label: a('f.turn_seconds') }, { k: 'bots', type: 'bool', label: a('f.bots') },
+      { k: 'sort', type: 'number', step: '1' }, { k: 'active', type: 'bool' }],
+  }),
+  tournaments: () => ({
+    table: 'tournaments', title: a('nav.tournaments'), hint: a('hint.tournaments'), order: [['starts_at', false]],
+    rowTitle: (r) => tl(r.title) || r.game, rowSub: (r) => `${r.game} · ${fmtDate(r.starts_at)} → ${fmtDate(r.ends_at)}`,
+    badges: (r) => [yesNo(r.active && new Date(r.ends_at) > new Date(), 'active', 'passive')],
+    defaults: { game: 'okey', min_games: 3, active: true, starts_at: new Date().toISOString(), ends_at: new Date(Date.now() + 7 * 864e5).toISOString() },
+    extra: (r) => r.id ? `<div class="extra"><button type="button" class="btn btn-sm btn-ghost" data-tlb>🏆 ${esc(a('tn.leaders'))}</button><ol class="tlb"></ol></div>` : '',
+    actions: (form, r) => form.querySelector('[data-tlb]')?.addEventListener('click', async () => {
+      const { data } = await c.rpc('game_leaderboard', { g: r.game, since: r.starts_at, till: r.ends_at, lim: 10, min_games: r.min_games });
+      form.querySelector('.tlb')!.innerHTML = (data ?? []).map((x: any) => `<li>@${esc(x.username)} · ${x.points} ${esc(a('tn.pts'))} (${x.wins}/${x.games})</li>`).join('') || `<li>—</li>`;
+    }),
+    fields: [{ k: 'game', type: 'select', options: () => [['okey', 'Okey'], ['batak', 'Batak'], ['tavla', 'Tavla'], ['satranc', 'Satranç']] as [string, string][] },
+      { k: 'title', type: 'i18n', required: true }, { k: 'description', type: 'i18nArea' }, { k: 'prize', type: 'i18n', label: a('f.prize') },
+      { k: 'starts_at', type: 'datetime', label: a('f.starts_at') }, { k: 'ends_at', type: 'datetime', label: a('f.ends_at') },
+      { k: 'min_games', type: 'number', step: '1', label: a('f.min_games') }, { k: 'active', type: 'bool' }],
+  }),
   repApps: () => ({
     table: 'rep_applications', title: a('nav.repApps'), hint: a('hint.repApps'), noCreate: true,
     load: async () => {

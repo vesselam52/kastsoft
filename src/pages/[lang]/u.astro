@@ -22,7 +22,7 @@ const t = useT(lang);
   const L = pageLang();
   const c = sb()!;
   const looking = ['friends', 'chat', 'gaming', 'meet'];
-  const badgeIcon: Record<string, string> = { buyer: '🛍️', collector: '💎', active: '🔥', popular: '⭐', rep: '🤝', veteran: '🎖️' };
+  const badgeIcon: Record<string, string> = { buyer: '🛍️', collector: '💎', active: '🔥', popular: '⭐', rep: '🤝', veteran: '🎖️', gamer: '🎮', champion: '🏆' };
 
   async function draw(m: Me) {
     const uname = new URLSearchParams(location.search).get('n') || m.username;
@@ -34,6 +34,9 @@ const t = useT(lang);
     const blocked = p.blocked_me || p.i_blocked;
     const friendBtn = { none: ['add', '➕ ' + t('soc.addFriend')], sent: ['cancel', '⏳ ' + t('soc.requestSent')], received: ['accept', '✓ ' + t('soc.acceptFriend')], friends: ['unfriend', '🤝 ' + t('soc.friends')] }[p.friend as string]!;
     const bd = p.badges ?? { level: 1, list: [] };
+    const { data: gst } = await c.rpc('game_stats', { uid: p.id });
+    const gIcons: Record<string, string> = { okey: '🀄', batak: '🃏', tavla: '🎲', satranc: '♟️' };
+    const gameLine = Object.entries(gst ?? {}).map(([g, v]: [string, any]) => `<span title="${esc(g)}">${gIcons[g] ?? '🎮'} ${v.wins}/${v.games}</span>`).join(' ');
     const { data: gifts } = await c.from('gift_sends').select('emoji').eq('recipient', p.id).order('created_at', { ascending: false }).limit(200);
     const gcount: Record<string, number> = {}; (gifts ?? []).forEach((g: any) => { gcount[g.emoji] = (gcount[g.emoji] || 0) + 1; });
     app.innerHTML = `<div class="card prof">
@@ -46,6 +49,7 @@ const t = useT(lang);
       ${(p.interests ?? []).length ? `<div class="chips small">${p.interests.map((x: string) => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}
       <div class="stats"><span><b>${p.posts}</b> ${esc(t('soc.posts'))}</span><span><b data-fc>${p.followers}</b> ${esc(t('soc.followers'))}</span>
         <span><b>${p.following}</b> ${esc(t('soc.following'))}</span><span><b>${p.friends}</b> ${esc(t('soc.friendsN'))}</span></div>
+      ${gameLine ? `<div class="stats small" title="${esc(t('gm.stats'))}">🎮 ${gameLine}</div>` : ''}
       ${Object.keys(gcount).length ? `<div class="gifts-got" title="${esc(t('soc.giftsGot'))}">🎁 ${Object.entries(gcount).map(([e, n]) => `<span>${e}${n > 1 ? `<small>×${n}</small>` : ''}</span>`).join('')}</div>` : ''}
       <div class="prof-act">${p.me
         ? `<button class="btn btn-primary" data-edit>✏️ ${esc(t('soc.editProfile'))}</button>`
