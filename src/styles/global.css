@@ -127,3 +127,22 @@ textarea { min-height: 90px; resize: vertical; }
 .rc-av { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), #7b2ff7); font-size: 1.8rem; font-weight: 700; margin-bottom: .3rem; }
 .rc-earn { font-weight: 700; font-size: 1.15rem; color: var(--ok); }
 .tick { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #3a8dff; color: #fff; font-size: .7rem; vertical-align: middle; }
+
+/* Mağaza: puan yıldızları, favori */
+.stars { color: var(--gold); letter-spacing: 1px; }
+.stars .off { color: rgba(255,255,255,.18); }
+.stars.lg { font-size: 1.5rem; }
+.rating { display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; }
+.badge.best { margin-left: .3rem; }
+.fav-btn { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 99px; padding: .45rem .9rem; cursor: pointer; font: inherit; }
+.fav-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+/* Kampanya ve geri sayım */
+.campaign { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; margin-top: 2rem; padding: 1.2rem 1.4rem; border-radius: var(--radius-lg); background: linear-gradient(120deg, rgba(255,91,69,.22), rgba(123,47,247,.2)); border: 1px solid rgba(255,91,69,.4); text-decoration: none; }
+.c-badge { background: var(--accent); color: #fff; font-weight: 700; font-size: 1.3rem; padding: .5rem .8rem; border-radius: 12px; }
+.c-text { flex: 1; min-width: 200px; display: flex; flex-direction: column; }
+.c-text span { color: var(--muted); }
+.countdown { display: flex; gap: .4rem; }
+.countdown span { display: flex; flex-direction: column; align-items: center; background: var(--bg-deep); border-radius: 10px; padding: .35rem .55rem; min-width: 3.1rem; }
+.countdown b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.countdown small { color: var(--muted); font-size: .7rem; }

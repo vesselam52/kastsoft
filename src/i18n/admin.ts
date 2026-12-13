@@ -2,6 +2,18 @@
 // (eksik anahtarlar Türkçe gösterilir).
 export const adminDict: Record<string, Record<string, string>> = {
   tr: {
+    'nav.gold': 'Gold üyelik', 'nav.reviews': 'Yorumlar', 'nav.purchases': 'Satın alımlar',
+    'hint.reviews': 'Ürünü satın alanların yorumları. Uygunsuz olanı "Gizle" ile kaldır, istersen cevap yaz (ürün sayfasında "KastSoft:" olarak görünür).',
+    'hint.purchases': 'Gumroad\'dan gelen her satış burada. Müşteri sitede aynı e-postayla giriş yapınca Kütüphanem\'de görür. Ürünü bağlı değilse (Gumroad linki sitedekiyle eşleşmediyse) ürünü seç ya da ürünlerin Gumroad linkini düzelttikten sonra "Eşleşmeyenleri yeniden bağla"ya bas.',
+    'rv.hidden': 'Gizli', 'rv.replied': 'Cevaplandı', 'f.rating': 'Puan', 'f.reply': 'KastSoft cevabı', 'f.hidden': 'Gizle', 'f.license_key': 'Lisans', 'f.product_slug': 'Sitedeki ürün', 'f.refunded': 'İade edildi', 'f.product_name': 'Gumroad ürün adı',
+    'pu.unlinked': 'Ürün bağlı değil', 'pu.relink': 'Eşleşmeyenleri yeniden bağla', 'pu.relinked': '{n} satın alım ürüne bağlandı',
+    'set.gold': 'Gold üyelik sayfası', 'set.goldHint': 'Gumroad\'da aylık/yıllık abonelik ürünü olarak "KastSoft Gold" oluştur ve linkini buraya yaz. Biri abone olunca Gold süresi kendiliğinden açılır ve her ödemede uzar.',
+    'f.gold_gumroad_url': 'Gold abonelik ürününün Gumroad linki', 'f.monthly_price': 'Aylık fiyat (görünen yazı, ör. $4.99)', 'f.yearly_price': 'Yıllık fiyat (görünen yazı)', 'f.benefits': 'Avantajlar (her satıra bir tane)',
+    'gold.intro': 'Gold\'a dahil ürünleri <b>Ürünler</b> bölümünde "Gold\'a dahil" işaretiyle seçersin. Gold üyeler bu ürünleri aşağıdaki ücretsiz kodla, diğerlerini indirim koduyla alır. Kodları önce Gumroad > Discounts\'ta oluştur (ücretsiz kod: %100, sadece Gold\'a dahil ürünler).',
+    'gold.codes': 'Gold üyelere özel kodlar (sadece Gold üyeler görür)', 'gold.free': 'Ücretsiz kod (Gold\'a dahil ürünler, %100)', 'gold.discount': 'İndirim kodu (diğer ürünler)', 'gold.percent': 'İndirim yüzdesi',
+    'gold.codesHint': 'Gumroad\'daki kod adlarıyla birebir aynı yaz. Kodlar ürün sayfasında sadece Gold üyelere düğme olarak çıkar.', 'gold.pageSettings': 'Gold sayfası ayarları', 'gold.members': 'Gold üyeler',
+    'gold.manual': 'Elle Gold vermek/almak için Kullanıcılar bölümündeki "+30 gün Gold" düğmesini kullan.',
+
     'gr.fwd': 'Gumroad\'da önceden olan Ping adresi (varsa)', 'gr.fwdHint': 'Gumroad tek bir Ping adresi kabul eder. Orada başka bir adres (ör. KAST lisans sistemi) varsa onu buraya kaydet, sonra Gumroad\'a KastSoft adresini yapıştır: gelen her bildirim aynen o adrese de iletilir, iki sistem birlikte çalışır.',
     'gr.fwdSelf': 'Buraya KastSoft adresini değil, Gumroad\'daki eski adresi yaz.',
     'nav.gumroad': 'Gumroad bağlantısı', 'f.gumroad_email': 'Gumroad ortak e-postası', 'f.product': 'Ürün', 'gr.needSync': 'Gumroad\'da oranı güncelle',
@@ -26,7 +38,7 @@ export const adminDict: Record<string, Record<string, string>> = {
     'gr.when': 'Tarih', 'gr.affiliate': 'Ortak / kod', 'gr.refund': 'iade', 'gr.noEvents': 'Henüz satış kaydı yok.',
     'gr.col.sale_id': 'Satış kimliği', 'gr.col.commission': 'Ortak komisyonu', 'gr.col.refunded': 'İade edildi mi', 'gr.col.renewal': 'Yenileme ödemesi mi',
     'gr.col.is_sub': 'Abonelik mi', 'gr.col.affiliate': 'Ortak (e-posta)', 'gr.col.date': 'Tarih', 'gr.col.product': 'Ürün', 'gr.col.price': 'Tutar ($)',
-    'gr.col.ref': 'Temsilci kodu (ks_ref)', 'gr.col.country': 'Ülke',
+    'gr.col.ref': 'Temsilci kodu (ks_ref)', 'gr.col.country': 'Ülke', 'gr.col.email': 'Alıcı e-postası', 'gr.col.permalink': 'Ürün kısa adı (permalink)', 'gr.col.license_key': 'Lisans anahtarı',
 
     'nav.repApps': 'Temsilci başvuruları', 'nav.repSales': 'Temsilci satışları',
     'hint.repApps': 'Başvuruyu açıp temsilci kodunu belirle, onayla. Gumroad > Affiliates sayfasından bu kişiyi ortak olarak ekleyip kimliğini de yazabilirsin (sonra Temsilciler bölümünden de girilebilir).',
@@ -110,6 +122,18 @@ export const adminDict: Record<string, Record<string, string>> = {
     'soon.ideas': 'İstek kutusu ve oylama', 'soon.ai': 'Yapay zekâ asistanı Kast', 'soon.push': 'Uygulamaya anlık bildirim',
   },
   en: {
+    'nav.gold': 'Gold membership', 'nav.reviews': 'Reviews', 'nav.purchases': 'Purchases',
+    'hint.reviews': 'Reviews by buyers. Hide inappropriate ones and optionally reply (shown as "KastSoft:" on the product page).',
+    'hint.purchases': 'Every Gumroad sale is listed here. Customers see them in My library when signed in with the same email. If a product is not linked, pick it or fix the product\'s Gumroad link and press "Relink unmatched".',
+    'rv.hidden': 'Hidden', 'rv.replied': 'Replied', 'f.rating': 'Rating', 'f.reply': 'KastSoft reply', 'f.hidden': 'Hide', 'f.license_key': 'License', 'f.product_slug': 'Product on site', 'f.refunded': 'Refunded', 'f.product_name': 'Gumroad product name',
+    'pu.unlinked': 'Product not linked', 'pu.relink': 'Relink unmatched', 'pu.relinked': '{n} purchases linked to products',
+    'set.gold': 'Gold membership page', 'set.goldHint': 'Create "KastSoft Gold" as a monthly/yearly subscription product on Gumroad and paste its link here. Gold turns on automatically when someone subscribes and extends with each payment.',
+    'f.gold_gumroad_url': 'Gumroad link of the Gold subscription', 'f.monthly_price': 'Monthly price (display text, e.g. $4.99)', 'f.yearly_price': 'Yearly price (display text)', 'f.benefits': 'Benefits (one per line)',
+    'gold.intro': 'Choose Gold-included products in <b>Products</b> with "Gold included". Gold members get those with the free code below and others with the discount code. Create the codes first in Gumroad > Discounts (free code: 100%, Gold-included products only).',
+    'gold.codes': 'Gold-only codes (visible to Gold members only)', 'gold.free': 'Free code (Gold-included products, 100%)', 'gold.discount': 'Discount code (other products)', 'gold.percent': 'Discount percent',
+    'gold.codesHint': 'Type them exactly as named on Gumroad. They appear as buttons on product pages for Gold members only.', 'gold.pageSettings': 'Gold page settings', 'gold.members': 'Gold members',
+    'gold.manual': 'To grant or remove Gold manually use "+30 days Gold" in Users.',
+
     'gr.fwd': 'Ping address already in Gumroad (if any)', 'gr.fwdHint': 'Gumroad accepts only one Ping address. If another one is there (e.g. the KAST license system), save it here, then paste the KastSoft address into Gumroad: every notification is forwarded to it unchanged, so both systems keep working.',
     'gr.fwdSelf': 'Enter the old Gumroad address here, not the KastSoft one.',
     'nav.gumroad': 'Gumroad connection', 'f.gumroad_email': 'Gumroad affiliate email', 'f.product': 'Product', 'gr.needSync': 'Update rate in Gumroad',
@@ -134,7 +158,7 @@ export const adminDict: Record<string, Record<string, string>> = {
     'gr.when': 'Date', 'gr.affiliate': 'Affiliate / code', 'gr.refund': 'refund', 'gr.noEvents': 'No sales yet.',
     'gr.col.sale_id': 'Sale ID', 'gr.col.commission': 'Affiliate commission', 'gr.col.refunded': 'Refunded?', 'gr.col.renewal': 'Renewal charge?',
     'gr.col.is_sub': 'Subscription?', 'gr.col.affiliate': 'Affiliate (email)', 'gr.col.date': 'Date', 'gr.col.product': 'Product', 'gr.col.price': 'Amount ($)',
-    'gr.col.ref': 'Rep code (ks_ref)', 'gr.col.country': 'Country',
+    'gr.col.ref': 'Rep code (ks_ref)', 'gr.col.country': 'Country', 'gr.col.email': 'Buyer email', 'gr.col.permalink': 'Product permalink', 'gr.col.license_key': 'License key',
 
     'nav.repApps': 'Rep applications', 'nav.repSales': 'Rep sales',
     'hint.repApps': 'Open an application, choose the rep code and approve. You can also add the person as an affiliate in Gumroad > Affiliates and paste their ID (or add it later under Reps).',

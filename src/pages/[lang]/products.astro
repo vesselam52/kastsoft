@@ -16,11 +16,14 @@ const t = useT(lang);
       <label class="sr-only" for="sort">{t('products.sort')}</label>
       <select id="sort">
         <option value="featured">{t('products.sort.featured')}</option>
+        <option value="best">{t('store.sortBest')}</option>
+        <option value="rating">{t('store.sortRating')}</option>
         <option value="new">{t('products.sort.new')}</option>
         <option value="priceAsc">{t('products.sort.priceAsc')}</option>
         <option value="priceDesc">{t('products.sort.priceDesc')}</option>
       </select>
     </div>
+    <div id="bundles" class="hidden"></div>
     <div class="chips" id="cats" role="group">
       <button class="chip" data-c="" aria-pressed="true">{t('cat.all')}</button>
       {categories.map((c) => <button class="chip" data-c={c} aria-pressed="false">{t('cat.' + c)}</button>)}
@@ -35,7 +38,11 @@ const t = useT(lang);
 <script>
   import { fetchProducts } from '../../lib/products';
   import { productCard } from '../../lib/render';
-  import { esc, pageLang } from '../../lib/lang';
+  import { esc, href, pageLang, safeUrl, t } from '../../lib/lang';
+  import { productStats, type Stat } from '../../lib/store';
+  import { gumroadLink } from '../../lib/ref';
+  import { sb } from '../../lib/supabase';
+  import { loc } from '../../lib/types';
   import type { SiteData } from '../../lib/site';
   import { type Product } from '../../lib/types';
 
@@ -43,6 +50,7 @@ const t = useT(lang);
   const params = new URLSearchParams(location.search);
   let cat = params.get('c') || '';
   let all: Product[] = [];
+  let stats: Record<string, Stat & { best?: boolean }> = {};
   const q = document.getElementById('q') as HTMLInputElement;
   const sort = document.getElementById('sort') as HTMLSelectElement;
   q.value = params.get('q') || '';
@@ -59,11 +67,13 @@ const t = useT(lang);
     });
     const s = sort.value;
     list = [...list].sort((a, b) =>
-      s === 'new' ? b.created_at.localeCompare(a.created_at)
+      s === 'best' ? (stats[b.slug]?.sold ?? 0) - (stats[a.slug]?.sold ?? 0)
+      : s === 'rating' ? (stats[b.slug]?.rating ?? 0) - (stats[a.slug]?.rating ?? 0)
+      : s === 'new' ? b.created_at.localeCompare(a.created_at)
       : s === 'priceAsc' ? a.price - b.price
       : s === 'priceDesc' ? b.price - a.price
       : (Number(b.featured) - Number(a.featured)) || a.sort - b.sort);
-    document.getElementById('list')!.innerHTML = list.map((p) => productCard(p, lang)).join('');
+    document.getElementById('list')!.innerHTML = list.map((p) => productCard(p, lang, stats[p.slug])).join('');
     document.getElementById('empty')!.classList.toggle('hidden', list.length > 0);
     document.querySelectorAll<HTMLButtonElement>('#cats .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === cat)));
     const u = new URL(location.href);
@@ -92,10 +102,39 @@ const t = useT(lang);
     all = products;
     document.getElementById('demo-notice')!.classList.toggle('hidden', !demo);
     render();
+    productStats().then((m) => { stats = m; render(); });
+    bundles();
   });
+
+  // Paketler ("3 al %30 indirim" gibi)
+  async function bundles() {
+    const c = sb(); if (!c) return;
+    const { data } = await c.from('bundles').select('*').eq('published', true).order('sort');
+    if (!data?.length) return;
+    const money = (n: number, cur: string) => { try { return new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : lang, { style: 'currency', currency: cur || 'USD' }).format(n); } catch { return `${n} ${cur}`; } };
+    const name = (slug: string) => { const p = all.find((x) => x.slug === slug); return p ? loc(p.title, lang) : slug; };
+    const cards = await Promise.all(data.map(async (b: any) => {
+      const buy = safeUrl(await gumroadLink(b.gumroad_url));
+      const off = b.old_price && b.old_price > b.price ? Math.round((1 - b.price / b.old_price) * 100) : 0;
+      return `<div class="card bundle">${off ? `<span class="c-badge">-%${off}</span>` : ''}
+        <div><h3>🎁 ${esc(loc(b.title, lang))}</h3><p class="muted small">${esc(loc(b.description, lang))}</p>
+        <p class="small">${(b.product_slugs ?? []).map((sl: string) => `<a class="link" href="${href(`${lang}/product/?u=${encodeURIComponent(sl)}`)}">${esc(name(sl))}</a>`).join(' + ')}</p></div>
+        <div class="b-buy">${b.old_price ? `<s class="muted">${esc(money(b.old_price, b.currency))}</s>` : ''}<b>${esc(money(b.price, b.currency))}</b>
+        ${buy ? `<a class="btn btn-primary btn-sm" href="${esc(buy)}" target="_blank" rel="noopener">${esc(t('product.buy'))}</a>` : ''}</div></div>`;
+    }));
+    const box = document.getElementById('bundles')!;
+    box.innerHTML = `<h2 style="margin-top:.5rem">${esc(t('store.bundles'))}</h2><div class="bundles">${cards.join('')}</div>`;
+    box.classList.remove('hidden');
+  }
 </script>
 
 <style>
+  :global(.bundles) { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  :global(.bundle) { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: .8rem; border: 1px solid rgba(255,91,69,.35); }
+  :global(.bundle h3) { margin: 0 0 .3rem; }
+  :global(.bundle .c-badge) { position: absolute; top: -10px; right: 14px; background: var(--accent); color: #fff; font-weight: 700; border-radius: 99px; padding: .2rem .6rem; }
+  :global(.b-buy) { display: flex; align-items: center; gap: .7rem; }
+  :global(.b-buy b) { font-size: 1.3rem; }
   .toolbar { display: flex; gap: .8rem; margin: 1.2rem 0 1rem; }
   .toolbar input { flex: 1; }
   .toolbar select { width: auto; }

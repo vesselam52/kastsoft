@@ -1,0 +1,87 @@
+---
+// Gold üyelik sayfası: avantajlar, fiyat, Gumroad aboneliği, Gold'a dahil ürünler
+import Base from '../../layouts/Base.astro';
+import { languages, useT, type Lang } from '../../i18n';
+
+export function getStaticPaths() { return languages.map((lang) => ({ params: { lang } })); }
+const lang = Astro.params.lang as Lang;
+const t = useT(lang);
+---
+<Base lang={lang} title="KastSoft Gold" path="gold/" description={t('store.goldMeta')}>
+  <section class="gold-hero">
+    <div class="wrap">
+      <span class="kicker">★ GOLD</span>
+      <h1 id="g-title">KastSoft Gold</h1>
+      <p id="g-text" class="lead"></p>
+      <div id="g-status"></div>
+    </div>
+  </section>
+  <section class="section wrap">
+    <div class="g-grid">
+      <div class="card"><h2>{t('store.goldBenefits')}</h2><ul id="g-benefits" class="g-list"></ul></div>
+      <div class="card g-buy">
+        <div id="g-prices"></div>
+        <div id="g-cta"></div>
+        <p class="muted small">{t('store.goldHow')}</p>
+      </div>
+    </div>
+    <h2 style="margin-top:2.5rem">★ {t('store.goldProducts')}</h2>
+    <div id="g-products" class="grid"></div>
+  </section>
+</Base>
+
+<script>
+  import { esc, href, pageLang, safeUrl, t } from '../../lib/lang';
+  import { loadSite } from '../../lib/site';
+  import { fetchProducts } from '../../lib/products';
+  import { productCard } from '../../lib/render';
+  import { gumroadLink } from '../../lib/ref';
+  import { myGold } from '../../lib/store';
+  import { sb } from '../../lib/supabase';
+
+  const lang = pageLang();
+  const $ = (id: string) => document.getElementById(id)!;
+  const tl = (v: any) => (v && (v[lang] || v.tr || v.en)) || '';
+
+  (async () => {
+    const [site, gold, { products }] = await Promise.all([loadSite(), myGold(), fetchProducts()]);
+    const g = site.settings.gold || {};
+    if (tl(g.title)) $('g-title').textContent = tl(g.title);
+    $('g-text').textContent = tl(g.text);
+    $('g-benefits').innerHTML = tl(g.benefits).split('\n').filter(Boolean).map((b: string) => `<li>${esc(b)}</li>`).join('');
+    $('g-prices').innerHTML = [[g.monthly_price, t('store.perMonth')], [g.yearly_price, t('store.perYear')]]
+      .filter(([v]) => v).map(([v, l]) => `<div class="g-price"><b>${esc(v)}</b><span class="muted">${esc(l)}</span></div>`).join('');
+    const url = safeUrl(g.gumroad_url);
+    const { data: { session } } = sb() ? await sb()!.auth.getSession() : { data: { session: null } };
+    if (gold.active) {
+      $('g-status').innerHTML = `<p class="g-active">★ ${esc(t('store.goldActive'))} · ${esc(t('store.goldUntil'))}: ${new Date(gold.until!).toLocaleDateString(lang)}</p>`;
+      $('g-cta').innerHTML = url ? `<a class="btn btn-ghost btn-block" href="https://app.gumroad.com/library" target="_blank" rel="noopener">${esc(t('store.goldManage'))}</a>` : '';
+    } else if (!url || g.enabled === false) {
+      $('g-cta').innerHTML = `<p class="notice">${esc(t('store.goldSoon'))}</p>`;
+    } else {
+      const buy = await gumroadLink(url);
+      $('g-cta').innerHTML = `<a class="btn btn-gold btn-block" href="${esc(buy)}" target="_blank" rel="noopener">★ ${esc(t('store.goldBuy'))}</a>
+        ${session ? `<p class="muted small" style="margin-top:.6rem">${esc(t('store.goldSameEmail').replace('{e}', session.user.email || ''))}</p>`
+          : `<p class="small" style="margin-top:.6rem"><a class="link" href="${href(`${lang}/login/`)}">${esc(t('nav.login'))}</a> · ${esc(t('store.goldLoginFirst'))}</p>`}`;
+    }
+    const inc = products.filter((p) => p.gold_included);
+    $('g-products').innerHTML = inc.length ? inc.map((p) => productCard(p, lang)).join('') : `<p class="muted">${esc(t('store.goldNoProducts'))}</p>`;
+  })();
+</script>
+
+<style>
+  .gold-hero { padding: 4.5rem 0 2rem; background: radial-gradient(ellipse at 75% 10%, rgba(247,201,72,.22), transparent 55%), radial-gradient(ellipse at 10% 90%, rgba(255,91,69,.12), transparent 50%); }
+  .kicker { color: var(--gold); font-weight: 700; letter-spacing: .12em; font-size: .85rem; }
+  .gold-hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); margin: .6rem 0; }
+  .lead { color: var(--muted); font-size: 1.15rem; max-width: 640px; }
+  :global(.g-active) { color: var(--gold); font-weight: 700; }
+  .g-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.2rem; align-items: start; }
+  .g-list { list-style: none; padding: 0; margin: 0; }
+  :global(.g-list li) { padding: .55rem 0 .55rem 1.8rem; position: relative; border-bottom: 1px solid var(--line); }
+  :global(.g-list li::before) { content: '★'; position: absolute; left: 0; color: var(--gold); }
+  .g-buy { border: 1px solid rgba(247,201,72,.45); display: flex; flex-direction: column; gap: .8rem; }
+  :global(.g-price) { display: flex; align-items: baseline; gap: .5rem; }
+  :global(.g-price b) { font-size: 2rem; }
+  :global(.btn-gold) { background: linear-gradient(90deg, #f7c948, #e5a400); color: #1b1f3b; font-weight: 700; }
+  @media (max-width: 820px) { .g-grid { grid-template-columns: 1fr; } }
+</style>

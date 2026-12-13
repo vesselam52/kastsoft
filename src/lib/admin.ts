@@ -332,6 +332,30 @@ const entities: Record<string, () => Entity> = {
   }),
   users: () => userEntity(false),
   reps: () => userEntity(true),
+  reviews: () => ({
+    table: 'reviews', title: a('nav.reviews'), hint: a('hint.reviews'), noCreate: true,
+    load: async () => { const { data, error } = await c.from('reviews').select('*, profiles(username, display_name)').order('created_at', { ascending: false }); if (error) throw error; return data ?? []; },
+    rowTitle: (r) => `${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)} · ${productOpts.find(([s]) => s === r.product_slug)?.[1] ?? r.product_slug}`,
+    rowSub: (r) => `@${r.profiles?.username ?? '?'} · ${fmtDate(r.created_at)} · ${(r.body ?? '').slice(0, 80)}`,
+    badges: (r) => [...(r.hidden ? [[a('rv.hidden'), 'badge-accent']] as [string, string][] : []), ...(r.reply ? [[a('rv.replied')]] as [string][] : [])],
+    csv: ['product_slug', 'rating', 'body', 'reply', 'hidden', 'created_at'],
+    fields: [{ k: 'rating', type: 'readonly' }, { k: 'body', type: 'readonly' }, { k: 'reply', type: 'textarea', nullable: true }, { k: 'hidden', type: 'bool' }],
+  }),
+  purchases: () => ({
+    table: 'purchases', title: a('nav.purchases'), hint: a('hint.purchases'), noCreate: true, order: [['purchased_at', false]],
+    rowTitle: (r) => `${productOpts.find(([s]) => s === r.product_slug)?.[1] ?? r.product_name ?? r.product_permalink ?? '?'}`,
+    rowSub: (r) => `${r.email ?? ''} · ${fmtDate(r.purchased_at)} · $${r.price}`,
+    badges: (r) => [...(r.refunded ? [[a('gr.refund'), 'badge-accent']] as [string, string][] : []), ...(r.is_sub ? [['Gold/abonelik', 'badge-gold']] as [string, string][] : []),
+      ...(!r.product_slug ? [[a('pu.unlinked')]] as [string][] : []), [r.source === 'ping' ? '⚡' : '📥']],
+    csv: ['sale_id', 'email', 'product_slug', 'product_name', 'price', 'license_key', 'is_sub', 'refunded', 'purchased_at'],
+    extra: () => `<div class="extra"><button type="button" class="btn btn-sm btn-ghost" data-relink>${esc(a('pu.relink'))}</button></div>`,
+    actions: (form, _r, reload) => form.querySelector('[data-relink]')?.addEventListener('click', async () => {
+      const { data, error } = await c.rpc('relink_purchases'); if (error) return toast(errMsg(error), 'err');
+      toast(a('pu.relinked').replace('{n}', String(data ?? 0))); reload();
+    }),
+    fields: [{ k: 'email', type: 'readonly' }, { k: 'product_name', type: 'readonly' }, { k: 'license_key', type: 'readonly' },
+      { k: 'product_slug', type: 'select', options: () => [['', '—'], ...productOpts], nullable: true }, { k: 'refunded', type: 'bool' }],
+  }),
   repNews: () => ({
     table: 'rep_announcements', title: a('nav.repNews'), order: [['created_at', false]],
     rowTitle: (r) => tl(r.title), rowSub: (r) => fmtDate(r.created_at), badges: (r) => [yesNo(r.active, 'active', 'passive')], defaults: { active: true },
@@ -399,6 +423,10 @@ const settingGroups: { key: string; title: string; hint?: string; fields: Field[
     { k: 'silver_at', type: 'number', step: '1' }, { k: 'gold_at', type: 'number', step: '1' },
     { k: 'rate_bronze', type: 'number', step: '0.5' }, { k: 'rate_silver', type: 'number', step: '0.5' }, { k: 'rate_gold', type: 'number', step: '0.5' },
     { k: 'prize', type: 'i18n' }, { k: 'share_text', type: 'i18n' }] },
+  { key: 'gold', title: 'set.gold', hint: 'set.goldHint', fields: [
+    { k: 'enabled', type: 'bool' }, { k: 'gumroad_url', type: 'url', label: a('f.gold_gumroad_url') },
+    { k: 'monthly_price', type: 'text', label: a('f.monthly_price') }, { k: 'yearly_price', type: 'text', label: a('f.yearly_price') },
+    { k: 'title', type: 'i18n' }, { k: 'text', type: 'i18n' }, { k: 'benefits', type: 'i18nArea', label: a('f.benefits') }] },
   { key: 'features', title: 'set.features', fields: [
     { k: 'maintenance', type: 'bool' }, { k: 'meet', type: 'bool' }, { k: 'reps', type: 'bool' }, { k: 'app_banner', type: 'bool' },
     { k: 'gold', type: 'bool' }, { k: 'tokens', type: 'bool' }, { k: 'token_cashout', type: 'bool' }, { k: 'live_sales', type: 'bool' }, { k: 'ai_assistant', type: 'bool' }] },
@@ -555,7 +583,6 @@ async function audit() {
 // ─── Sıradaki özellikler ──────────────────────────────────────────────────
 function soon() {
   const items: [string, number, string][] = [
-    ['soon.reviews', 3, '⭐'], ['soon.gold', 3, '👑'],
     ['soon.social', 4, '👥'], ['soon.meet', 4, '💞'], ['soon.messages', 4, '💬'], ['soon.moderation', 4, '🛡️'],
     ['soon.tokens', 5, '🪙'], ['soon.badges', 5, '🎖️'], ['soon.invite', 5, '🎁'], ['soon.games', 5, '🎮'],
     ['soon.ai', 6, '🤖'], ['soon.blog', 6, '📰'], ['soon.newsletter', 6, '✉️'], ['soon.ideas', 6, '💡'], ['soon.support', 6, '🛟'], ['soon.push', 6, '🔔'],
@@ -566,7 +593,7 @@ function soon() {
 
 // ─── Gumroad bağlantısı: otomatik satış (Ping), rapor yükleme, hatırlatmalar ─
 const PING_BASE = 'https://ltefzphlamkkzgcdspim.supabase.co/functions/v1/gumroad-ping';
-type ColKey = 'sale_id' | 'commission' | 'refunded' | 'renewal' | 'is_sub' | 'affiliate' | 'date' | 'product' | 'price' | 'ref' | 'country';
+type ColKey = 'sale_id' | 'commission' | 'refunded' | 'renewal' | 'is_sub' | 'affiliate' | 'email' | 'permalink' | 'license_key' | 'date' | 'product' | 'price' | 'ref' | 'country';
 const COLS: [ColKey, RegExp][] = [
   ['sale_id', /^(purchase|sale|order)[ _-]?(id|number)$|^id$/i],
   ['commission', /affiliate.*(commission|credit|amount|earn|cut|fee)/i],
@@ -574,6 +601,9 @@ const COLS: [ColKey, RegExp][] = [
   ['renewal', /recurring charge|renewal|is recurring/i],
   ['is_sub', /subscription|recurrence|recurring/i],
   ['affiliate', /affiliate/i],
+  ['email', /buyer email|purchase email|purchaser email|^e-?mail/i],
+  ['permalink', /permalink|product id/i],
+  ['license_key', /license/i],
   ['date', /(purchase|sale|order|created).*(date|time)|^date$|^created/i],
   ['product', /item name|product( name)?$|^item$|^product title/i],
   ['price', /^(sale price|price|subtotal|total|amount|net total)/i],
@@ -730,7 +760,7 @@ async function gumroad() {
         sale_id: g(r, 'sale_id').trim(), date: toIso(g(r, 'date')), product: g(r, 'product'), price: money(g(r, 'price')),
         commission: money(g(r, 'commission')), affiliate: g(r, 'affiliate').trim().toLowerCase(), ref: refOf(g(r, 'ref')),
         is_sub: m.is_sub >= 0 && yes(g(r, 'is_sub')), renewal: m.renewal >= 0 && yes(g(r, 'renewal')), refunded: m.refunded >= 0 && yes(g(r, 'refunded')),
-        country: g(r, 'country'),
+        country: g(r, 'country'), email: g(r, 'email').trim().toLowerCase(), permalink: g(r, 'permalink').trim(), license_key: g(r, 'license_key').trim(),
       })).filter((x) => x.sale_id);
     };
     const preview = () => {
@@ -751,6 +781,7 @@ async function gumroad() {
         const { data: res, error } = await c.rpc('gumroad_import', { rows: data.slice(i, i + 500) });
         if (error) { btn.disabled = false; return toast(errMsg(error), 'err'); }
         for (const k of Object.keys(tot) as (keyof typeof tot)[]) tot[k] += Number(res?.[k] ?? 0);
+        await c.rpc('gumroad_import_purchases', { rows: data.slice(i, i + 500) });
       }
       box.querySelector('#gr-res')!.innerHTML = `<p class="notice ok">✓ ${esc(a('gr.done').replace('{i}', String(tot.inserted)).replace('{m}', String(tot.matched)).replace('{d}', String(tot.duplicates)))}
         ${tot.unmatched_affiliate ? `<br>⚠ ${esc(a('gr.rem.unmatched').replace('{n}', String(tot.unmatched_affiliate)))}` : ''}</p>`;
@@ -763,9 +794,41 @@ async function gumroad() {
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); handle(e.dataTransfer?.files?.[0]); });
 }
 
+
+// ─── Gold: gizli kodlar ve üyeler ─────────────────────────────────────────
+async function goldPage() {
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.gold'))}</h2></div><p class="muted">${esc(a('loading'))}</p>`;
+  const [{ data: cfg, error }, users] = await Promise.all([c.from('private_settings').select('value').eq('key', 'gold').maybeSingle(), c.rpc('admin_users')]);
+  if (error) { main().innerHTML += `<p class="notice err">${esc(errMsg(error))}</p>`; return; }
+  const v: any = cfg?.value ?? {};
+  const members = (users.data ?? []).filter((u: any) => u.gold_until && new Date(u.gold_until) > new Date());
+  main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.gold'))}</h2></div>
+    <p class="notice">${a('gold.intro')}</p>
+    <form class="card gcard" id="gold-codes"><h3>🔑 ${esc(a('gold.codes'))}</h3>
+      <div class="form-grid">
+        <div class="field"><label>${esc(a('gold.free'))}</label><input name="free_code" value="${esc(v.free_code ?? '')}" pattern="[A-Za-z0-9_-]*"></div>
+        <div class="field"><label>${esc(a('gold.discount'))}</label><input name="discount_code" value="${esc(v.discount_code ?? '')}" pattern="[A-Za-z0-9_-]*"></div>
+        <div class="field"><label>${esc(a('gold.percent'))}</label><input name="discount_percent" type="number" min="0" max="100" value="${esc(v.discount_percent ?? 0)}"></div>
+      </div>
+      <p class="muted small">${esc(a('gold.codesHint'))}</p>
+      <div class="form-btns"><button class="btn btn-primary">${esc(a('save'))}</button><a class="btn btn-ghost" href="#settings">${esc(a('gold.pageSettings'))}</a>
+      <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://app.gumroad.com/checkout/discounts">↗ Gumroad > Discounts</a></div></form>
+    <div class="card gcard"><h3>★ ${esc(a('gold.members'))} (${members.length})</h3>
+      ${members.length ? `<table class="mini full">${members.map((u: any) => `<tr><td><b>${esc(u.display_name || u.username)}</b> <span class="muted small">@${esc(u.username)} · ${esc(u.email ?? '')}</span></td><td>${esc(fmtDate(u.gold_until))}</td></tr>`).join('')}</table>`
+        : `<p class="muted">${esc(a('empty'))}</p>`}
+      <p class="muted small">${esc(a('gold.manual'))}</p></div>`;
+  main().querySelector<HTMLFormElement>('#gold-codes')!.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target as HTMLFormElement);
+    const value = { free_code: String(fd.get('free_code') || '').trim(), discount_code: String(fd.get('discount_code') || '').trim(), discount_percent: Number(fd.get('discount_percent') || 0) };
+    const { error } = await c.from('private_settings').upsert({ key: 'gold', value });
+    if (error) return toast(errMsg(error), 'err'); toast(a('saved'));
+  });
+}
+
 // ─── Yönlendirme ──────────────────────────────────────────────────────────
 const routes: Record<string, () => void> = {
-  dashboard, settings, stats: statsPage, translations, audit, soon, gumroad,
+  dashboard, settings, stats: statsPage, translations, audit, soon, gumroad, gold: goldPage,
   ...Object.fromEntries(Object.keys(entities).map((k) => [k, () => crud(entities[k]())])),
 };
 

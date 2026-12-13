@@ -7,7 +7,7 @@ import { loc } from './types';
 
 export interface Category { slug: string; name: Localized; icon: string; sort: number; visible: boolean }
 export interface PageLink { slug: string; title: Localized; in_footer: boolean; sort: number }
-export interface Campaign { id: string; title: Localized; text: Localized; badge: string | null; link: string | null; ends_at: string | null; starts_at: string; sort: number }
+export interface Campaign { id: string; title: Localized; text: Localized; badge: string | null; link: string | null; ends_at: string | null; starts_at: string; sort: number; product_slugs?: string[] }
 export interface SiteData {
   settings: Record<string, any>;
   categories: Category[];
@@ -35,7 +35,7 @@ export function loadSite(): Promise<SiteData> {
       c.from('site_settings').select('key,value'),
       c.from('categories').select('*').order('sort'),
       c.from('pages').select('slug,title,in_footer,sort').eq('published', true).order('sort'),
-      c.from('campaigns').select('id,title,text,badge,link,ends_at,starts_at,sort').eq('active', true).lte('starts_at', now).order('sort'),
+      c.from('campaigns').select('id,title,text,badge,link,ends_at,starts_at,sort,product_slugs').eq('active', true).lte('starts_at', now).order('sort'),
       c.from('i18n_overrides').select('lang,key,value'),
     ]);
     if (s.error) return cachedSite(); // tablolar yoksa (eski kurulum) eskisiyle devam

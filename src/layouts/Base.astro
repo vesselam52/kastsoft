@@ -47,6 +47,7 @@ const year = new Date().getFullYear();
       <nav id="nav" class="nav">
         <a href={u(`${lang}/products/`)}>{t('nav.products')}</a>
         <a href={u(`${lang}/#meet`)} data-feature="meet">{t('nav.meet')}</a>
+        <a href={u(`${lang}/gold/`)} data-feature="gold" class="nav-gold">★ Gold</a>
         <a href={u(`${lang}/rep/`)} data-feature="reps">{t('nav.reps')}</a>
         <a href={u(`${lang}/#app`)} class="nav-app">📲 {t('nav.app')}</a>
         <a href={u(`${lang}/admin/`)} data-admin-link class="hidden">{t('nav.admin')}</a>
@@ -228,6 +229,7 @@ const year = new Date().getFullYear();
   .nav > a:not(.btn) { text-decoration: none; color: var(--muted); font-weight: 500; }
   .nav > a:not(.btn):hover { color: var(--text); }
   .admin-nb { background: var(--accent); color: #fff; border-radius: 99px; font-size: .7rem; padding: .05rem .42rem; vertical-align: 2px; }
+  .nav > a.nav-gold { color: var(--gold); }
   .langs { display: flex; gap: .2rem; border: 1px solid var(--line); border-radius: 999px; padding: .15rem; }
   .langs a { text-decoration: none; font-size: .78rem; font-weight: 600; padding: .25rem .55rem; border-radius: 999px; color: var(--muted); }
   .langs a[aria-current] { background: var(--accent); color: #fff; }

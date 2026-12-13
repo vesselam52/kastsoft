@@ -10,12 +10,23 @@ const t = useT(lang);
   <section class="section wrap">
     <h1>{t('account.title')}</h1>
     <div id="box" class="card acc"><p class="muted">{t('common.loading')}</p></div>
+    <div id="extra" class="hidden">
+      <div id="gold-box"></div>
+      <h2 id="library">📚 {t('store.library')}</h2>
+      <div id="lib" class="card"><p class="muted">{t('common.loading')}</p></div>
+      <h2 id="favs">♥ {t('store.favorites')}</h2>
+      <div id="fav-list" class="grid"></div>
+    </div>
   </section>
 </Base>
 
 <script>
   import { sb } from '../../lib/supabase';
-  import { esc, href, pageLang, t } from '../../lib/lang';
+  import { esc, href, pageLang, safeUrl, t } from '../../lib/lang';
+  import { fetchProducts } from '../../lib/products';
+  import { productCard } from '../../lib/render';
+  import { myGold } from '../../lib/store';
+  import { loc } from '../../lib/types';
 
   const lang = pageLang();
   const c = sb();
@@ -66,7 +77,7 @@ const t = useT(lang);
           <p class="muted" style="margin:0">@${esc(p.username)} · ${esc(t('account.role'))}: ${esc(t('account.role.' + p.role))}</p>
         </div>
       </div>
-      <p class="muted" style="margin-top:1.5rem">${esc(t('account.soon'))}</p>
+      <div style="height:1.2rem"></div>
       <div style="display:flex;gap:.6rem;flex-wrap:wrap">
         ${p.role === 'admin' ? `<a class="btn btn-primary" href="${href(`${lang}/admin/`)}">${esc(t('nav.admin'))}</a>` : ''}
         ${p.role === 'rep' || (p.role === 'admin' && p.ref_code) ? `<a class="btn btn-primary" href="${href(`${lang}/rep/panel/`)}">🤝 ${esc(t('account.repPanel'))}</a>`
@@ -77,11 +88,55 @@ const t = useT(lang);
       await c.auth.signOut();
       location.href = href(`${lang}/`);
     });
+    extras(session.user.email || '');
+  }
+
+  // Gold durumu, Kütüphanem (satın alınanlar) ve favoriler
+  async function extras(email: string) {
+    if (!c) return;
+    document.getElementById('extra')!.classList.remove('hidden');
+    const [gold, { products }, { data: buys }, { data: favs }] = await Promise.all([
+      myGold(), fetchProducts(),
+      c.from('purchases').select('*').order('purchased_at', { ascending: false }),
+      c.from('favorites').select('product_slug').order('created_at', { ascending: false }),
+    ]);
+    const bySlug = new Map(products.map((p) => [p.slug, p]));
+    document.getElementById('gold-box')!.innerHTML = gold.active
+      ? `<div class="card gold-card">★ <b>${esc(t('store.goldActive'))}</b> <span class="muted">${esc(t('store.goldUntil'))}: ${new Date(gold.until!).toLocaleDateString(lang)}</span>
+          <a class="link" href="${href(`${lang}/gold/`)}">${esc(t('store.goldPerks'))} →</a></div>`
+      : `<a class="card gold-card" href="${href(`${lang}/gold/`)}">★ <b>${esc(t('store.goldCta'))}</b> <span class="link">→</span></a>`;
+    const rows = (buys ?? []).filter((b: any) => !b.refunded);
+    document.getElementById('lib')!.innerHTML = rows.length ? rows.map((b: any) => {
+      const p = b.product_slug ? bySlug.get(b.product_slug) : undefined;
+      const name = p ? loc(p.title, lang) : b.product_name || b.product_permalink;
+      return `<div class="lib-row">
+        <div><b>${p ? `<a class="link" href="${href(`${lang}/product/?u=${encodeURIComponent(p.slug)}`)}">${esc(name)}</a>` : esc(name)}</b>
+          <span class="muted small">${new Date(b.purchased_at).toLocaleDateString(lang)}${b.is_sub ? ' · ' + esc(t('store.subscription')) : ''}</span>
+          ${b.license_key ? `<span class="small">${esc(t('store.license'))}: <code>${esc(b.license_key)}</code> <button class="btn btn-sm btn-ghost" data-copy="${esc(b.license_key)}">${esc(t('panel.copy'))}</button></span>` : ''}</div>
+        <div class="lib-act">${p && safeUrl(p.play_url) ? `<a class="btn btn-sm" href="${esc(p.play_url!)}" target="_blank" rel="noopener">▶ ${esc(t('product.playNow'))}</a>` : ''}
+          <a class="btn btn-sm btn-primary" href="https://app.gumroad.com/library" target="_blank" rel="noopener">⬇ ${esc(t('store.download'))}</a></div></div>`;
+    }).join('') + `<p class="muted small" style="margin:.8rem 0 0">${esc(t('store.libraryNote').replace('{e}', email))}</p>`
+      : `<p class="muted" style="margin:0">${esc(t('store.libraryEmpty').replace('{e}', email))}</p>
+         <a class="btn btn-sm" style="margin-top:.8rem" href="${href(`${lang}/products/`)}">${esc(t('nav.products'))} →</a>`;
+    const fp = (favs ?? []).map((f: any) => bySlug.get(f.product_slug)).filter(Boolean);
+    document.getElementById('fav-list')!.innerHTML = fp.length ? fp.map((p: any) => productCard(p, lang)).join('')
+      : `<p class="muted">${esc(t('store.favEmpty'))}</p>`;
+    document.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-copy]');
+      if (b) navigator.clipboard.writeText(b.dataset.copy!).then(() => (b.textContent = '✓'));
+    });
+    if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   }
   load();
 </script>
 
 <style is:global>
   .acc-head { display: flex; align-items: center; gap: 1rem; }
+  #extra h2 { margin-top: 2.2rem; }
+  .gold-card { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: 1.5rem; color: var(--gold); text-decoration: none; border: 1px solid rgba(247,201,72,.4); }
+  .gold-card b { color: var(--text); }
+  .lib-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .lib-row > div:first-child { display: flex; flex-direction: column; gap: .2rem; }
+  .lib-act { display: flex; gap: .4rem; }
   .av { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; flex: none; }
 </style>

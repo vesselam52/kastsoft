@@ -3,6 +3,7 @@ import { loc } from './types';
 import { esc, href, safeUrl, t } from './lang';
 import { formatPrice } from './products';
 import { cachedSite, catName } from './site';
+import { ratingHtml, type Stat } from './store';
 
 const palettes = [['#ff5b45', '#7b2ff7'], ['#3a7bd5', '#00d2ff'], ['#f7971e', '#ffd200'], ['#11998e', '#38ef7d'], ['#c33764', '#1d2671']];
 
@@ -22,12 +23,13 @@ export function badgesHtml(p: Product): string {
   return `<div class="badges">${b.join('')}</div>`;
 }
 
-export function productCard(p: Product, lang: string): string {
+export function productCard(p: Product, lang: string, st?: Stat & { best?: boolean }): string {
   return `<a class="product-card" href="${href(`${lang}/product/?u=${encodeURIComponent(p.slug)}`)}">
     ${coverHtml(p, lang)}
     <div class="body">
-      ${badgesHtml(p)}
+      ${badgesHtml(p)}${st?.best ? `<span class="badge badge-accent best">🔥 ${esc(t('store.best'))}</span>` : ''}
       <h3>${esc(loc(p.title, lang))}</h3>
+      ${ratingHtml(st)}
       <p class="desc">${esc(loc(p.short, lang))}</p>
       <div class="meta"><span class="price">${esc(formatPrice(p, lang, t('product.free')))}</span><span class="link">→</span></div>
     </div>
