@@ -715,5 +715,9 @@
   "gm.rot.full": "Tam ekran yatay oyna",
   "gm.rot.stay": "Dikey devam et",
   "gm.bt.playSel": "Bu kartı oyna",
-  "gm.bt.tapAgain": "Kartı oynamak için tekrar dokun ya da Oyna'ya bas."
+  "gm.bt.tapAgain": "Kartı oynamak için tekrar dokun ya da Oyna'ya bas.",
+  "gm.bt.youTook": "🏆 Eli sen aldın!",
+  "gm.bt.took": "🏆 Eli {n} aldı",
+  "gm.bt.yourLead": "Sıra sende, ilk kartı sen atıyorsun",
+  "gm.bt.leads": "Sıra {n}'de"
 }

@@ -726,3 +726,21 @@ body:has(.gm-room) .app-bar, body:has(.gm-room) .kast-fab, body:has(.gm-room) .l
   .chess .sq { font-size: calc(min(calc(100vh - 70px), calc(100vw - 40px)) / 8 * .8); }
   .ch-caps { display: none; }
 }
+/* el alma ve sıra göstergesi */
+.batak .took { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; background: rgba(0,0,0,.72); color: #fff; padding: .55rem 1.1rem;
+  border-radius: 14px; text-align: center; font-weight: 700; font-size: 1.05rem; border: 2px solid #ffd166; animation: tookIn .35s ease-out; white-space: nowrap; }
+.batak .took small { display: block; font-weight: 500; font-size: .8rem; color: #ffd166; margin-top: .15rem; }
+.batak .took.me { background: linear-gradient(135deg, rgba(255,91,69,.92), rgba(247,149,72,.92)); border-color: #fff; }
+@keyframes tookIn { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+.batak .tc.go0, .batak .tc.go1, .batak .tc.go2, .batak .tc.go3 { animation-duration: .7s; animation-delay: .9s; animation-fill-mode: forwards; animation-timing-function: ease-in; }
+.batak .tc.go0 { animation-name: go0; } .batak .tc.go1 { animation-name: go1; } .batak .tc.go2 { animation-name: go2; } .batak .tc.go3 { animation-name: go3; }
+@keyframes go0 { to { transform: translate(-50%, 160%) scale(.5); opacity: 0; } }
+@keyframes go1 { to { transform: translate(320%, -50%) scale(.5); opacity: 0; } }
+@keyframes go2 { to { transform: translate(-50%, -260%) scale(.5); opacity: 0; } }
+@keyframes go3 { to { transform: translate(-420%, -50%) scale(.5); opacity: 0; } }
+.ctable .opp.turn small { animation: tpulse 1s ease-in-out infinite alternate; }
+@keyframes tpulse { to { box-shadow: 0 0 0 4px rgba(255,209,102,.35), 0 0 14px rgba(255,209,102,.6); } }
+.turn-flash { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 1500; pointer-events: none; background: var(--accent); color: #fff;
+  font-weight: 800; font-size: 1.3rem; padding: .7rem 1.6rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: tflash 1.9s ease forwards; }
+@keyframes tflash { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+body.my-turn .myhand, body.my-turn .istaka { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(255,91,69,.45); }

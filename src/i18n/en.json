@@ -715,5 +715,9 @@
   "gm.rot.full": "Play full screen, landscape",
   "gm.rot.stay": "Stay in portrait",
   "gm.bt.playSel": "Play this card",
-  "gm.bt.tapAgain": "Tap the card again or press Play to play it."
+  "gm.bt.tapAgain": "Tap the card again or press Play to play it.",
+  "gm.bt.youTook": "🏆 You took the trick!",
+  "gm.bt.took": "🏆 {n} took the trick",
+  "gm.bt.yourLead": "Your turn, you lead",
+  "gm.bt.leads": "{n} leads"
 }

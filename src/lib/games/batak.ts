@@ -134,7 +134,11 @@ export const batak: Engine = {
         <small>${esc(ctx.seatName(seat))}${bid}${tk}</small></div>`;
     }).join('');
     const shown = s.trick.length ? s.trick : s.phase === 'roundEnd' || s.phase === 'over' || (s.lastTrick && !s.trick.length && s.phase === 'play') ? s.lastTrick ?? [] : [];
-    const center = shown.map((x) => `<div class="tc r${(x.s - ctx.view + 4) % 4} ${!s.trick.length && x.s === s.lastWin ? 'won' : ''}">${cardHtml(x.c, 'disabled')}</div>`).join('');
+    const justTook = !s.trick.length && s.lastTrick?.length && s.lastWin != null && s.lastWin >= 0 && (s.phase === 'play' || s.phase === 'roundEnd');
+    const toR = justTook ? (s.lastWin! - ctx.view + 4) % 4 : -1;
+    const center = shown.map((x) => `<div class="tc r${(x.s - ctx.view + 4) % 4} ${!s.trick.length && x.s === s.lastWin ? 'won' : ''} ${justTook ? 'go' + toR : ''}">${cardHtml(x.c, 'disabled')}</div>`).join('')
+      + (justTook ? `<div class="took ${s.lastWin === ctx.view ? 'me' : ''}">${s.lastWin === ctx.view ? esc(t('gm.bt.youTook')) : esc(t('gm.bt.took').replace('{n}', ctx.seatName(s.lastWin!)))}
+        ${s.phase === 'play' ? `<small>${turn === ctx.view ? esc(t('gm.bt.yourLead')) : esc(t('gm.bt.leads').replace('{n}', ctx.seatName(turn)))}</small>` : ''}</div>` : '');
     let act = '';
     if (myTurn && s.phase === 'bid') {
       const cur = Math.max(0, ...(s.bids.filter((x) => x !== null) as number[]));

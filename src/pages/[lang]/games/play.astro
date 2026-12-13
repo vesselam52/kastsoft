@@ -28,6 +28,7 @@ const t = useT(lang);
   let ctl: RoomCtl; let engine: Engine;
   let autoBots = params.get('bots') === '1';
   let rounds = 0;
+  let wasMine = false;
   const ROUND_OPTS: Record<string, number[]> = { okey: [1, 3, 5, 7], batak: [3, 5, 7, 10], tavla: [1, 3, 5, 7] };
   const ROUND_DEF: Record<string, number> = { okey: 1, batak: 5, tavla: 1 };
 
@@ -64,7 +65,17 @@ const t = useT(lang);
     };
     const st = r.status === 'waiting' ? t('gm.waiting') : r.status === 'finished' ? t('gm.finished') : (engine.status?.(ctx(document.createElement('div'))) ?? '');
     const turnName = r.status === 'playing' ? ` · ${t('gm.turn')}: <b>${esc(ctl.seatName(r.turn))}</b>` : '';
-    document.getElementById('g-status')!.innerHTML = `${st}${turnName}${r.status === 'playing' && ctl.controls(r.turn) && r.turn === mySeat ? ` <span class="badge badge-accent">${esc(t('gm.yourTurn'))}</span>` : ''}`;
+    const mine2 = r.status === 'playing' && ctl.controls(r.turn) && r.turn === mySeat;
+    document.getElementById('g-status')!.innerHTML = `${st}${turnName}${mine2 ? ` <span class="badge badge-accent">${esc(t('gm.yourTurn'))}</span>` : ''}`;
+    // Sıra bana geçince belirgin uyarı + titreşim
+    if (mine2 && !wasMine) {
+      document.querySelector('.turn-flash')?.remove();
+      const f = document.createElement('div'); f.className = 'turn-flash'; f.textContent = '👉 ' + t('gm.yourTurn');
+      document.body.appendChild(f); setTimeout(() => f.remove(), 1900);
+      try { navigator.vibrate?.(80); } catch { /* yok */ }
+    }
+    wasMine = mine2;
+    document.body.classList.toggle('my-turn', mine2);
     // Koltuklar
     const seats = Array.from({ length: g.seats }, (_, s) => ctl.players.find((p) => p.seat === s));
     document.getElementById('g-seats')!.innerHTML = seats.map((p, s) => `<div class="seat ${r.status === 'playing' && r.turn === s ? 'turn' : ''} ${p?.user_id === me.id ? 'me' : ''}">
