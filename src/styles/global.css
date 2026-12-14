@@ -786,3 +786,7 @@ html { color-scheme: dark only; }
 .guest-note { margin-bottom: .8rem; }
 .aff-box p { margin: .4rem 0 .8rem; }
 .pf-box { margin-bottom: 1rem; }
+/* masanın ortası tüm masayı kaplıyor: boş alanı tıklamaları engellemesin (soldakinin taşı, atma yeri) */
+.ctable .center { pointer-events: none; }
+.ctable .center > * { pointer-events: auto; }
+.dpile { z-index: 2; }
