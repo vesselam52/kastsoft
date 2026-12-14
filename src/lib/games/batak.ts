@@ -56,12 +56,13 @@ export function initState(dealer: number, round: number, rounds: number, totals:
 
 // ─── Hamleler ────────────────────────────────────────────────────────────
 async function doBid(ctx: Ctx, s: BS, seat: number, v: number) {
+  // İhale tur tur döner: pas diyen çıkar, geride tek kişi kalana kadar artırılabilir
   const n: BS = { ...s, bids: [...s.bids] }; n.bids[seat] = v;
-  const done = n.bids.every((x) => x !== null);
-  if (!done) return ctx.move(n, (seat + 1) % 4);
-  const max = Math.max(...(n.bids as number[]));
-  if (max === 0) { n.bidder = n.dealer; n.bid = 4; }
-  else { n.bidder = n.bids.indexOf(max); n.bid = max; }
+  const active = [0, 1, 2, 3].filter((i) => n.bids[i] !== 0);
+  const done = n.bids.every((x) => x !== null) && active.length <= 1;
+  if (!done) { let nx = (seat + 1) % 4; while (n.bids[nx] === 0) nx = (nx + 1) % 4; return ctx.move(n, nx); }
+  if (!active.length) { n.bidder = n.dealer; n.bid = 4; }   // herkes pas: dağıtan 4'le alır
+  else { n.bidder = active[0]; n.bid = n.bids[active[0]] as number; }
   n.phase = 'trump';
   return ctx.move(n, n.bidder);
 }
@@ -95,7 +96,7 @@ async function nextRound(ctx: Ctx, s: BS) {
   redealing.add(ctx.room.version);
   await new Promise((r) => setTimeout(r, 2500));
   const d = (s.dealer + 1) % 4;
-  await ctx.redeal(initState(d, s.round + 1, s.rounds, s.totals, s.first), d);
+  await ctx.redeal(initState(d, s.round + 1, s.rounds, s.totals, s.first), (d + 1) % 4);
 }
 
 // ─── Bot ─────────────────────────────────────────────────────────────────
@@ -203,5 +204,5 @@ export const batak: Engine = {
 };
 
 const isBot = (ctx: Ctx, seat: number) => { const p = ctx.players.find((x) => x.seat === seat); return !!p && (p.is_bot || p.left_game); };
-/** İlk dağıtımda dağıtıcı = ilk sıradaki koltuk */
-function fix(s: BS, ctx: Ctx): BS { return s.dealer === -1 || s.dealer === undefined ? { ...s, dealer: (s as any).first ?? ctx.room.turn } : s; }
+/** İlk dağıtımda dağıtan: ihaleye ilk başlayanın solundaki (dağıtan en son söyler) */
+function fix(s: BS, ctx: Ctx): BS { return s.dealer === -1 || s.dealer === undefined ? { ...s, dealer: (ctx.room.turn + 3) % 4 } : s; }

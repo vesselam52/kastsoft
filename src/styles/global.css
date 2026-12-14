@@ -371,7 +371,7 @@ textarea { min-height: 90px; resize: vertical; }
 .pcard.played { transform: translateY(-30px); opacity: .6; }
 .batak .center { display: block; }
 .batak .tc { position: absolute; left: 50%; top: 50%; }
-.batak .tc.r0 { transform: translate(-50%, 0%); } .batak .tc.r1 { transform: translate(20%, -50%); } .batak .tc.r2 { transform: translate(-50%, -100%); } .batak .tc.r3 { transform: translate(-120%, -50%); }
+.batak .tc.r0 { transform: translate(-50%, 8%); } .batak .tc.r1 { transform: translate(70%, -50%); } .batak .tc.r2 { transform: translate(-50%, -108%); } .batak .tc.r3 { transform: translate(-170%, -50%); }
 .batak .tc.won .pcard { box-shadow: 0 0 0 3px gold; }
 .myhand { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px; margin: 1rem auto .3rem; max-width: 760px; padding: .5rem; border-radius: 14px; }
 .myhand .pcard { margin-left: -14px; } .myhand .pcard:first-child { margin-left: 0; }
@@ -747,7 +747,7 @@ body.my-turn .myhand, body.my-turn .istaka { box-shadow: 0 0 0 3px var(--accent)
 @media (orientation: landscape) and (max-height: 540px) {
   .batak .tc .pcard { width: 42px; height: 60px; } .batak .tc .pcard .pip { font-size: 1.3rem; } .batak .tc .pcard .face { inset: 12px 6px; font-size: 1rem; } .batak .tc .pcard .cn { font-size: .7rem; }
   .batak .tc.r2 { transform: translate(-50%, -95%); } .batak .tc.r0 { transform: translate(-50%, -5%); }
-  .batak .tc.r1 { transform: translate(40%, -50%); } .batak .tc.r3 { transform: translate(-140%, -50%); }
+  .batak .tc.r1 { transform: translate(110%, -50%); } .batak .tc.r3 { transform: translate(-210%, -50%); }
 }
 /* paylaş menüsü */
 .share-pop { position: fixed; z-index: 2000; width: 210px; background: var(--bg-card, #1e2540); border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
