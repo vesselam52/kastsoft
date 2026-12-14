@@ -118,7 +118,7 @@ const t = useT(lang);
       const off = b.old_price && b.old_price > b.price ? Math.round((1 - b.price / b.old_price) * 100) : 0;
       return `<div class="card bundle">${off ? `<span class="c-badge">-%${off}</span>` : ''}
         <div><h3>🎁 ${esc(loc(b.title, lang))}</h3><p class="muted small">${esc(loc(b.description, lang))}</p>
-        <p class="small">${(b.product_slugs ?? []).map((sl: string) => `<a class="link" href="${href(`${lang}/product/?u=${encodeURIComponent(sl)}`)}">${esc(name(sl))}</a>`).join(' + ')}</p></div>
+        <p class="small">${(b.product_slugs ?? []).map((sl: string) => `<a class="link" href="${href(`${lang}/product/${encodeURIComponent(sl)}/`)}">${esc(name(sl))}</a>`).join(' + ')}</p></div>
         <div class="b-buy">${b.old_price ? `<s class="muted">${esc(money(b.old_price, b.currency))}</s>` : ''}<b>${esc(money(b.price, b.currency))}</b>
         ${buy ? `<a class="btn btn-primary btn-sm" href="${esc(buy)}" target="_blank" rel="noopener">${esc(t('product.buy'))}</a>` : ''}</div></div>`;
     }));

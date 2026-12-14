@@ -46,7 +46,7 @@ export async function liveSales() {
     document.querySelector('.ls-pop')?.remove();
     document.body.insertAdjacentHTML('beforeend', `<div class="ls-pop" role="status">
       ${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<span class="ls-ic">🛍️</span>'}
-      <a href="${href(`${L}/product/?u=${encodeURIComponent(p.slug)}`)}"><span>${esc(t('ls.bought'))}</span><b>${esc(loc(p.title, L))}</b><small>${esc(ago(s.purchased_at))}</small></a>
+      <a href="${href(`${L}/product/${encodeURIComponent(p.slug)}/`)}"><span>${esc(t('ls.bought'))}</span><b>${esc(loc(p.title, L))}</b><small>${esc(ago(s.purchased_at))}</small></a>
       <button aria-label="✕">✕</button></div>`);
     const el = document.querySelector<HTMLElement>('.ls-pop')!;
     el.querySelector('button')!.addEventListener('click', () => { sessionStorage.setItem('ks_ls_off', '1'); el.remove(); });

@@ -23,7 +23,7 @@ const t = useT(lang);
     if (!p || !url) { box.innerHTML = `<p class="notice">${esc(t('gm.noDemo'))}</p>`; return; }
     const name = p.title?.[L] || p.title?.tr || p.slug;
     document.getElementById('p-title')!.textContent = `🕹️ ${name}`; document.title = `${name} · KastSoft`;
-    (document.getElementById('p-prod') as HTMLAnchorElement).href = href(`${L}/product/?u=${encodeURIComponent(p.slug)}`);
+    (document.getElementById('p-prod') as HTMLAnchorElement).href = href(`${L}/product/${encodeURIComponent(p.slug)}/`);
     (document.getElementById('p-prod') as HTMLAnchorElement).textContent = 'ℹ️ ' + t('gm.productPage');
     box.innerHTML = `<iframe src="${esc(url)}" title="${esc(name)}" allow="fullscreen; gamepad; autoplay" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups" loading="lazy"></iframe>`;
     document.getElementById('p-full')!.addEventListener('click', () => box.querySelector('iframe')?.requestFullscreen?.());

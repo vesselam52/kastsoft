@@ -23,7 +23,7 @@ export function badgesHtml(p: Product): string {
 }
 
 export function productCard(p: Product, lang: string, st?: Stat & { best?: boolean }): string {
-  return `<a class="product-card" href="${href(`${lang}/product/?u=${encodeURIComponent(p.slug)}`)}">
+  return `<a class="product-card" href="${href(`${lang}/product/${encodeURIComponent(p.slug)}/`)}">
     ${coverHtml(p, lang)}
     <div class="body">
       ${badgesHtml(p)}${st?.best ? `<span class="badge badge-accent best">🔥 ${esc(t('store.best'))}</span>` : ''}

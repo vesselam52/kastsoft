@@ -33,7 +33,7 @@ const t = useT(lang);
           <p class="muted small">📅 ${esc(new Date(e.starts_at).toLocaleString(L, { dateStyle: 'full', timeStyle: 'short' }))}
             ${state === 'soon' ? `</p><div class="countdown" data-end="${esc(e.starts_at)}"></div><p class="hidden">` : state === 'now' ? ` · <b class="live">● ${esc(t('ev.now'))}</b>` : ''}</p>
           <div class="muted">${mdLite(loc(e.description, L))}</div>
-          ${e.product_slug ? `<a class="link" href="${href(`${L}/product/?u=${encodeURIComponent(e.product_slug)}`)}">${esc(t('ev.product'))} →</a>` : ''}
+          ${e.product_slug ? `<a class="link" href="${href(`${L}/product/${encodeURIComponent(e.product_slug)}/`)}">${esc(t('ev.product'))} →</a>` : ''}
           <div class="ev-act">${e.can_join
             ? (safeUrl(e.link) && state !== 'past' ? `<a class="btn btn-primary" href="${esc(e.link)}" target="_blank" rel="noopener">${esc(t('ev.join'))}</a>` : `<span class="muted small">${esc(t(state === 'past' ? 'ev.ended' : 'ev.linkSoon'))}</span>`)
             : `<a class="btn btn-primary" href="${href(`${L}/login/?next=${encodeURIComponent(location.pathname)}`)}">${esc(t('nav.login'))}</a>`}</div></div></article>`;

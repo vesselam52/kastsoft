@@ -3,8 +3,8 @@ import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { getDict, languages, useT, type Lang } from '../i18n';
 
-interface Props { lang: Lang; title?: string; description?: string; path?: string; noindex?: boolean }
-const { lang, title, description, path = '', noindex = false } = Astro.props;
+interface Props { lang: Lang; title?: string; description?: string; path?: string; noindex?: boolean; image?: string; nocanon?: boolean }
+const { lang, title, description, path = '', noindex = false, image, nocanon = false } = Astro.props;
 const t = useT(lang);
 const dict = getDict(lang);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
@@ -12,6 +12,14 @@ const u = (p: string) => base + p.replace(/^\//, '');
 const fullTitle = title ? `${title} · KastSoft` : 'KastSoft';
 const desc = description ?? t('meta.description');
 const year = new Date().getFullYear();
+const abs = (p: string) => new URL(u(p), Astro.site).href;
+const canonical = abs(`${lang}/${path}`);
+const ogImage = image || abs('icons/icon-512.png');
+const isHome = path === '';
+const ld = isHome ? [
+  { '@context': 'https://schema.org', '@type': 'Organization', name: 'KastSoft', url: abs(''), logo: abs('icons/icon-512.png') },
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'KastSoft', url: abs(`${lang}/`), inLanguage: lang },
+] : null;
 import { BUILD_ID } from '../lib/build';
 ---
 <!doctype html>
@@ -34,10 +42,18 @@ import { BUILD_ID } from '../lib/build';
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="KastSoft" />
-  {languages.map((l) => <link rel="alternate" hreflang={l} href={new URL(u(`${l}/${path}`), Astro.site).href} />)}
+  {!noindex && !nocanon && <link rel="canonical" href={canonical} />}
+  {languages.map((l) => <link rel="alternate" hreflang={l} href={abs(`${l}/${path}`)} />)}
+  <link rel="alternate" hreflang="x-default" href={abs(`tr/${path}`)} />
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={desc} />
-  <meta property="og:type" content="website" />
+  <meta property="og:type" content={path.startsWith('blog/') && path !== 'blog/' ? 'article' : 'website'} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:site_name" content="KastSoft" />
+  <meta property="og:locale" content={lang === 'tr' ? 'tr_TR' : 'en_US'} />
+  <meta property="og:image" content={ogImage} />
+  <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+  {ld && <script type="application/ld+json" set:html={JSON.stringify(ld)} />}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />

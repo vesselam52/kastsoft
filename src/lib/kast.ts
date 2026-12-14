@@ -101,7 +101,7 @@ export async function initKast() {
 
   const card = (slug: string) => {
     const p = products.find((x) => x.slug === slug); if (!p) return '';
-    return `<a class="kast-p" href="${href(`${L}/product/?u=${encodeURIComponent(p.slug)}`)}">${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<span>📦</span>'}
+    return `<a class="kast-p" href="${href(`${L}/product/${encodeURIComponent(p.slug)}/`)}">${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<span>📦</span>'}
       <span><b>${esc(loc(p.title, L))}</b><small>${esc(formatPrice(p, L, t('product.free')))}</small></span></a>`
       + (role === 'rep' || role === 'admin' ? `<button class="btn btn-sm btn-ghost" data-repmsg="${esc(p.slug)}">✍️ ${esc(t('kast.writeMsg'))}</button>` : '');
   };
@@ -142,7 +142,7 @@ export async function initKast() {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-repmsg]'); if (!b) return;
     const p = products.find((x) => x.slug === b.dataset.repmsg); if (!p) return;
     const me = await currentProfile();
-    const link = new URL(href(`${L}/product/?u=${encodeURIComponent(p.slug)}&ref=${encodeURIComponent(me?.ref_code ?? currentRef() ?? '')}`), location.origin).href;
+    const link = new URL(href(`${L}/product/${encodeURIComponent(p.slug)}/?ref=${encodeURIComponent(me?.ref_code ?? currentRef() ?? '')}`), location.origin).href;
     hist.push({ role: 'assistant', content: await writeRepMessage(p, 'WhatsApp', link) }); draw();
   });
 }

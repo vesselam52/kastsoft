@@ -1,0 +1,27 @@
+---
+// Ürün sayfası: derleme anında statik (Google ve paylaşım önizlemesi için); ayrıntılar sayfada canlı yüklenir
+import Base from '../../../layouts/Base.astro';
+import ProductDetail from '../../../components/ProductDetail.astro';
+import { languages, type Lang } from '../../../i18n';
+import { buildTimeProducts } from '../../../lib/build-products';
+import { loc, type Product } from '../../../lib/types';
+export async function getStaticPaths() {
+  const ps = await buildTimeProducts();
+  return languages.flatMap((lang) => ps.map((product) => ({ params: { lang, slug: product.slug }, props: { product } })));
+}
+const lang = Astro.params.lang as Lang;
+const { product: p } = Astro.props as { product: Product };
+const title = loc(p.title, lang);
+const short = loc(p.short, lang);
+const desc = (short || loc(p.description, lang)).replace(/\s+/g, ' ').slice(0, 160);
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const fallback = `<div class="pd-static"><h1>${esc(title)}</h1>${short ? `<p class="pd-desc">${esc(short)}</p>` : ''}${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="${esc(title)}" style="max-width:100%;border-radius:12px">` : ''}<div style="white-space:pre-line" class="muted">${esc(loc(p.description, lang))}</div></div>`;
+const ld = { '@context': 'https://schema.org', '@type': p.category === 'game' ? 'VideoGame' : 'SoftwareApplication', name: title, description: desc,
+  image: p.cover_url || undefined, applicationCategory: p.category === 'game' ? 'GameApplication' : 'BusinessApplication', operatingSystem: (p.platforms ?? []).join(', ') || undefined,
+  inLanguage: lang, publisher: { '@type': 'Organization', name: 'KastSoft' },
+  offers: { '@type': 'Offer', price: Number(p.price ?? 0).toFixed(2), priceCurrency: (p.currency || 'USD').toUpperCase(), url: p.gumroad_url || undefined, availability: 'https://schema.org/InStock' } };
+---
+<Base lang={lang} title={title} description={desc || undefined} path={`product/${p.slug}/`} image={p.cover_url || undefined}>
+  <ProductDetail lang={lang} slug={p.slug} fallback={fallback} />
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+</Base>

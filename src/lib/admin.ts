@@ -228,7 +228,7 @@ const entities: Record<string, () => Entity> = {
     rowTitle: (r) => tl(r.title), rowSub: (r) => `/${r.slug} · ${categoryOpts.find(([s]) => s === r.category)?.[1] ?? r.category} · ${r.price} ${r.currency}`,
     badges: (r) => [yesNo(r.published), ...(r.featured ? [['★ ' + a('f.featured'), 'badge-gold'] as [string, string]] : []),
       ...(r.visibility && r.visibility !== 'public' ? [['👁 ' + a('vis.' + r.visibility), 'badge-accent'] as [string, string]] : [])],
-    viewUrl: (r) => href(`${L}/product/?u=${encodeURIComponent(r.slug)}`),
+    viewUrl: (r) => href(`${L}/product/${encodeURIComponent(r.slug)}/`),
     defaults: { currency: 'USD', sort: 100, published: true, category: 'desktop' },
     csv: ['slug', 'title', 'category', 'price', 'currency', 'gumroad_url', 'published', 'featured', 'sort'],
     afterSave: loadOptions,

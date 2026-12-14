@@ -8,7 +8,7 @@ const lang = Astro.params.lang as Lang;
 const t = useT(lang);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
 ---
-<Base lang={lang} title={t('shop.rep')} path="t/">
+<Base lang={lang} title={t('shop.rep')} path="t/" nocanon>
   <section class="section wrap">
     <div id="head" class="shop-head card"><div class="skeleton" style="min-height:90px;width:100%"></div></div>
     <div class="section-head" style="margin-top:2.5rem">

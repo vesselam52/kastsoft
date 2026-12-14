@@ -133,7 +133,7 @@ const t = useT(lang);
       const p = b.product_slug ? bySlug.get(b.product_slug) : undefined;
       const name = p ? loc(p.title, lang) : b.product_name || b.product_permalink;
       return `<div class="lib-row">
-        <div><b>${p ? `<a class="link" href="${href(`${lang}/product/?u=${encodeURIComponent(p.slug)}`)}">${esc(name)}</a>` : esc(name)}</b>
+        <div><b>${p ? `<a class="link" href="${href(`${lang}/product/${encodeURIComponent(p.slug)}/`)}">${esc(name)}</a>` : esc(name)}</b>
           <span class="muted small">${new Date(b.purchased_at).toLocaleDateString(lang)}${b.is_sub ? ' · ' + esc(t('store.subscription')) : ''}</span>
           ${b.license_key ? `<span class="small">${esc(t('store.license'))}: <code>${esc(b.license_key)}</code> <button class="btn btn-sm btn-ghost" data-copy="${esc(b.license_key)}">${esc(t('panel.copy'))}</button></span>` : ''}</div>
         <div class="lib-act">${p && safeUrl(p.play_url) ? `<a class="btn btn-sm" href="${esc(p.play_url!)}" target="_blank" rel="noopener">▶ ${esc(t('product.playNow'))}</a>` : ''}

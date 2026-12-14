@@ -137,7 +137,7 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
   }
   function share() {
     $('tab-share').innerHTML = `<p class="muted">${esc(t('panel.share.text'))}</p>` + products.map((p) => {
-      const url = repUrl(code, `${lang}/product/?u=${encodeURIComponent(p.slug)}`);
+      const url = repUrl(code, `${lang}/product/${encodeURIComponent(p.slug)}/`);
       const msgs = messages(p, url);
       return `<div class="card kit">
         <div class="kit-img">${coverHtml(p, lang)}</div>

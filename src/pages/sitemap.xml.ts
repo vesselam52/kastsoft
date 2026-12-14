@@ -19,7 +19,7 @@ export const GET: APIRoute = async ({ site }) => {
   const urls: { loc: string; mod?: string }[] = [];
   for (const l of languages) {
     pages.forEach((p) => urls.push({ loc: `${base}${l}/${p}` }));
-    ps.forEach((s) => urls.push({ loc: `${base}${l}/product/?u=${encodeURIComponent(s)}` }));
+    ps.forEach((s) => urls.push({ loc: `${base}${l}/product/${encodeURIComponent(s)}/` }));
     posts.forEach((p) => urls.push({ loc: `${base}${l}/blog/${p.slug}/`, mod: p.published_at.slice(0, 10) }));
   }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) =>

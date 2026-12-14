@@ -1,0 +1,166 @@
+---
+// Ürün ayrıntısı: hem ?u= sayfası hem derlemede oluşan statik ürün sayfaları kullanır
+import { useT, type Lang } from '../i18n';
+interface Props { lang: Lang; slug?: string; fallback?: string }
+const { lang, slug = '', fallback = '' } = Astro.props;
+const t = useT(lang);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+---
+<section class="section wrap">
+    <a class="link" href={`${base}${lang}/products/`}>← {t('product.back')}</a>
+    <div id="detail" data-slug={slug} style="margin-top:1.5rem">{fallback ? <Fragment set:html={fallback} /> : <div class="skeleton"></div>}</div>
+  </section>
+<script>
+  import { shareBtn } from '../lib/share';
+  import { fetchProduct, formatPrice } from '../lib/products';
+  import { coverHtml, badgesHtml } from '../lib/render';
+  import { esc, href, pageLang, safeUrl, t } from '../lib/lang';
+  import { loc } from '../lib/types';
+  import { currentRef, gumroadLink } from '../lib/ref';
+  import { sb } from '../lib/supabase';
+  import { loadSite } from '../lib/site';
+  import { favorites, productStats, ratingHtml, startCountdowns, stars, toggleFavorite, withOfferCode } from '../lib/store';
+
+  const lang = pageLang();
+  const slug = document.getElementById('detail')!.dataset.slug || new URLSearchParams(location.search).get('u') || '';
+  const el = document.getElementById('detail')!;
+  const c = sb();
+
+  function youtubeEmbed(u: string | null): string {
+    if (!u) return '';
+    const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+    return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : '';
+  }
+
+  fetchProduct(slug).then(async ({ product: p }) => {
+    if (!p) { el.innerHTML = `<p class="muted">${esc(t('product.notFound'))}</p>`; return; }
+    const title = loc(p.title, lang);
+    document.title = `${title} · KastSoft`;
+    const [buyRaw, stats, favs, gold, site] = await Promise.all([gumroadLink(p.gumroad_url), productStats(), favorites(), Promise.resolve(null), loadSite()]);
+    const buy = safeUrl(buyRaw);
+    const st = stats[p.slug];
+    const video = youtubeEmbed(p.video_url);
+    const shots = (p.screenshots || []).map(safeUrl).filter(Boolean);
+    const play = safeUrl(p.play_url), demo = safeUrl(p.demo_url);
+    const camp = site.campaigns.find((x) => (x.product_slugs ?? []).includes(p.slug));
+    const tl = (v: any) => (v && (v[lang] || v.tr || v.en)) || '';
+    const goldBox = ''; // Gold üyelik kaldırıldı
+    // Sitede gösterilen indirim kodları
+    let coupons: any[] = [];
+    if (c) {
+      const { data } = await c.from('coupons').select('code,percent,product_slugs,ends_at').eq('active', true).eq('show_on_site', true);
+      coupons = (data ?? []).filter((k: any) => (!k.product_slugs?.length || k.product_slugs.includes(p.slug)) && (!k.ends_at || new Date(k.ends_at) > new Date()));
+    }
+    el.innerHTML = `
+      ${camp ? `<div class="campaign" style="margin:0 0 1.5rem">${camp.badge ? `<span class="c-badge">${esc(camp.badge)}</span>` : ''}
+        <div class="c-text"><b>${esc(tl(camp.title))}</b><span>${esc(tl(camp.text))}</span></div>
+        ${camp.ends_at ? `<div class="countdown" data-end="${esc(camp.ends_at)}"></div>` : ''}</div>` : ''}
+      <div class="pd">
+        <div class="pd-media">${coverHtml(p, lang, 'cover pd-cover')}</div>
+        <aside class="card pd-buy">
+          ${badgesHtml(p)}${st?.best ? `<span class="badge badge-accent best">🔥 ${esc(t('store.best'))}</span>` : ''}
+          <h1>${esc(title)}</h1>
+          ${st?.reviews ? `<a href="#reviews" class="link-plain">${ratingHtml(st)}</a>` : ''}
+          <p class="muted">${esc(loc(p.short, lang))}</p>
+          <div class="pd-price">${esc(formatPrice(p, lang, t('product.free')))}</div>
+          ${buy ? `<a class="btn btn-primary btn-block" href="${esc(buy)}" target="_blank" rel="noopener" data-buy>${esc(t('product.buy'))}</a>` : ''}
+          ${goldBox ? `<div style="margin-top:.6rem">${goldBox}</div>` : ''}
+          ${coupons.map((k) => `<div class="coupon">🏷️ ${esc(t('store.coupon').replace('{p}', String(k.percent ?? '')))} <code>${esc(k.code)}</code>
+            ${buy ? `<a class="link" href="${esc(withOfferCode(buy, k.code))}" target="_blank" rel="noopener">${esc(t('store.useCode'))} →</a>` : ''}</div>`).join('')}
+          ${play ? `<a class="btn btn-block" href="${esc(href(`${lang}/play/?p=${encodeURIComponent(p.slug)}`))}" style="margin-top:.6rem">▶ ${esc(t('product.playNow'))}</a>` : ''}
+          ${demo ? `<a class="btn btn-ghost btn-block" href="${esc(demo)}" target="_blank" rel="noopener" style="margin-top:.6rem">${esc(t('product.demo'))}</a>` : ''}
+          <div style="margin-top:.6rem">${shareBtn(location.href, title + ' · KastSoft', 'btn btn-ghost btn-block')}</div>
+          <button class="fav-btn" id="fav" aria-pressed="${favs.has(p.slug)}" style="margin-top:.8rem">${favs.has(p.slug) ? '♥' : '♡'} ${esc(t('store.fav'))}</button>
+          <p class="muted small" style="margin-top:1rem">🔒 ${esc(t('product.secure'))}</p>
+          ${currentRef() ? `<p class="small" style="color:var(--ok)">${esc(t('product.refNote'))}</p>` : ''}
+          ${p.platforms?.length ? `<p class="small"><span class="muted">${esc(t('product.platforms'))}:</span> ${p.platforms.map(esc).join(', ')}</p>` : ''}
+          ${st?.sold ? `<p class="small muted">🛒 ${esc(t('store.sold').replace('{n}', String(st.sold)))}</p>` : ''}
+        </aside>
+      </div>
+      <div class="pd-body">
+        <h2>${esc(t('product.about'))}</h2>
+        <div class="pd-desc">${esc(loc(p.description, lang)).replace(/\n/g, '<br>')}</div>
+        ${video ? `<h2>${esc(t('product.video'))}</h2><div class="pd-video"><iframe src="${video}" title="${esc(title)}" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>` : ''}
+        ${shots.length ? `<h2>${esc(t('product.screenshots'))}</h2><div class="pd-shots">${shots.map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener"><img src="${esc(s)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+        <h2 id="reviews">${esc(t('store.reviews'))}</h2>
+        <div id="rv"><p class="muted">${esc(t('common.loading'))}</p></div>
+      </div>`;
+    startCountdowns(el);
+    document.getElementById('fav')!.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      const on = await toggleFavorite(p.slug);
+      if (on === null) { location.href = href(`${lang}/login/`); return; }
+      b.setAttribute('aria-pressed', String(on)); b.innerHTML = `${on ? '♥' : '♡'} ${esc(t('store.fav'))}`;
+    });
+    reviews(p.slug);
+  });
+
+  async function reviews(slug: string) {
+    const box = document.getElementById('rv')!;
+    if (!c) { box.innerHTML = ''; return; }
+    const [{ data: list }, { data: { session } }] = await Promise.all([c.rpc('product_reviews', { slug }), c.auth.getSession()]);
+    const rows: any[] = list ?? [];
+    const mine = rows.find((r) => r.mine);
+    let form = '';
+    if (!session) form = `<p class="muted"><a class="link" href="${href(`${lang}/login/`)}">${esc(t('nav.login'))}</a> · ${esc(t('store.reviewLogin'))}</p>`;
+    else {
+      const { data: can } = await c.rpc('has_purchased', { slug });
+      form = !can ? `<p class="notice">${esc(t('store.reviewBuyers'))}</p>` : `
+        <form id="rv-form" class="card" style="margin-bottom:1rem">
+          <label class="muted small">${esc(t(mine ? 'store.editReview' : 'store.writeReview'))}</label>
+          <div class="star-pick" role="radiogroup">${[5, 4, 3, 2, 1].map((n) => `<label><input type="radio" name="rating" value="${n}" ${mine?.rating === n ? 'checked' : ''} required><span>★</span></label>`).join('')}</div>
+          <textarea name="body" maxlength="2000" rows="3" placeholder="${esc(t('store.reviewPh'))}">${esc(mine?.body ?? '')}</textarea>
+          <div style="display:flex;gap:.5rem;margin-top:.6rem"><button class="btn btn-primary btn-sm">${esc(t('admin.save'))}</button>
+          ${mine ? `<button type="button" class="btn btn-ghost btn-sm" id="rv-del">${esc(t('store.deleteReview'))}</button>` : ''}</div>
+        </form>`;
+    }
+    box.innerHTML = form + (rows.length ? rows.map((r) => `<div class="review card">
+        <div class="rv-head">${stars(r.rating)} <b>${esc(r.display_name)}</b>${r.verified ? ' <span class="tick">✔</span>' : ''}
+          <span class="muted small">${new Date(r.created_at).toLocaleDateString(lang)}</span></div>
+        ${r.body ? `<p>${esc(r.body)}</p>` : ''}
+        ${r.reply ? `<div class="rv-reply"><b>KastSoft:</b> ${esc(r.reply)}</div>` : ''}</div>`).join('')
+      : `<p class="muted">${esc(t('store.noReviews'))}</p>`);
+    const f = document.getElementById('rv-form') as HTMLFormElement | null;
+    f?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(f);
+      const row = { product_slug: slug, rating: Number(fd.get('rating')), body: String(fd.get('body') || '').trim() || null };
+      const { error } = mine ? await c.from('reviews').update({ rating: row.rating, body: row.body }).eq('id', mine.id) : await c.from('reviews').insert(row);
+      if (error) { alert(t('common.error')); return; }
+      reviews(slug);
+    });
+    document.getElementById('rv-del')?.addEventListener('click', async () => {
+      if (!confirm(t('store.deleteReview') + '?')) return;
+      await c.from('reviews').delete().eq('id', mine.id); reviews(slug);
+    });
+  }
+</script>
+
+<style is:global>
+  .pd { display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; align-items: start; }
+  .pd-cover, .pd-media .cover-fallback { border-radius: var(--radius-lg); width: 100%; }
+  .pd-media .cover-fallback { font-size: 6rem; }
+  .pd-buy h1 { font-size: 2rem; margin: .7rem 0 .4rem; }
+  .pd-price { font-size: 1.8rem; font-weight: 700; margin: .5rem 0 1.2rem; }
+  .pd-body { max-width: 820px; margin-top: 2.5rem; }
+  .pd-body h2 { margin-top: 2rem; }
+  .pd-desc { color: var(--muted); font-size: 1.05rem; }
+  .pd-video { aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; background: #000; }
+  .pd-video iframe { width: 100%; height: 100%; border: 0; }
+  .pd-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .8rem; }
+  .pd-shots img { border-radius: var(--radius); aspect-ratio: 16/10; object-fit: cover; width: 100%; }
+  .btn-gold { background: linear-gradient(90deg, #f7c948, #e5a400); color: #1b1f3b; font-weight: 700; }
+  .gold-hint { display: block; margin-top: .6rem; color: var(--gold); text-decoration: none; font-weight: 600; font-size: .92rem; }
+  .coupon { margin-top: .7rem; padding: .55rem .7rem; border: 1px dashed var(--accent); border-radius: 10px; font-size: .9rem; }
+  .coupon code { font-weight: 700; }
+  .link-plain { text-decoration: none; color: inherit; }
+  .review { margin-bottom: .8rem; }
+  .review p { margin: .5rem 0 0; }
+  .rv-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .rv-reply { margin-top: .6rem; padding: .6rem .8rem; background: var(--bg-deep); border-radius: 10px; font-size: .92rem; }
+  .star-pick { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: .15rem; margin: .3rem 0 .6rem; }
+  .star-pick input { display: none; }
+  .star-pick span { font-size: 1.8rem; color: rgba(255,255,255,.2); cursor: pointer; }
+  .star-pick label:hover span, .star-pick label:hover ~ label span, .star-pick input:checked + span, .star-pick label:has(input:checked) ~ label span { color: var(--gold); }
+  @media (max-width: 820px) { .pd { grid-template-columns: 1fr; } }
+</style>
