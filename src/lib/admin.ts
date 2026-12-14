@@ -458,6 +458,7 @@ const entities: Record<string, () => Entity> = {
   }),
 };
 
+let pfRepOpts: [string, string][] = [];
 function userEntity(reps: boolean): Entity {
   const roles = () => (['user', 'rep', 'admin'] as const).map((r) => [r, a('role.' + r)] as [string, string]);
   const levels = () => (['bronze', 'silver', 'gold'] as const).map((r) => [r, a('lvl.' + r)] as [string, string]);
@@ -474,13 +475,18 @@ function userEntity(reps: boolean): Entity {
     { k: 'username', type: 'text', required: true, pattern: '[a-zA-Z0-9_]{3,24}' }, { k: 'display_name', type: 'text', nullable: true },
     { k: 'role', type: 'select', options: roles },
     { k: 'is_verified', type: 'bool' }, { k: 'is_blocked', type: 'bool' },
+    { k: 'referred_by', type: 'select', options: () => pfRepOpts, nullable: true },
   ];
   return {
     table: 'profiles', title: a(reps ? 'nav.reps' : 'nav.users'), hint: a(reps ? 'hint.reps' : 'hint.users'), noCreate: true, noDelete: true,
-    load: async () => { const { data, error } = await c.rpc('admin_users'); if (error) throw error; return data ?? []; },
+    load: async () => {
+      const { data, error } = await c.rpc('admin_users'); if (error) throw error;
+      pfRepOpts = [['', a('pf.none')], ...(data ?? []).filter((r: any) => r.role === 'rep').map((r: any) => [r.id, '@' + r.username] as [string, string])];
+      return data ?? [];
+    },
     filter: reps ? (r) => r.role === 'rep' : undefined,
     rowTitle: (r) => `${r.display_name || r.username}${r.is_verified ? ' ✔' : ''}`,
-    rowSub: (r) => `@${r.username} · ${r.email ?? ''}${reps ? ` · %${r.commission_rate} · ${r.ref_code ?? '—'}` : ''}`,
+    rowSub: (r) => `@${r.username} · ${r.email ?? ''}${reps ? ` · %${r.commission_rate} · ${r.ref_code ?? '—'} · 👥 ${r.portfolio ?? 0}` : ''}${!reps && r.rep_username ? ` · 🤝 @${r.rep_username}` : ''}`,
     badges: (r) => [[a('role.' + r.role), r.role === 'admin' ? 'badge-accent' : ''] as [string, string],
       ...(r.gold_until && new Date(r.gold_until) > new Date() ? [['★ Gold', 'badge-gold'] as [string, string]] : []),
       ...(r.is_blocked ? [['⛔']] as [string][] : []),

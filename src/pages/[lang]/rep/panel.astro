@@ -166,7 +166,13 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
     const { data } = await c.from('rep_customers').select('*').order('next_follow_up', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false });
     customers = data ?? [];
     const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-    $('tab-crm').innerHTML = `<div class="section-head"><span></span><button class="btn btn-primary btn-sm" id="crm-new">+ ${esc(t('panel.crm.add'))}</button></div>
+    const pf = (D.portfolio ?? []) as any[];
+    const money = (v: number) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD' }).format(Number(v) || 0);
+    const pfHtml = `<div class="card pf-box"><h3>👥 ${esc(t('panel.pf.title'))} (${pf.length})</h3><p class="muted small">${esc(t('panel.pf.text'))}</p>
+      ${pf.length ? `<table class="tbl"><tr><th>@</th><th>${esc(t('panel.pf.joined'))}</th><th>${esc(t('panel.pf.buys'))}</th><th>${esc(t('panel.pf.spent'))}</th></tr>
+      ${pf.map((x) => `<tr><td><a class="link" href="${esc(href(`${lang}/u/?u=${encodeURIComponent(x.username)}`))}">@${esc(x.username)}</a></td><td>${new Date(x.joined).toLocaleDateString(lang)}</td><td>${x.buys}</td><td>${esc(money(x.spent))}</td></tr>`).join('')}</table>`
+      : `<p class="muted">${esc(t('panel.pf.empty'))}</p>`}</div>`;
+    $('tab-crm').innerHTML = pfHtml + `<div class="section-head"><span></span><button class="btn btn-primary btn-sm" id="crm-new">+ ${esc(t('panel.crm.add'))}</button></div>
       <form id="crm-form" class="card hidden">
         <input type="hidden" name="id">
         <div class="form-row">

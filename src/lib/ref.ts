@@ -3,7 +3,7 @@
 import { sb } from './supabase';
 
 const KEY = 'ks_ref';
-const DAYS = 30;
+const DAYS = 90;
 
 interface Stored { code: string; affiliateId?: string | null; ts: number }
 
@@ -45,10 +45,24 @@ async function affiliateId(): Promise<string | null> {
   return id;
 }
 
+// Giriş yapan üye bir temsilcinin portföyündeyse her alışverişte o temsilci geçerli olur (süre sınırı yok)
+let mineP: Promise<{ code: string; affiliate: string | null } | null> | null = null;
+function myRep() {
+  mineP ??= (async () => {
+    const c = sb(); if (!c) return null;
+    const { data: { session } } = await c.auth.getSession();
+    if (!session) return null;
+    const { data } = await c.rpc('my_rep');
+    return (data as any)?.code ? (data as any) : null;
+  })().catch(() => null);
+  return mineP;
+}
+
 export async function gumroadLink(url: string): Promise<string> {
-  const code = read()?.code;
+  const mine = await myRep();
+  const code = mine?.code ?? read()?.code;
   if (!code) return url;
-  const id = await affiliateId();
+  const id = mine ? mine.affiliate : await affiliateId();
   try {
     const u = new URL(url);
     if (id) u.searchParams.set('affiliate_id', id);

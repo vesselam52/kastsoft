@@ -230,6 +230,11 @@ import { BUILD_ID } from '../lib/build';
     if (supabaseReady) {
       currentProfile().then((p) => {
         if (!p) return;
+        // Temsilci linkiyle gelip üye olan kişi o temsilcinin portföyüne girer (bir kere, kalıcı)
+        if (!sessionStorage.getItem('ks_claim')) {
+          sessionStorage.setItem('ks_claim', '1');
+          import('../lib/ref').then(({ currentRef }) => { const r = currentRef(); if (r) sb()?.rpc('claim_rep', { code: r }); });
+        }
         document.querySelector('[data-login-link]')?.classList.add('hidden');
         document.querySelector('[data-account-link]')?.classList.remove('hidden');
         // Okunmamış bildirim + mesaj sayısı

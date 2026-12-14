@@ -768,5 +768,12 @@
   "panel.aff.title": "Activate your Gumroad affiliate account",
   "panel.aff.text": "Gumroad pays your commission. For that you need to send a one-time Gumroad affiliate request. Press the button, enter your name in the form and send it. If you have no Gumroad account, just set a password from the email you receive.",
   "panel.aff.btn": "Activate Gumroad affiliate",
-  "panel.aff.note": "Use the same email as on this site. This box disappears once your request is approved. To get paid, add your bank details once under Payouts on Gumroad."
+  "panel.aff.note": "Use the same email as on this site. This box disappears once your request is approved. To get paid, add your bank details once under Payouts on Gumroad.",
+  "soc.n.portfolio_join": "{u} joined through your link and was added to your portfolio 🎉",
+  "panel.pf.title": "My portfolio",
+  "panel.pf.text": "Everyone who signs up through your link stays in your portfolio for good. All their purchases are credited to you, with no time limit.",
+  "panel.pf.empty": "No one in your portfolio yet. Share your link; people who sign up will appear here.",
+  "panel.pf.joined": "Joined",
+  "panel.pf.buys": "Purchases",
+  "panel.pf.spent": "Spent"
 }
