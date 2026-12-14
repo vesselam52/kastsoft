@@ -1,4 +1,4 @@
-// Temsilci referansı: ziyaretçi ?ref=kod ile gelirse 30 gün hatırlanır
+// Temsilci referansı: ziyaretçi ?ref=kod ile gelirse 90 gün hatırlanır; üye olunca portföye kalıcı bağlanır
 // ve Gumroad satın alma linklerine temsilcinin affiliate kimliği eklenir.
 import { sb } from './supabase';
 
