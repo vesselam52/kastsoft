@@ -344,7 +344,7 @@ const entities: Record<string, () => Entity> = {
   ideas: () => ({
     table: 'ideas', title: a('nav.ideas'), hint: a('hint.ideas'), noCreate: true,
     load: async () => {
-      const { data, error } = await c.from('ideas').select('*, profiles(username), idea_votes(count)').order('created_at', { ascending: false });
+      const { data, error } = await c.from('ideas').select('*, profiles!ideas_user_id_fkey(username), idea_votes(count)').order('created_at', { ascending: false });
       if (error) throw error; return (data ?? []).map((r: any) => ({ ...r, votes: r.idea_votes?.[0]?.count ?? 0 })).sort((x: any, y: any) => y.votes - x.votes);
     },
     rowTitle: (r) => `👍 ${r.votes} · ${r.title}`, rowSub: (r) => `@${r.profiles?.username ?? '?'} · ${fmtDate(r.created_at)} · ${a('idea.cat.' + r.category)}`,

@@ -111,8 +111,8 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
       </div>
       <div class="two">
         <div class="card"><h3>${esc(t('panel.salesTable'))}</h3>
-          ${(D.sales as any[]).length ? `<table class="tbl"><tr><th>${esc(t('panel.month'))}</th><th>${esc(t('panel.sales'))}</th><th>${esc(t('panel.gold'))}</th><th>${esc(t('panel.commission'))}</th></tr>
-          ${(D.sales as any[]).map((s) => `<tr><td>${new Date(s.month + 'T00:00:00').toLocaleDateString(lang, { month: 'short', year: 'numeric' })}</td><td>${s.sales}</td><td>${s.gold_subs}</td><td><b>${esc(money(s.commission, s.currency))}</b></td></tr>`).join('')}</table>` : `<p class="muted">–</p>`}
+          ${(D.sales as any[]).length ? `<table class="tbl"><tr><th>${esc(t('panel.month'))}</th><th>${esc(t('panel.sales'))}</th><th>${esc(t('panel.commission'))}</th></tr>
+          ${(D.sales as any[]).map((s) => `<tr><td>${new Date(s.month + 'T00:00:00').toLocaleDateString(lang, { month: 'short', year: 'numeric' })}</td><td>${s.sales}</td><td><b>${esc(money(s.commission, s.currency))}</b></td></tr>`).join('')}</table>` : `<p class="muted">–</p>`}
           <p class="muted small" style="margin:.8rem 0 0">${esc(t('panel.salesNote'))}</p></div>
         <div class="card"><h3>${esc(t('panel.topPages'))}</h3>${(D.top_pages as any[]).length ? `<table class="tbl">${(D.top_pages as any[]).map((r) => `<tr><td>${esc(r.path)}</td><td>${r.n}</td></tr>`).join('')}</table>` : `<p class="muted">–</p>`}</div>
       </div>`;
@@ -186,8 +186,7 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
           <div class="r-main"><b>${esc(x.name)}</b><span class="muted small">${esc(x.contact || '')}${x.products?.length ? ' · ' + esc(x.products.join(', ')) : ''}</span>
             ${x.note ? `<span class="small">${esc(x.note)}</span>` : ''}
             <span class="flags">${due ? `<span class="badge badge-accent">⏰ ${esc(t('panel.crm.due'))}</span>` : x.next_follow_up ? `<span class="badge">📅 ${esc(x.next_follow_up)}</span>` : ''}
-              ${renew ? `<span class="badge badge-gold">👑 ${esc(t('panel.crm.renew'))}</span>` : ''}
-              ${x.status === 'customer' ? `<span class="badge badge-gold">⬆ ${esc(t('panel.crm.upgrade'))}</span>` : ''}</span></div>
+</span></div>
           <span class="badge">${esc(t('panel.crm.' + (x.status === 'gold' ? 'goldS' : x.status)))}</span>
           <div class="r-act">${phone.length >= 10 ? `<a class="btn btn-sm wa" target="_blank" rel="noopener" href="https://wa.me/${esc(phone.replace('+', ''))}">WA</a>` : ''}
             <button class="btn btn-sm" data-cedit="${x.id}">${esc(t('panel.edit'))}</button><button class="btn btn-sm btn-ghost" data-cdel="${x.id}">✕</button></div></div>`;
