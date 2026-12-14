@@ -490,7 +490,8 @@ function userEntity(reps: boolean): Entity {
     extra: (r) => `<div class="extra">
 
       ${r.ref_code ? `<span class="muted small">${esc(a('refLink'))}:</span> <code>${esc(location.origin + href(`tr/?ref=${r.ref_code}`))}</code>
-      <button type="button" class="btn btn-sm btn-ghost" data-copy="${esc(location.origin + href(`tr/?ref=${r.ref_code}`))}">${esc(a('copy'))}</button>` : ''}</div>`,
+      <button type="button" class="btn btn-sm btn-ghost" data-copy="${esc(location.origin + href(`tr/?ref=${r.ref_code}`))}">${esc(a('copy'))}</button>` : ''}
+      ${r.role === 'rep' ? `<a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="${esc(href(`${L}/rep/panel/?as=${encodeURIComponent(r.username)}`))}">👁 ${esc(a('asRep'))}</a>` : ''}</div>`,
   };
 }
 

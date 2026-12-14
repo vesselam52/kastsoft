@@ -755,5 +755,14 @@
   "tok.r.refund": "İade",
   "tok.r.gift": "Hediye",
   "tok.r.spend": "Harcama",
-  "tok.r.admin": "Yönetici"
+  "tok.r.admin": "Yönetici",
+  "panel.asPick": "Hangi temsilcinin panelini görmek istersin?",
+  "panel.asNote": "Önizleme: @{u} temsilcisinin gördüğü panel. Müşteri listesi (CRM) sana ait boş liste olarak görünür.",
+  "home.play.kicker": "Hemen oyna",
+  "home.play.title": "Okey, batak, tavla, satranç",
+  "home.play.text": "İndirmeden, tarayıcıda. Üye olmadan botlara karşı hemen oyna; arkadaşlarınla oynamak için ücretsiz giriş yap.",
+  "home.play.btn": "Oyunlara git",
+  "gm.guestNote": "Misafir olarak botlara karşı oynuyorsun. Arkadaşlarınla oynamak, sohbet etmek ve skor tablosuna girmek için ücretsiz giriş yap.",
+  "tok.sale": "Açılışa özel %{p} indirim",
+  "tok.saleEnds": "Bitiş"
 }

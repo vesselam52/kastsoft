@@ -11,9 +11,9 @@ const t = useT(lang);
 </Base>
 <script>
   import { shareIt } from '../../../lib/share';
-  import { sb } from '../../../lib/supabase';
+  import { sb, guestSb, setGameClient } from '../../../lib/supabase';
   import { t, esc, href, pageLang } from '../../../lib/lang';
-  import { gate, avatar, toast, giftDialog, tokensOn, errText, type Me } from '../../../lib/social';
+  import { gate, me as getMe, avatar, toast, giftDialog, tokensOn, errText, type Me } from '../../../lib/social';
   import { RoomCtl, gameErr, type Ctx, type Engine } from '../../../lib/games/core';
   import { chess } from '../../../lib/games/chess';
   import { tavla } from '../../../lib/games/tavla';
@@ -22,7 +22,8 @@ const t = useT(lang);
 
   const ENGINES: Record<string, Engine> = { satranc: chess, tavla, batak, okey };
   const app = document.getElementById('app')!;
-  const c = sb()!;
+  let c = sb()!;
+  let isGuest = false;
   const L = pageLang();
   const params = new URLSearchParams(location.search);
   const rid = params.get('r') || '';
@@ -167,9 +168,13 @@ const t = useT(lang);
       await ctl.load();
     }
     layout();
+    if (isGuest) {
+      document.querySelector('.gm-chat')?.remove();
+      app.insertAdjacentHTML('afterbegin', `<p class="notice small guest-note">👤 ${esc(t('gm.guestNote'))} <a class="link" href="${esc(href(`${L}/login/?next=${encodeURIComponent(href(`${L}/games/`))}`))}">${esc(t('nav.login'))} →</a></p>`);
+    }
     rotateHint();
     ctl.onChange = draw;
-    draw(); chatLoad();
+    draw(); if (!isGuest) chatLoad();
     app.addEventListener('click', async (e) => {
       const el = e.target as HTMLElement;
       try {
@@ -182,7 +187,7 @@ const t = useT(lang);
         if (gf) giftDialog(gf.dataset.gift!, gf.dataset.n!, 'game', async (emoji) => { await c.from('game_chat').insert({ room_id: rid, body: `🎁 ${emoji} → ${gf.dataset.n}` }); });
       } catch (err) { toast(gameErr(err), 'err'); }
     });
-    document.getElementById('g-form')!.addEventListener('submit', async (e) => {
+    document.getElementById('g-form')?.addEventListener('submit', async (e) => {
       e.preventDefault(); const f = e.target as HTMLFormElement; const inp = f.elements.namedItem('b') as HTMLInputElement;
       const body = inp.value.trim(); if (!body) return; inp.value = '';
       const { error } = await c.from('game_chat').insert({ room_id: rid, body });
@@ -192,11 +197,22 @@ const t = useT(lang);
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_rooms', filter: `id=eq.${rid}` }, () => ctl.refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_players', filter: `room_id=eq.${rid}` }, () => ctl.refresh())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_chat', filter: `room_id=eq.${rid}` }, (ev: any) => {
-        const box = document.getElementById('g-msgs')!; box.querySelector('.muted')?.remove();
+        const box = document.getElementById('g-msgs'); if (!box) return; box.querySelector('.muted')?.remove();
         box.insertAdjacentHTML('beforeend', chatRow(ev.new)); box.scrollTop = box.scrollHeight;
       }).subscribe();
     setInterval(() => { if (!document.hidden) ctl.poll(); }, 4000);
     setInterval(() => ctl.checkTimeout(), 5000);
   }
-  gate(app).then((m) => { if (m) main(m); });
+  (async () => {
+    // Üye girişi yoksa ve misafir oturumu varsa (botlara karşı oyun) misafir olarak devam et
+    if (!(await getMe())) {
+      const g = guestSb();
+      const s = g ? (await g.auth.getSession()).data.session : null;
+      if (g && s) {
+        const { data: p } = await g.from('profiles').select('id, username, display_name, role').eq('id', s.user.id).maybeSingle();
+        if (p) { c = g; setGameClient(g); isGuest = true; return main({ ...(p as any), email: '', username_chosen: true }); }
+      }
+    }
+    const m = await gate(app); if (m) main(m);
+  })();
 </script>

@@ -253,7 +253,15 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
   (async () => {
     const p = await currentProfile();
     if (!p) { location.href = href(`${lang}/login/?next=rep`); return; }
-    const { data, error } = await c.rpc('rep_dashboard');
+    // Yönetici: ?as=kullaniciadi ile temsilcinin gördüğü paneli önizler
+    const asU = new URLSearchParams(location.search).get('as');
+    if (!asU && p.role === 'admin' && !p.ref_code) {
+      const { data: reps } = await c.from('profiles').select('username').eq('role', 'rep').order('username');
+      $('gate').className = 'notice';
+      $('gate').innerHTML = `👁 ${esc(t('panel.asPick'))} ${(reps ?? []).map((r: any) => `<a class="btn btn-sm btn-ghost" href="?as=${encodeURIComponent(r.username)}">@${esc(r.username)}</a>`).join(' ') || '–'}`;
+      return;
+    }
+    const { data, error } = asU && p.role === 'admin' ? await c.rpc('rep_dashboard_as', { u: asU }) : await c.rpc('rep_dashboard');
     if (error || !data?.profile?.ref_code) {
       $('gate').className = 'notice err';
       $('gate').innerHTML = `${esc(t('panel.noAccess'))} <a class="link" href="${href(`${lang}/rep/`)}">${esc(t('nav.reps'))} →</a>`;
@@ -261,7 +269,9 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
     }
     D = data; code = data.profile.ref_code;
     products = (await fetchProducts()).products;
-    $('gate').remove(); $('rp').classList.remove('hidden');
+    if (asU && p.role === 'admin') { $('gate').className = 'notice'; $('gate').textContent = '👁 ' + t('panel.asNote').replace('{u}', data.profile.username); }
+    else $('gate').remove();
+    $('rp').classList.remove('hidden');
     home(); share(); crm(); shop(); guide();
     const tab = location.hash.slice(1);
     document.querySelector<HTMLButtonElement>(`[data-tab="${tab}"]`)?.click();

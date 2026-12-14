@@ -1,5 +1,5 @@
 // Oyun odası ortak altyapısı: oda durumu, canlı güncelleme, botlar, süre aşımı
-import { sb } from '../supabase';
+import { gameSb } from '../supabase';
 import { t } from '../lang';
 import type { Me } from '../social';
 
@@ -50,7 +50,7 @@ export class RoomCtl {
   private busy = false; private botVer = -1; private takeVer = -1;
   onChange: () => void = () => {};
   constructor(public id: string, public me: Me) {}
-  get c() { return sb()!; }
+  get c() { return gameSb()!; }
 
   async load() {
     const c = this.c;

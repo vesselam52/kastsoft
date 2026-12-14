@@ -24,7 +24,7 @@ const t = useT(lang);
   </section>
 </Base>
 <script>
-  import { sb } from '../../../lib/supabase';
+  import { sb, ensureGuest } from '../../../lib/supabase';
   import { t, esc, href, pageLang, safeUrl } from '../../../lib/lang';
   import { me as getMe, avatar, nameHtml, toast, profUrl } from '../../../lib/social';
   import { gameErr } from '../../../lib/games/core';
@@ -119,6 +119,16 @@ const t = useT(lang);
     if (lg) { lbGame = lg.dataset.g!; document.querySelectorAll('#lb-g [data-g]').forEach((x) => x.setAttribute('aria-pressed', String(x === lg))); return leaderboard(); }
     if (lp) { lbP = lp.dataset.p!; document.querySelectorAll('#lb-p [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === lp))); return leaderboard(); }
     if (!q && !rm && !bt) return;
+    // Üye değilse botlara karşı misafir olarak oynar; diğerleri için giriş gerekir
+    if (bt && !(await getMe())) {
+      const b = el.closest('button') as HTMLButtonElement; b.disabled = true;
+      try {
+        const g = await ensureGuest();
+        const { data, error } = await g.rpc('game_create', { g: bt.dataset.bots, priv: true, opts: optsFor(bt.dataset.bots!) }); if (error) throw error;
+        location.href = playUrl(data, true) + '&guest=1';
+      } catch (err) { toast(gameErr(err), 'err'); b.disabled = false; }
+      return;
+    }
     if (!(await needMe())) return;
     (el.closest('button') as HTMLButtonElement).disabled = true;
     try {

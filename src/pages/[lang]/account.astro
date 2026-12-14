@@ -156,19 +156,24 @@ const t = useT(lang);
     const [{ data: fe }, { data: { session } }] = await Promise.all([
       c!.from('site_settings').select('value').eq('key', 'features').maybeSingle(), c!.auth.getSession()]);
     if (fe?.value?.tokens !== true) return;
-    const [{ data: bal }, { data: packs }, { data: hist }] = await Promise.all([
+    const [{ data: bal }, { data: packs }, { data: hist }, { data: cps }] = await Promise.all([
       c!.rpc('my_tokens'),
       c!.from('token_packages').select('id,name,tokens,bonus,price,currency,gumroad_url').eq('active', true).order('sort'),
-      c!.from('token_ledger').select('delta,reason,created_at').order('created_at', { ascending: false }).limit(15)]);
-    const links = await Promise.all((packs ?? []).map((k: any) => gumroadLink(k.gumroad_url)));
+      c!.from('token_ledger').select('delta,reason,created_at').order('created_at', { ascending: false }).limit(15),
+      c!.from('coupons').select('code,percent,product_slugs,ends_at').eq('active', true).eq('show_on_site', true)]);
+    // Jeton kampanyası: kodu Gumroad linkine ekle (gumroad.com/l/urun/KOD indirimi kendiliğinden uygular)
+    const sale = (cps ?? []).find((k: any) => k.product_slugs?.includes('jeton') && k.percent && (!k.ends_at || new Date(k.ends_at) > new Date()));
+    const withCode = (u: string) => { if (!sale || !u) return u; try { const x = new URL(u); x.pathname = x.pathname.replace(/\/$/, '') + '/' + encodeURIComponent(sale.code); return x.toString(); } catch { return u; } };
+    const links = await Promise.all((packs ?? []).map((k: any) => gumroadLink(withCode(k.gumroad_url))));
     const fmt = (n: number) => Number(n).toLocaleString(lang, { maximumFractionDigits: 2 });
     const money = (v: number, cur: string) => new Intl.NumberFormat(lang, { style: 'currency', currency: cur || 'USD', maximumFractionDigits: 2 }).format(v);
     el.innerHTML = `<h2 style="margin-top:0">🪙 ${esc(t('tok.title'))}</h2>
       <p class="tok-bal">${esc(t('tok.balance'))}: <b>${fmt(Number(bal ?? 0))}</b> 🪙</p>
+      ${sale ? `<p class="tok-sale">🔥 <b>${esc(t('tok.sale').replace('{p}', String(sale.percent)))}</b> · ${esc(t('tok.saleEnds'))}: ${new Date(sale.ends_at).toLocaleDateString(lang, { day: 'numeric', month: 'long' })}</p>` : ''}
       <p class="muted small">${esc(t('tok.emailNote').replace('{e}', session?.user.email ?? ''))}</p>
       <div class="tok-packs">${(packs ?? []).map((k: any, i: number) => `<a class="tok-pack" href="${esc(links[i])}" target="_blank" rel="noopener">
         <span class="tp-n">${fmt(k.tokens + (k.bonus || 0))} 🪙</span>${k.bonus ? `<span class="tp-b">+${fmt(k.bonus)} ${esc(t('tok.bonus'))}</span>` : '<span class="tp-b">&nbsp;</span>'}
-        <span class="tp-p">${esc(money(Number(k.price), k.currency))}</span></a>`).join('')}</div>
+        <span class="tp-p">${sale ? `<s class="muted">${esc(money(Number(k.price), k.currency))}</s> ` : ''}${esc(money(sale ? Math.round(Number(k.price) * (100 - sale.percent)) / 100 : Number(k.price), k.currency))}</span></a>`).join('')}</div>
       <p class="muted small">${esc(t('tok.use'))}</p>
       ${(hist ?? []).length ? `<h3>${esc(t('tok.history'))}</h3><table class="mini full">${(hist ?? []).map((h: any) => `<tr><td>${new Date(h.created_at).toLocaleDateString(lang)}</td>
         <td>${esc(t('tok.r.' + h.reason) || h.reason)}</td><td style="text-align:right;color:${h.delta > 0 ? 'var(--ok, #4ade80)' : 'var(--accent)'}"><b>${h.delta > 0 ? '+' : ''}${fmt(h.delta)}</b></td></tr>`).join('')}</table>` : ''}`;

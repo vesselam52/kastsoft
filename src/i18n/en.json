@@ -755,5 +755,14 @@
   "tok.r.refund": "Refund",
   "tok.r.gift": "Gift",
   "tok.r.spend": "Spent",
-  "tok.r.admin": "Admin"
+  "tok.r.admin": "Admin",
+  "panel.asPick": "Whose rep panel do you want to view?",
+  "panel.asNote": "Preview: the panel rep @{u} sees. The customer list (CRM) shows your own empty list.",
+  "home.play.kicker": "Play now",
+  "home.play.title": "Okey, batak, backgammon, chess",
+  "home.play.text": "No download, right in your browser. Play bots instantly without an account; sign in free to play with friends.",
+  "home.play.btn": "Go to games",
+  "gm.guestNote": "You are playing bots as a guest. Sign in for free to play with friends, chat and get on the leaderboard.",
+  "tok.sale": "Launch special: {p}% off",
+  "tok.saleEnds": "Ends"
 }

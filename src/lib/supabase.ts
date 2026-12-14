@@ -12,6 +12,25 @@ export function sb(): SupabaseClient | null {
   return client;
 }
 
+// Misafir oyuncu: üye olmadan botlara karşı oyun için ayrı anonim oturum.
+// Ayrı depolama anahtarı kullanır; sitenin geri kalanı bu oturumu hiç görmez.
+let guest: SupabaseClient | null = null;
+export function guestSb(): SupabaseClient | null {
+  if (!supabaseReady) return null;
+  if (!guest) guest = createClient(url!, key!, { auth: { persistSession: true, detectSessionInUrl: false, storageKey: 'ks-guest-auth' } });
+  return guest;
+}
+/** Misafir oturumu yoksa açar (anonim giriş) */
+export async function ensureGuest(): Promise<SupabaseClient> {
+  const g = guestSb()!;
+  const { data: { session } } = await g.auth.getSession();
+  if (!session) { const { error } = await g.auth.signInAnonymously(); if (error) throw error; }
+  return g;
+}
+let gameClient: SupabaseClient | null = null;
+export function setGameClient(c: SupabaseClient) { gameClient = c; }
+export function gameSb(): SupabaseClient | null { return gameClient ?? sb(); }
+
 export type Role = 'user' | 'rep' | 'admin';
 export interface Profile {
   id: string;
