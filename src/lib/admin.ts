@@ -226,7 +226,8 @@ const entities: Record<string, () => Entity> = {
   products: () => ({
     table: 'products', title: a('nav.products'), order: [['sort', true], ['created_at', false]],
     rowTitle: (r) => tl(r.title), rowSub: (r) => `/${r.slug} · ${categoryOpts.find(([s]) => s === r.category)?.[1] ?? r.category} · ${r.price} ${r.currency}`,
-    badges: (r) => [yesNo(r.published), ...(r.featured ? [['★ ' + a('f.featured'), 'badge-gold'] as [string, string]] : [])],
+    badges: (r) => [yesNo(r.published), ...(r.featured ? [['★ ' + a('f.featured'), 'badge-gold'] as [string, string]] : []),
+      ...(r.visibility && r.visibility !== 'public' ? [['👁 ' + a('vis.' + r.visibility), 'badge-accent'] as [string, string]] : [])],
     viewUrl: (r) => href(`${L}/product/?u=${encodeURIComponent(r.slug)}`),
     defaults: { currency: 'USD', sort: 100, published: true, category: 'desktop' },
     csv: ['slug', 'title', 'category', 'price', 'currency', 'gumroad_url', 'published', 'featured', 'sort'],
@@ -239,7 +240,7 @@ const entities: Record<string, () => Entity> = {
       { k: 'gumroad_url', type: 'url', full: true }, { k: 'cover_url', type: 'url', nullable: true, full: true },
       { k: 'screenshots', type: 'lines' }, { k: 'video_url', type: 'url', nullable: true }, { k: 'demo_url', type: 'url', nullable: true },
       { k: 'play_url', type: 'url', nullable: true }, { k: 'platforms', type: 'csv' },
-      { k: 'published', type: 'bool' }, { k: 'featured', type: 'bool' }, { k: 'gold_included', type: 'bool' },
+      { k: 'published', type: 'bool' }, { k: 'featured', type: 'bool' }, { k: 'visibility', type: 'select', options: [['public', a('vis.public')], ['reps', a('vis.reps')], ['admin', a('vis.admin')]] },
     ],
   }),
   categories: () => ({
@@ -332,13 +333,13 @@ const entities: Record<string, () => Entity> = {
     table: 'events', title: a('nav.events'), hint: a('hint.events'), order: [['starts_at', false]],
     rowTitle: (r) => `${({ live: '🔴', early: '⚡', beta: '🧪', other: '📅' } as any)[r.kind] ?? ''} ${tl(r.title)}`, rowSub: (r) => `${fmtDate(r.starts_at)}${r.gold_only ? ' · ★ Gold' : ''}`,
     badges: (r) => [yesNo(r.active, 'active', 'passive')],
-    defaults: { kind: 'live', gold_only: true, active: true, starts_at: new Date(Date.now() + 864e5).toISOString() },
+    defaults: { kind: 'live', gold_only: false, active: true, starts_at: new Date(Date.now() + 864e5).toISOString() },
     fields: [{ k: 'kind', type: 'select', options: () => ['live', 'early', 'beta', 'other'].map((x) => [x, a('ev.' + x)] as [string, string]) },
       { k: 'title', type: 'i18n', required: true }, { k: 'description', type: 'i18nArea' }, { k: 'cover_url', type: 'url' },
       { k: 'starts_at', type: 'datetime', label: a('f.starts_at') }, { k: 'ends_at', type: 'datetime', label: a('f.ends_at'), nullable: true },
       { k: 'link', type: 'url', label: a('f.ev_link'), full: true },
       { k: 'product_slug', type: 'select', nullable: true, options: () => [['', '—'], ...productOpts] },
-      { k: 'gold_only', type: 'bool', label: a('f.gold_only') }, { k: 'active', type: 'bool' }],
+      { k: 'active', type: 'bool' }],
   }),
   ideas: () => ({
     table: 'ideas', title: a('nav.ideas'), hint: a('hint.ideas'), noCreate: true,
@@ -471,7 +472,7 @@ function userEntity(reps: boolean): Entity {
   ];
   const userFields: Field[] = [
     { k: 'username', type: 'text', required: true, pattern: '[a-zA-Z0-9_]{3,24}' }, { k: 'display_name', type: 'text', nullable: true },
-    { k: 'role', type: 'select', options: roles }, { k: 'gold_until', type: 'datetime' },
+    { k: 'role', type: 'select', options: roles },
     { k: 'is_verified', type: 'bool' }, { k: 'is_blocked', type: 'bool' },
   ];
   return {
@@ -487,8 +488,7 @@ function userEntity(reps: boolean): Entity {
     csv: ['username', 'display_name', 'email', 'role', 'ref_code', 'rep_level', 'commission_rate', 'is_verified', 'is_blocked', 'gold_until', 'created_at', 'last_sign_in_at'],
     fields: reps ? [...base, { k: 'display_name', type: 'text', nullable: true }, ...repFields] : [...base, ...userFields, ...repFields],
     extra: (r) => `<div class="extra">
-      ${reps ? '' : `<button type="button" class="btn btn-sm btn-ghost" data-gold="add">${esc(a('gold30'))}</button>
-      <button type="button" class="btn btn-sm btn-ghost" data-gold="off">${esc(a('goldOff'))}</button>`}
+
       ${r.ref_code ? `<span class="muted small">${esc(a('refLink'))}:</span> <code>${esc(location.origin + href(`tr/?ref=${r.ref_code}`))}</code>
       <button type="button" class="btn btn-sm btn-ghost" data-copy="${esc(location.origin + href(`tr/?ref=${r.ref_code}`))}">${esc(a('copy'))}</button>` : ''}</div>`,
   };
@@ -513,7 +513,7 @@ const settingGroups: { key: string; title: string; hint?: string; fields: Field[
     { k: 'prize', type: 'i18n' }, { k: 'share_text', type: 'i18n' }] },
   { key: 'features', title: 'set.features', fields: [
     { k: 'maintenance', type: 'bool' }, { k: 'meet', type: 'bool' }, { k: 'reps', type: 'bool' }, { k: 'app_banner', type: 'bool' },
-    { k: 'gold', type: 'bool' }, { k: 'tokens', type: 'bool' }, { k: 'token_cashout', type: 'bool' }, { k: 'live_sales', type: 'bool' }, { k: 'ai_assistant', type: 'bool' }] },
+    { k: 'tokens', type: 'bool' }, { k: 'token_cashout', type: 'bool' }, { k: 'live_sales', type: 'bool' }, { k: 'ai_assistant', type: 'bool' }] },
 ];
 
 async function settings() {
@@ -605,7 +605,7 @@ async function dashboard() {
     const s = await stats();
     main().querySelector('.stats')!.innerHTML = [
       ['st.products', s.products], ['st.published', s.published], ['st.users', s.users], ['st.reps', s.reps],
-      ['st.viewsToday', s.views_today], ['st.views7', s.views_7d], ['st.campaigns', s.campaigns], ['st.gold', s.gold],
+      ['st.viewsToday', s.views_today], ['st.views7', s.views_7d], ['st.campaigns', s.campaigns],
     ].map(([k, v]) => statCard(a(k), v)).join('');
     const [{ data: st }, users] = await Promise.all([c.from('site_settings').select('value').eq('key', 'general').maybeSingle(), c.rpc('admin_users')]);
     const { data: pend } = await c.rpc('admin_pending_apps');
@@ -635,7 +635,7 @@ async function statsPage() {
     main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.stats'))}</h2></div>
       <div class="stats">${[['st.viewsToday', s.views_today], ['st.views7', s.views_7d], ['st.views30', s.views_30d],
         ['st.mobile', s.views_30d ? Math.round((s.mobile_30d / s.views_30d) * 100) + '%' : '–'], ['st.users', s.users], ['st.users7', s.users_7d],
-        ['st.reps', s.reps], ['st.gold', s.gold]].map(([k, v]) => statCard(a(k), v)).join('')}</div>
+        ['st.reps', s.reps]].map(([k, v]) => statCard(a(k), v)).join('')}</div>
       <div class="card" style="margin-top:1rem"><h3>${esc(a('st.daily'))}</h3>
         <div class="bars">${daily.length ? daily.map((x) => `<div class="vbar" title="${esc(x.d)}: ${x.n}"><span style="height:${(x.n / max) * 100}%"></span><small>${esc(x.d.slice(5))}</small></div>`).join('') : `<p class="muted">${esc(a('st.none'))}</p>`}</div></div>
       <div class="dash-grid"><div class="card"><h3>${esc(a('st.topPages'))}</h3>${table(s.top_pages, 'path')}</div>
@@ -1035,7 +1035,7 @@ async function growthPage() {
   const iv = inv?.value ?? { enabled: true, gold_days: 7 }; const av = ai?.value ?? { enabled: true, daily_limit: 30 };
   const bars = (rows: any[], key: 'n' | 'r') => { const max = Math.max(1, ...rows.map((x) => Number(x[key]))); return rows.length ? rows.map((x) => `<div class="vbar" title="${esc(x.d)}: ${x[key]}"><span style="height:${(Number(x[key]) / max) * 100}%"></span><small>${esc(String(x.d).slice(5))}</small></div>`).join('') : `<p class="muted">${esc(a('st.none'))}</p>`; };
   main().innerHTML = `<div class="sec-head"><h2>${esc(a('nav.growth'))}</h2></div>
-    <div class="stats">${[['st.users', s.users], ['st.users7', s.users_7d], ['st.gold', s.gold], ['gr.verified', s.verified], ['gr.sales30', s.sales_30d],
+    <div class="stats">${[['st.users', s.users], ['st.users7', s.users_7d], ['gr.verified', s.verified], ['gr.sales30', s.sales_30d],
       ['gr.revenue30', '$' + Number(s.revenue_30d).toFixed(2)], ['gr.newsletter', s.newsletter], ['gr.invites', s.invites], ['gr.ideas', s.ideas],
       ['gr.blogViews', s.blog_views], ['gr.ai7', s.ai_7d]].map(([k, v]) => statCard(a(k), v)).join('')}</div>
     <div class="dash-grid"><div class="card"><h3>${esc(a('gr.signups'))}</h3><div class="bars">${bars(s.signups_daily, 'n')}</div></div>

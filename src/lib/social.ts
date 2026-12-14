@@ -55,7 +55,7 @@ export function avatar(p: { avatar_url?: string | null; username?: string; displ
 }
 
 export function nameHtml(p: { username: string; display_name?: string | null; is_verified?: boolean; gold?: boolean }, link = true): string {
-  const n = `<b>${esc(p.display_name || p.username)}</b>${p.is_verified ? ' <span class="vf" title="' + esc(t('soc.verified')) + '">✔</span>' : ''}${p.gold ? ' <span class="gd" title="Gold">★</span>' : ''}`;
+  const n = `<b>${esc(p.display_name || p.username)}</b>${p.is_verified ? ' <span class="vf" title="' + esc(t('soc.verified')) + '">✔</span>' : ''}`;
   return link ? `<a class="uname" href="${esc(profUrl(p.username))}">${n}</a>` : n;
 }
 

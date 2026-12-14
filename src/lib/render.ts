@@ -18,7 +18,6 @@ export function coverHtml(p: Product, lang: string, cls = 'cover'): string {
 export function badgesHtml(p: Product): string {
   const lang = document.documentElement.lang;
   const b = [`<span class="badge">${esc(catName(cachedSite(), p.category, lang, t('cat.' + p.category)))}</span>`];
-  if (p.gold_included) b.push(`<span class="badge badge-gold">★ ${esc(t('product.goldIncluded'))}</span>`);
   if (p.play_url || p.demo_url) b.push(`<span class="badge badge-accent">${esc(t('product.demo'))}</span>`);
   return `<div class="badges">${b.join('')}</div>`;
 }

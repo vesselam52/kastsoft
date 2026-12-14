@@ -14,7 +14,7 @@ async function products(): Promise<string[]> {
 
 export const GET: APIRoute = async ({ site }) => {
   const base = new URL(import.meta.env.BASE_URL.replace(/\/?$/, '/'), site).href;
-  const pages = ['', 'products/', 'gold/', 'rep/', 'blog/', 'games/', 'ideas/', 'events/', 'leaderboard/', 'privacy/'];
+  const pages = ['', 'products/', 'rep/', 'blog/', 'games/', 'ideas/', 'events/', 'leaderboard/', 'privacy/'];
   const [ps, posts] = await Promise.all([products(), buildTimePosts()]);
   const urls: { loc: string; mod?: string }[] = [];
   for (const l of languages) {

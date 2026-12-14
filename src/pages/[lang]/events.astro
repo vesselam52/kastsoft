@@ -28,7 +28,7 @@ const t = useT(lang);
       const state = now < st ? 'soon' : now <= end ? 'now' : 'past';
       return `<article class="card event ${state}">
         ${e.cover_url ? `<img src="${esc(e.cover_url)}" alt="" loading="lazy">` : ''}
-        <div><span class="badge ${e.gold_only ? 'badge-gold' : ''}">${ic[e.kind] ?? ''} ${esc(t('ev.k.' + e.kind))}${e.gold_only ? ' · ★ Gold' : ''}</span>
+        <div><span class="badge ">${ic[e.kind] ?? ''} ${esc(t('ev.k.' + e.kind))}</span>
           <h2>${esc(loc(e.title, L))}</h2>
           <p class="muted small">📅 ${esc(new Date(e.starts_at).toLocaleString(L, { dateStyle: 'full', timeStyle: 'short' }))}
             ${state === 'soon' ? `</p><div class="countdown" data-end="${esc(e.starts_at)}"></div><p class="hidden">` : state === 'now' ? ` · <b class="live">● ${esc(t('ev.now'))}</b>` : ''}</p>
@@ -36,7 +36,7 @@ const t = useT(lang);
           ${e.product_slug ? `<a class="link" href="${href(`${L}/product/?u=${encodeURIComponent(e.product_slug)}`)}">${esc(t('ev.product'))} →</a>` : ''}
           <div class="ev-act">${e.can_join
             ? (safeUrl(e.link) && state !== 'past' ? `<a class="btn btn-primary" href="${esc(e.link)}" target="_blank" rel="noopener">${esc(t('ev.join'))}</a>` : `<span class="muted small">${esc(t(state === 'past' ? 'ev.ended' : 'ev.linkSoon'))}</span>`)
-            : `<a class="btn btn-gold" href="${href(`${L}/gold/`)}">★ ${esc(t('ev.goldOnly'))}</a>`}</div></div></article>`;
+            : `<a class="btn btn-primary" href="${href(`${L}/login/?next=${encodeURIComponent(location.pathname)}`)}">${esc(t('nav.login'))}</a>`}</div></div></article>`;
     }).join('') || `<p class="notice">${esc(t('ev.empty'))}</p>`;
     startCountdowns(list);
   })();

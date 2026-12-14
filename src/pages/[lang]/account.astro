@@ -124,10 +124,7 @@ const t = useT(lang);
       c.from('favorites').select('product_slug').order('created_at', { ascending: false }),
     ]);
     const bySlug = new Map(products.map((p) => [p.slug, p]));
-    document.getElementById('gold-box')!.innerHTML = gold.active
-      ? `<div class="card gold-card">★ <b>${esc(t('store.goldActive'))}</b> <span class="muted">${esc(t('store.goldUntil'))}: ${new Date(gold.until!).toLocaleDateString(lang)}</span>
-          <a class="link" href="${href(`${lang}/gold/`)}">${esc(t('store.goldPerks'))} →</a></div>`
-      : `<a class="card gold-card" href="${href(`${lang}/gold/`)}">★ <b>${esc(t('store.goldCta'))}</b> <span class="link">→</span></a>`;
+    void gold; // Gold üyelik kaldırıldı
     const rows = (buys ?? []).filter((b: any) => !b.refunded);
     document.getElementById('lib')!.innerHTML = rows.length ? rows.map((b: any) => {
       const p = b.product_slug ? bySlug.get(b.product_slug) : undefined;
@@ -176,7 +173,7 @@ const t = useT(lang);
           <button class="btn btn-sm btn-primary" ${locked ? 'disabled' : ''}>${esc(t('un.change'))}</button></form>
         <p class="small muted" style="margin:.5rem 0 0">${locked ? esc(t('un.err.WAIT').replace('{d}', nextAt!.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))) : esc(t('un.weekly'))}</p>
         <p class="small muted" style="margin:.3rem 0 0">${esc(t('un.rules'))}</p><div id="un2-msg"></div></div>
-      <div class="card" id="invite"><h3>🎁 ${esc(t('inv.title'))}</h3>
+      <div class="card hidden" id="invite"><h3>🎁 ${esc(t('inv.title'))}</h3>
         <p class="muted small">${esc(t('inv.text').replace('{n}', String(inv?.gold_days ?? 7)))}</p>
         <div class="copy-row"><input readonly value="${esc(url)}"><button class="btn btn-sm" data-copy="${esc(url)}">${esc(t('panel.copy'))}</button></div>
         <div class="quick" style="margin-top:.6rem"><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t('inv.share') + ' ' + url)}">WhatsApp</a>

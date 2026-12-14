@@ -23,7 +23,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
   import { currentRef, gumroadLink } from '../../lib/ref';
   import { sb } from '../../lib/supabase';
   import { loadSite } from '../../lib/site';
-  import { favorites, myGold, productStats, ratingHtml, startCountdowns, stars, toggleFavorite, withOfferCode } from '../../lib/store';
+  import { favorites, productStats, ratingHtml, startCountdowns, stars, toggleFavorite, withOfferCode } from '../../lib/store';
 
   const lang = pageLang();
   const slug = new URLSearchParams(location.search).get('u') || '';
@@ -40,7 +40,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
     if (!p) { el.innerHTML = `<p class="muted">${esc(t('product.notFound'))}</p>`; return; }
     const title = loc(p.title, lang);
     document.title = `${title} · KastSoft`;
-    const [buyRaw, stats, favs, gold, site] = await Promise.all([gumroadLink(p.gumroad_url), productStats(), favorites(), myGold(), loadSite()]);
+    const [buyRaw, stats, favs, gold, site] = await Promise.all([gumroadLink(p.gumroad_url), productStats(), favorites(), Promise.resolve(null), loadSite()]);
     const buy = safeUrl(buyRaw);
     const st = stats[p.slug];
     const video = youtubeEmbed(p.video_url);
@@ -48,15 +48,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
     const play = safeUrl(p.play_url), demo = safeUrl(p.demo_url);
     const camp = site.campaigns.find((x) => (x.product_slugs ?? []).includes(p.slug));
     const tl = (v: any) => (v && (v[lang] || v.tr || v.en)) || '';
-    // Gold: dahil ürünü ücretsiz al / Gold indirimi
-    let goldBox = '';
-    if (buy && gold.active && p.gold_included && gold.perks?.free_code) {
-      goldBox = `<a class="btn btn-gold btn-block" href="${esc(withOfferCode(buy, gold.perks.free_code))}" target="_blank" rel="noopener">★ ${esc(t('store.goldFree'))}</a>`;
-    } else if (buy && gold.active && gold.perks?.discount_code) {
-      goldBox = `<a class="btn btn-gold btn-block" href="${esc(withOfferCode(buy, gold.perks.discount_code))}" target="_blank" rel="noopener">★ ${esc(t('store.goldDiscount').replace('{p}', String(gold.perks.discount_percent || '')))}</a>`;
-    } else if (p.gold_included && !gold.active) {
-      goldBox = `<a class="gold-hint" href="${href(`${lang}/gold/`)}">★ ${esc(t('store.goldHint'))} →</a>`;
-    }
+    const goldBox = ''; // Gold üyelik kaldırıldı
     // Sitede gösterilen indirim kodları
     let coupons: any[] = [];
     if (c) {
@@ -127,7 +119,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
         </form>`;
     }
     box.innerHTML = form + (rows.length ? rows.map((r) => `<div class="review card">
-        <div class="rv-head">${stars(r.rating)} <b>${esc(r.display_name)}</b>${r.verified ? ' <span class="tick">✔</span>' : ''}${r.gold ? ' <span class="badge badge-gold">★ Gold</span>' : ''}
+        <div class="rv-head">${stars(r.rating)} <b>${esc(r.display_name)}</b>${r.verified ? ' <span class="tick">✔</span>' : ''}
           <span class="muted small">${new Date(r.created_at).toLocaleDateString(lang)}</span></div>
         ${r.body ? `<p>${esc(r.body)}</p>` : ''}
         ${r.reply ? `<div class="rv-reply"><b>KastSoft:</b> ${esc(r.reply)}</div>` : ''}</div>`).join('')

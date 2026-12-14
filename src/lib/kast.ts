@@ -19,7 +19,6 @@ const has = (q: string, words: string[]) => words.some((w) => q.includes(w));
 // ─── Yerel asistan ─────────────────────────────────────────────────────────
 function localAnswer(text: string, role: string): { reply: string; products: string[] } {
   const q = norm(text);
-  if (has(q, ['gold', 'uyelik', 'membership', 'abonelik'])) return { reply: t('kast.a.gold'), products: products.filter((p) => p.gold_included).slice(0, 3).map((p) => p.slug) };
   if (has(q, ['temsilci', 'komisyon', 'rep ', 'representative', 'affiliate', 'para kazan', 'earn'])) return { reply: t('kast.a.rep'), products: [] };
   if (has(q, ['jeton', 'token', 'hediye', 'gift'])) return { reply: t('kast.a.token'), products: [] };
   if (has(q, ['oyun oyna', 'okey', 'batak', 'tavla', 'satranc', 'chess', 'backgammon'])) return { reply: t('kast.a.games'), products: [] };
@@ -41,7 +40,7 @@ function localAnswer(text: string, role: string): { reply: string; products: str
     if (wantCat && p.category === wantCat) s += 5;
     if (wantCat && p.category !== wantCat) s = -99;
     if (wantFree && Number(p.price) === 0) s += 5;
-    if (wantFree && Number(p.price) > 0 && !p.gold_included) s -= 2;
+    if (wantFree && Number(p.price) > 0) s -= 2;
     if (p.featured) s += 0.5;
     return { p, s };
   }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || (wantCheap ? Number(a.p.price) - Number(b.p.price) : 0));
@@ -103,7 +102,7 @@ export async function initKast() {
   const card = (slug: string) => {
     const p = products.find((x) => x.slug === slug); if (!p) return '';
     return `<a class="kast-p" href="${href(`${L}/product/?u=${encodeURIComponent(p.slug)}`)}">${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<span>📦</span>'}
-      <span><b>${esc(loc(p.title, L))}</b><small>${esc(formatPrice(p, L, t('product.free')))}${p.gold_included ? ' · ★ Gold' : ''}</small></span></a>`
+      <span><b>${esc(loc(p.title, L))}</b><small>${esc(formatPrice(p, L, t('product.free')))}</small></span></a>`
       + (role === 'rep' || role === 'admin' ? `<button class="btn btn-sm btn-ghost" data-repmsg="${esc(p.slug)}">✍️ ${esc(t('kast.writeMsg'))}</button>` : '');
   };
   const draw = () => {
@@ -114,7 +113,7 @@ export async function initKast() {
     sessionStorage.setItem('ks_kast', JSON.stringify(hist.slice(-20)));
   };
   const quick = () => {
-    const qs = ['kast.q.game', 'kast.q.free', 'kast.q.gold', 'kast.q.rep'];
+    const qs = ['kast.q.game', 'kast.q.free', 'kast.q.rep'];
     if (role === 'rep' || role === 'admin') qs.push('kast.q.repmsg');
     chips.innerHTML = qs.map((k) => `<button class="chip" data-q="${esc(t(k))}">${esc(t(k))}</button>`).join('');
   };
