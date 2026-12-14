@@ -95,7 +95,7 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
         <p class="muted small" style="margin:.6rem 0 0">${esc(t('panel.aff.note'))}</p></div>`}
       <div class="card linkbox">
         <div><span class="muted small">${esc(t('panel.link'))}</span><code>${esc(link)}</code></div>
-        ${shareBtns(link, (lv.share_text?.[lang] || lv.share_text?.tr || 'KastSoft'), 'link')}
+        ${shareBtns(link, (lv.share_text?.[lang] || t('rep.shareDefault')), 'link')}
       </div>
       <div class="stats4">
         <div class="card lvlcard"><span class="muted small">${esc(t('panel.level'))}</span>

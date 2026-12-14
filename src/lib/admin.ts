@@ -34,7 +34,7 @@ const slugify = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').nor
 
 // ─── Alanlar ──────────────────────────────────────────────────────────────
 type FT = 'date' | 'text' | 'url' | 'email' | 'number' | 'bool' | 'select' | 'i18n' | 'i18nArea' | 'lines' | 'csv' | 'datetime' | 'color' | 'slug' | 'textarea' | 'products' | 'readonly';
-interface Field { k: string; type: FT; label?: string; options?: () => [string, string][]; from?: string; full?: boolean; nullable?: boolean; step?: string; required?: boolean; pattern?: string; show?: 'date' }
+interface Field { k: string; type: FT; label?: string; options?: () => [string, string][]; from?: string; full?: boolean; nullable?: boolean; step?: string; required?: boolean; pattern?: string; show?: 'date'; def?: string }
 
 function fieldHtml(f: Field, v: any): string {
   const label = esc(f.label ?? a('f.' + f.k));
@@ -48,8 +48,8 @@ function fieldHtml(f: Field, v: any): string {
       return `<div class="field"><label>${label}</label><select name="${n}">${(f.options?.() ?? []).map(([val, txt]) => `<option value="${esc(val)}" ${String(v ?? '') === val ? 'selected' : ''}>${esc(txt)}</option>`).join('')}</select></div>`;
     case 'i18n': case 'i18nArea':
       return `<div class="field full"><label>${label}</label><div class="langs-grid">${LANGS.map((l) => f.type === 'i18n'
-        ? `<div class="lf"><span class="lt">${l.toUpperCase()}</span><input type="text" name="${n}__${l}" value="${esc(v?.[l] ?? '')}"${l === 'tr' ? req : ''}></div>`
-        : `<div class="lf"><span class="lt">${l.toUpperCase()}</span><textarea name="${n}__${l}" rows="8">${esc(v?.[l] ?? '')}</textarea></div>`).join('')}</div></div>`;
+        ? `<div class="lf"><span class="lt">${l.toUpperCase()}</span><input type="text" name="${n}__${l}" value="${esc(v?.[l] || (f.def ? DICTS[l]?.[f.def] ?? '' : ''))}"${l === 'tr' ? req : ''}></div>`
+        : `<div class="lf"><span class="lt">${l.toUpperCase()}</span><textarea name="${n}__${l}" rows="8">${esc(v?.[l] || (f.def ? DICTS[l]?.[f.def] ?? '' : ''))}</textarea></div>`).join('')}</div></div>`;
     case 'lines':
       return `<div class="field full"><label>${label}</label><textarea name="${n}" rows="4">${esc((v ?? []).join('\n'))}</textarea></div>`;
     case 'csv':
@@ -509,7 +509,7 @@ const settingGroups: { key: string; title: string; hint?: string; fields: Field[
   { key: 'announcement', title: 'set.announcement', fields: [
     { k: 'enabled', type: 'bool' }, { k: 'text', type: 'i18n' }, { k: 'link', type: 'url' }, { k: 'color', type: 'color' }] },
   { key: 'home', title: 'set.home', hint: 'set.homeHint', fields: [
-    { k: 'hero_kicker', type: 'i18n' }, { k: 'hero_title', type: 'i18n' }, { k: 'hero_text', type: 'i18n' },
+    { k: 'hero_kicker', type: 'i18n', def: 'hero.kicker' }, { k: 'hero_title', type: 'i18n', def: 'hero.title' }, { k: 'hero_text', type: 'i18n', def: 'hero.text' },
     { k: 'show_campaign', type: 'bool' }, { k: 'show_featured', type: 'bool' }, { k: 'show_app', type: 'bool' },
     { k: 'show_categories', type: 'bool' }, { k: 'show_why', type: 'bool' }, { k: 'show_reps', type: 'bool' }] },
   { key: 'reps', title: 'set.reps', hint: 'set.repsHint', fields: [
@@ -517,7 +517,7 @@ const settingGroups: { key: string; title: string; hint?: string; fields: Field[
     { k: 'silver_at', type: 'number', step: '1' }, { k: 'gold_at', type: 'number', step: '1' },
     { k: 'rate_bronze', type: 'number', step: '0.5' }, { k: 'rate_silver', type: 'number', step: '0.5' }, { k: 'rate_gold', type: 'number', step: '0.5' },
     { k: 'rate_tokens', type: 'number', step: '1' },
-    { k: 'prize', type: 'i18n' }, { k: 'share_text', type: 'i18n' }] },
+    { k: 'prize', type: 'i18n' }, { k: 'share_text', type: 'i18n', def: 'rep.shareDefault' }] },
   { key: 'features', title: 'set.features', fields: [
     { k: 'maintenance', type: 'bool' }, { k: 'meet', type: 'bool' }, { k: 'reps', type: 'bool' }, { k: 'app_banner', type: 'bool' },
     { k: 'tokens', type: 'bool' }, { k: 'token_cashout', type: 'bool' }, { k: 'live_sales', type: 'bool' }, { k: 'ai_assistant', type: 'bool' }] },
@@ -536,7 +536,11 @@ async function settings() {
     ev.preventDefault();
     const g = settingGroups.find((x) => x.key === form.dataset.key)!;
     const value = { ...(vals[g.key] ?? {}) };
-    for (const f of g.fields) value[f.k] = readField(form, f);
+    for (const f of g.fields) {
+      value[f.k] = readField(form, f);
+      // Varsayılan yazıyla aynıysa kaydetme (Çeviri metinlerinden değişince orası geçerli olsun)
+      if (f.def && value[f.k] && typeof value[f.k] === 'object') for (const l of LANGS) if (value[f.k][l] === DICTS[l]?.[f.def]) value[f.k][l] = '';
+    }
     if (g.key === 'features') value.token_cashout = false; // şirket kurulana kadar kapalı (proje kuralı)
     const { error } = await c.from('site_settings').upsert({ key: g.key, value });
     if (error) return toast(errMsg(error), 'err');
@@ -572,7 +576,7 @@ async function translations() {
       && (!q || (k + ' ' + (d[k] ?? DICTS.tr[k]) + ' ' + (ov[lang]?.[k] ?? '')).toLocaleLowerCase(L).includes(q)));
     box.innerHTML = shown.map((k) => `<div class="tr-row">
       <div><code class="small">${esc(k)}</code><div class="muted small">${esc(d[k] ?? DICTS.tr[k])}</div></div>
-      <textarea rows="1" data-k="${esc(k)}" placeholder="${esc(d[k] ?? DICTS.tr[k])}">${esc(ov[lang]?.[k] ?? '')}</textarea></div>`).join('') || `<p class="muted">${esc(a('empty'))}</p>`;
+      <textarea rows="1" data-k="${esc(k)}">${esc(ov[lang]?.[k] ?? d[k] ?? DICTS.tr[k])}</textarea></div>`).join('') || `<p class="muted">${esc(a('empty'))}</p>`;
   };
   main().querySelector<HTMLSelectElement>('.tr-lang')!.addEventListener('change', (e) => { lang = (e.target as HTMLSelectElement).value; draw(); });
   search.addEventListener('input', draw); changedOnly.addEventListener('change', draw);

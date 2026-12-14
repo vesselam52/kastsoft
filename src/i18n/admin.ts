@@ -116,7 +116,7 @@ export const adminDict: Record<string, Record<string, string>> = {
     'st.topRefs': 'En çok ziyaretçi getiren temsilci kodları', 'st.export': 'Dışa aktar', 'st.none': 'Henüz veri yok.',
 
     'set.general': 'Genel bilgiler', 'set.announcement': 'Duyuru şeridi (sitenin en üstü)', 'set.home': 'Ana sayfa', 'set.features': 'Özellikleri aç/kapat',
-    'set.homeHint': 'Boş bırakılan yazılar için varsayılan metin kullanılır.',
+    'set.homeHint': 'Kutularda şu an sitede yazan metinler var. Değiştirmek istediğin yazının üstüne yaz ve Kaydet\'e bas.',
     'f.site_name': 'Site adı', 'f.contact_email': 'İletişim e-postası', 'f.whatsapp': 'WhatsApp numarası (ör. 905xxxxxxxxx)',
     'f.instagram': 'Instagram kullanıcı adı', 'f.youtube': 'YouTube kanalı', 'f.tiktok': 'TikTok kullanıcı adı', 'f.x': 'X (Twitter) kullanıcı adı',
     'f.telegram': 'Telegram kullanıcı adı', 'f.accent': 'Vurgu rengi', 'f.enabled': 'Göster', 'f.text': 'Yazı', 'f.link': 'Tıklanınca gideceği link',
@@ -273,7 +273,7 @@ export const adminDict: Record<string, Record<string, string>> = {
     'st.mobile': 'Mobile share (30 days)', 'st.campaigns': 'Active campaigns', 'st.daily': 'Visits, last 14 days', 'st.topPages': 'Top pages',
     'st.topRefs': 'Top rep codes by visitors', 'st.export': 'Export', 'st.none': 'No data yet.',
     'set.general': 'General', 'set.announcement': 'Announcement bar (top of site)', 'set.home': 'Home page', 'set.features': 'Turn features on/off',
-    'set.homeHint': 'Leave a text empty to use the default.',
+    'set.homeHint': 'The boxes show the text currently on the site. Type over what you want to change and press Save.',
     'f.site_name': 'Site name', 'f.contact_email': 'Contact email', 'f.whatsapp': 'WhatsApp number (e.g. 905xxxxxxxxx)',
     'f.instagram': 'Instagram username', 'f.youtube': 'YouTube channel', 'f.tiktok': 'TikTok username', 'f.x': 'X (Twitter) username',
     'f.telegram': 'Telegram username', 'f.accent': 'Accent color', 'f.enabled': 'Show', 'f.text': 'Text', 'f.link': 'Link when clicked',
