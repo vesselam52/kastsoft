@@ -796,3 +796,4 @@ html { color-scheme: dark only; }
 .gm-rep:hover { opacity: 1; color: var(--accent); }
 .rctx > div { max-height: 260px; overflow: auto; margin-top: .4rem; display: grid; gap: .2rem; }
 .rctx .rq { margin: 0; }
+.dm-keep { margin: .3rem .8rem .5rem; font-size: .75rem; }

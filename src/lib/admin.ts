@@ -1017,7 +1017,7 @@ async function reportsPage(st = 'open') {
       ${r.content_hidden ? `<p class="small">🙈 ${esc(a('rp.hidden'))}</p>` : ''}
       ${r.details ? `<p class="small">💬 ${esc(r.details)}</p>` : ''}${r.admin_note ? `<p class="small muted">📝 ${esc(r.admin_note)}</p>` : ''}
       ${link(r) ? `<a class="small" target="_blank" href="${esc(link(r))}">${esc(a('rp.open'))} ↗</a>` : ''}
-      ${r.target_kind === 'chat' ? `<details class="rctx" data-ctx="${r.id}"><summary class="small">💬 ${esc(a('rp.ctx'))}</summary><div class="small muted">${esc(a('loading'))}</div></details>` : ''}
+      ${['chat', 'message'].includes(r.target_kind) ? `<details class="rctx" data-ctx="${r.id}"><summary class="small">💬 ${esc(a('rp.ctx'))}</summary><div class="small muted">${esc(a('loading'))}</div></details>` : ''}
       <div class="form-btns">
         ${['post', 'comment', 'group'].includes(r.target_kind) && r.content != null ? `<button class="btn btn-sm btn-ghost" data-a="${r.content_hidden ? 'unhide' : 'hide'}">${esc(a(r.content_hidden ? 'rp.unhide' : 'rp.hide'))}</button>` : ''}
         ${r.target_kind === 'user' ? `<button class="btn btn-sm btn-ghost" data-a="hide">${esc(a('rp.clearProfile'))}</button>` : ''}
