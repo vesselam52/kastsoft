@@ -744,5 +744,16 @@
   "share.games": "Share games",
   "share.gamesText": "Let's play okey, batak, backgammon and chess on KastSoft!",
   "upd.text": "A new version of the site is ready.",
-  "upd.btn": "Refresh"
+  "upd.btn": "Refresh",
+  "tok.title": "My tokens",
+  "tok.balance": "Balance",
+  "tok.emailNote": "Use this email on Gumroad when buying tokens: {e}. Tokens appear here within seconds.",
+  "tok.bonus": "bonus",
+  "tok.use": "Use tokens to send gifts, boost your profile, and on KastSoft products and discount codes. Tokens can't be cashed out.",
+  "tok.history": "Recent activity",
+  "tok.r.purchase": "Purchase",
+  "tok.r.refund": "Refund",
+  "tok.r.gift": "Gift",
+  "tok.r.spend": "Spent",
+  "tok.r.admin": "Admin"
 }

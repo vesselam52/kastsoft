@@ -12,6 +12,7 @@ const t = useT(lang);
     <div id="box" class="card acc"><p class="muted">{t('common.loading')}</p></div>
     <div id="extra" class="hidden">
       <div id="gold-box"></div>
+      <div id="tokens" class="card hidden"></div>
       <div id="grow-box" class="grow-grid"></div>
       <h2 id="library">📚 {t('store.library')}</h2>
       <div id="lib" class="card"><p class="muted">{t('common.loading')}</p></div>
@@ -30,6 +31,7 @@ const t = useT(lang);
   import { loc } from '../../lib/types';
   import { claimInvite, inviteUrl } from '../../lib/growth';
   import { unameErr } from '../../lib/social';
+  import { gumroadLink } from '../../lib/ref';
 
   const lang = pageLang();
   const c = sb();
@@ -112,6 +114,7 @@ const t = useT(lang);
     });
     extras(session.user.email || '');
     growBox(p);
+    tokenBox(p);
   }
 
   // Gold durumu, Kütüphanem (satın alınanlar) ve favoriler
@@ -147,6 +150,32 @@ const t = useT(lang);
     });
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   }
+  // Jeton cüzdanı: bakiye, paketler (Gumroad), geçmiş
+  async function tokenBox(p: any) {
+    const el = document.getElementById('tokens')!;
+    const [{ data: fe }, { data: { session } }] = await Promise.all([
+      c!.from('site_settings').select('value').eq('key', 'features').maybeSingle(), c!.auth.getSession()]);
+    if (fe?.value?.tokens !== true) return;
+    const [{ data: bal }, { data: packs }, { data: hist }] = await Promise.all([
+      c!.rpc('my_tokens'),
+      c!.from('token_packages').select('id,name,tokens,bonus,price,currency,gumroad_url').eq('active', true).order('sort'),
+      c!.from('token_ledger').select('delta,reason,created_at').order('created_at', { ascending: false }).limit(15)]);
+    const links = await Promise.all((packs ?? []).map((k: any) => gumroadLink(k.gumroad_url)));
+    const fmt = (n: number) => Number(n).toLocaleString(lang, { maximumFractionDigits: 2 });
+    const money = (v: number, cur: string) => new Intl.NumberFormat(lang, { style: 'currency', currency: cur || 'USD', maximumFractionDigits: 2 }).format(v);
+    el.innerHTML = `<h2 style="margin-top:0">🪙 ${esc(t('tok.title'))}</h2>
+      <p class="tok-bal">${esc(t('tok.balance'))}: <b>${fmt(Number(bal ?? 0))}</b> 🪙</p>
+      <p class="muted small">${esc(t('tok.emailNote').replace('{e}', session?.user.email ?? ''))}</p>
+      <div class="tok-packs">${(packs ?? []).map((k: any, i: number) => `<a class="tok-pack" href="${esc(links[i])}" target="_blank" rel="noopener">
+        <span class="tp-n">${fmt(k.tokens + (k.bonus || 0))} 🪙</span>${k.bonus ? `<span class="tp-b">+${fmt(k.bonus)} ${esc(t('tok.bonus'))}</span>` : '<span class="tp-b">&nbsp;</span>'}
+        <span class="tp-p">${esc(money(Number(k.price), k.currency))}</span></a>`).join('')}</div>
+      <p class="muted small">${esc(t('tok.use'))}</p>
+      ${(hist ?? []).length ? `<h3>${esc(t('tok.history'))}</h3><table class="mini full">${(hist ?? []).map((h: any) => `<tr><td>${new Date(h.created_at).toLocaleDateString(lang)}</td>
+        <td>${esc(t('tok.r.' + h.reason) || h.reason)}</td><td style="text-align:right;color:${h.delta > 0 ? 'var(--ok, #4ade80)' : 'var(--accent)'}"><b>${h.delta > 0 ? '+' : ''}${fmt(h.delta)}</b></td></tr>`).join('')}</table>` : ''}`;
+    el.classList.remove('hidden');
+    if (location.hash === '#tokens') el.scrollIntoView();
+  }
+
   // Davet et kazan + doğrulanmış profil başvurusu
   async function growBox(p: any) {
     const box = document.getElementById('grow-box')!;

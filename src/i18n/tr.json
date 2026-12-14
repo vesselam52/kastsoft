@@ -744,5 +744,16 @@
   "share.games": "Oyunları paylaş",
   "share.gamesText": "KastSoft'ta okey, batak, tavla ve satranç oynayalım!",
   "upd.text": "Sitenin yeni sürümü hazır.",
-  "upd.btn": "Yenile"
+  "upd.btn": "Yenile",
+  "tok.title": "Jetonlarım",
+  "tok.balance": "Bakiyen",
+  "tok.emailNote": "Jeton alırken Gumroad'da bu e-postayı kullan: {e}. Jetonlar birkaç saniye içinde buraya yüklenir.",
+  "tok.bonus": "hediye",
+  "tok.use": "Jetonla hediye gönderebilir, profilini öne çıkarabilir, KastSoft ürünlerinde ve indirim kodlarında kullanabilirsin. Jetonlar nakde çevrilmez.",
+  "tok.history": "Son hareketler",
+  "tok.r.purchase": "Satın alma",
+  "tok.r.refund": "İade",
+  "tok.r.gift": "Hediye",
+  "tok.r.spend": "Harcama",
+  "tok.r.admin": "Yönetici"
 }
