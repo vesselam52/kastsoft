@@ -784,3 +784,4 @@ html { color-scheme: dark only; }
 .tok-sale { background: rgba(255,91,69,.14); border: 1px solid rgba(255,91,69,.35); border-radius: 12px; padding: .55rem .8rem; margin: .4rem 0 .8rem; }
 .tp-p s { font-size: .8em; margin-right: .2rem; }
 .guest-note { margin-bottom: .8rem; }
+.aff-box p { margin: .4rem 0 .8rem; }

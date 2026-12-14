@@ -764,5 +764,9 @@
   "home.play.btn": "Oyunlara git",
   "gm.guestNote": "Misafir olarak botlara karşı oynuyorsun. Arkadaşlarınla oynamak, sohbet etmek ve skor tablosuna girmek için ücretsiz giriş yap.",
   "tok.sale": "Açılışa özel %{p} indirim",
-  "tok.saleEnds": "Bitiş"
+  "tok.saleEnds": "Bitiş",
+  "panel.aff.title": "Gumroad ortaklığını etkinleştir",
+  "panel.aff.text": "Komisyonunu Gumroad öder. Bunun için bir kereye mahsus Gumroad ortaklık başvurusu yapman gerekiyor. Düğmeye bas, açılan formda adını yazıp gönder. Gumroad hesabın yoksa gelen e-postadan sadece şifre belirlemen yeter.",
+  "panel.aff.btn": "Gumroad ortaklığını etkinleştir",
+  "panel.aff.note": "Sitedeki e-postanın aynısını kullan. Başvurun onaylanınca bu kutu kaybolur. Ödeme alabilmek için Gumroad'da Payouts (Ödemeler) bölümüne banka bilgini bir kere girmen gerekir."
 }

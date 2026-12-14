@@ -764,5 +764,9 @@
   "home.play.btn": "Go to games",
   "gm.guestNote": "You are playing bots as a guest. Sign in for free to play with friends, chat and get on the leaderboard.",
   "tok.sale": "Launch special: {p}% off",
-  "tok.saleEnds": "Ends"
+  "tok.saleEnds": "Ends",
+  "panel.aff.title": "Activate your Gumroad affiliate account",
+  "panel.aff.text": "Gumroad pays your commission. For that you need to send a one-time Gumroad affiliate request. Press the button, enter your name in the form and send it. If you have no Gumroad account, just set a password from the email you receive.",
+  "panel.aff.btn": "Activate Gumroad affiliate",
+  "panel.aff.note": "Use the same email as on this site. This box disappears once your request is approved. To get paid, add your bank details once under Payouts on Gumroad."
 }

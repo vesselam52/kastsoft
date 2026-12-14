@@ -44,6 +44,8 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
   let D: any = null;
   let products: Product[] = [];
   let code = '';
+  let myEmail = '';
+  const GUMROAD_AFF = 'https://vesselam.gumroad.com/affiliates';
 
   const toast = (m: string, err = false) => {
     const el = $('rp-toast'); el.textContent = m; el.className = 'toast' + (err ? ' err' : '');
@@ -88,7 +90,9 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
     const max = Math.max(1, ...daily.map((x) => x.n));
     const news: any[] = D.news ?? [];
     $('tab-home').innerHTML = `
-      ${p.affiliate ? '' : `<p class="notice err">${esc(t('panel.noAffiliate'))}</p>`}
+      ${p.affiliate ? '' : `<div class="notice aff-box"><b>🔗 ${esc(t('panel.aff.title'))}</b><p>${esc(t('panel.aff.text'))}</p>
+        <a class="btn btn-primary" target="_blank" rel="noopener" href="${esc(GUMROAD_AFF + (myEmail ? '?email=' + encodeURIComponent(myEmail) : ''))}">${esc(t('panel.aff.btn'))} ↗</a>
+        <p class="muted small" style="margin:.6rem 0 0">${esc(t('panel.aff.note'))}</p></div>`}
       <div class="card linkbox">
         <div><span class="muted small">${esc(t('panel.link'))}</span><code>${esc(link)}</code></div>
         ${shareBtns(link, (lv.share_text?.[lang] || lv.share_text?.tr || 'KastSoft'), 'link')}
@@ -268,6 +272,7 @@ const icons: Record<string, string> = { home: '📊', share: '📣', crm: '👥'
       return;
     }
     D = data; code = data.profile.ref_code;
+    if (!asU) myEmail = (await c.auth.getSession()).data.session?.user.email ?? '';
     products = (await fetchProducts()).products;
     if (asU && p.role === 'admin') { $('gate').className = 'notice'; $('gate').textContent = '👁 ' + t('panel.asNote').replace('{u}', data.profile.username); }
     else $('gate').remove();
