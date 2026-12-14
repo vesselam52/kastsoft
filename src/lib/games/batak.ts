@@ -58,6 +58,7 @@ export function initState(dealer: number, round: number, rounds: number, totals:
 async function doBid(ctx: Ctx, s: BS, seat: number, v: number) {
   // İhale tur tur döner: pas diyen çıkar, geride tek kişi kalana kadar artırılabilir
   const n: BS = { ...s, bids: [...s.bids] }; n.bids[seat] = v;
+  if (s.bids.every((x) => x === null)) n.dealer = (seat + 3) % 4;   // ilk söyleyenin solundaki dağıtandır, en son o söyler
   const active = [0, 1, 2, 3].filter((i) => n.bids[i] !== 0);
   const done = n.bids.every((x) => x !== null) && active.length <= 1;
   if (!done) { let nx = (seat + 1) % 4; while (n.bids[nx] === 0) nx = (nx + 1) % 4; return ctx.move(n, nx); }
