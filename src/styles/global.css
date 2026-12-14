@@ -746,8 +746,8 @@ body:has(.gm-room) .app-bar, body:has(.gm-room) .kast-fab, body:has(.gm-room) .l
 body.my-turn .myhand, body.my-turn .istaka { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(255,91,69,.45); }
 @media (orientation: landscape) and (max-height: 540px) {
   .batak .tc .pcard { width: 42px; height: 60px; } .batak .tc .pcard .pip { font-size: 1.3rem; } .batak .tc .pcard .face { inset: 12px 6px; font-size: 1rem; } .batak .tc .pcard .cn { font-size: .7rem; }
-  .batak .tc.r2 { transform: translate(-50%, -95%); } .batak .tc.r0 { transform: translate(-50%, -5%); }
-  .batak .tc.r1 { transform: translate(110%, -50%); } .batak .tc.r3 { transform: translate(-210%, -50%); }
+  .batak .tc.r2 { transform: translate(-50%, -88%); } .batak .tc.r0 { transform: translate(-50%, -2%); }
+  .batak .tc.r1 { transform: translate(190%, -45%); } .batak .tc.r3 { transform: translate(-290%, -45%); }
 }
 /* paylaş menüsü */
 .share-pop { position: fixed; z-index: 2000; width: 210px; background: var(--bg-card, #1e2540); border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
@@ -790,3 +790,5 @@ html { color-scheme: dark only; }
 .ctable .center { pointer-events: none; }
 .ctable .center > * { pointer-events: auto; }
 .dpile { z-index: 2; }
+/* batak: ortadaki kartlar oyuncu yerleşim kurallarından (.ctable .r2 { top:4px } vb.) etkilenmesin */
+.batak .center .tc { top: 50%; left: 50%; right: auto; bottom: auto; }
