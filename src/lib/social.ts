@@ -243,7 +243,7 @@ function dialog(html: string): HTMLDialogElement {
   return d;
 }
 
-export function reportDialog(kind: 'user' | 'post' | 'comment' | 'message' | 'group', id: string, targetUser?: string) {
+export function reportDialog(kind: 'user' | 'post' | 'comment' | 'message' | 'group' | 'chat', id: string, targetUser?: string) {
   const reasons = ['spam', 'abuse', 'fake', 'sexual', 'underage', 'scam', 'other'];
   const d = dialog(`<h3>⚑ ${esc(t('soc.reportTitle'))}</h3><form>
     <div class="chips">${reasons.map((r, i) => `<label class="chip-r"><input type="radio" name="r" value="${r}" ${i ? '' : 'checked'}> ${esc(t('soc.reason.' + r))}</label>`).join('')}</div>

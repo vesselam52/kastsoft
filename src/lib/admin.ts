@@ -1017,6 +1017,7 @@ async function reportsPage(st = 'open') {
       ${r.content_hidden ? `<p class="small">🙈 ${esc(a('rp.hidden'))}</p>` : ''}
       ${r.details ? `<p class="small">💬 ${esc(r.details)}</p>` : ''}${r.admin_note ? `<p class="small muted">📝 ${esc(r.admin_note)}</p>` : ''}
       ${link(r) ? `<a class="small" target="_blank" href="${esc(link(r))}">${esc(a('rp.open'))} ↗</a>` : ''}
+      ${r.target_kind === 'chat' ? `<details class="rctx" data-ctx="${r.id}"><summary class="small">💬 ${esc(a('rp.ctx'))}</summary><div class="small muted">${esc(a('loading'))}</div></details>` : ''}
       <div class="form-btns">
         ${['post', 'comment', 'group'].includes(r.target_kind) && r.content != null ? `<button class="btn btn-sm btn-ghost" data-a="${r.content_hidden ? 'unhide' : 'hide'}">${esc(a(r.content_hidden ? 'rp.unhide' : 'rp.hide'))}</button>` : ''}
         ${r.target_kind === 'user' ? `<button class="btn btn-sm btn-ghost" data-a="hide">${esc(a('rp.clearProfile'))}</button>` : ''}
@@ -1025,6 +1026,15 @@ async function reportsPage(st = 'open') {
         ${r.status === 'open' ? `<button class="btn btn-sm btn-ghost" data-a="dismiss">✓ ${esc(a('rp.dismiss'))}</button>` : ''}
       </div></div>`).join('') || `<p class="notice ok">${esc(a('rp.none'))}</p>`}</div>`;
   (document.getElementById('rst') as HTMLSelectElement).addEventListener('change', (e) => reportsPage((e.target as HTMLSelectElement).value));
+  main().querySelectorAll<HTMLDetailsElement>('details[data-ctx]').forEach((dt) => dt.addEventListener('toggle', async () => {
+    if (!dt.open || dt.dataset.done) return; dt.dataset.done = '1';
+    const { data: rows, error: e2 } = await c.rpc('admin_chat_context', { report: dt.dataset.ctx });
+    const box = dt.querySelector('div')!;
+    if (e2) { box.textContent = errMsg(e2); return; }
+    box.classList.remove('muted');
+    box.innerHTML = ((rows ?? []) as any[]).map((m) => `<div class="${m.reported ? 'rq' : ''}"><span class="muted">${esc(new Date(m.created_at).toLocaleTimeString(L, { hour: '2-digit', minute: '2-digit' }))}</span> <b>@${esc(m.username ?? '?')}</b> ${esc(m.body)}</div>`).join('')
+      + `<p class="muted">${esc(a('rp.ctxKeep'))}</p>`;
+  }));
   main().querySelector('.rlist')!.addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (!b) return;
     const act = b.dataset.a!;

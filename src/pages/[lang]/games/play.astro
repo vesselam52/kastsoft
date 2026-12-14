@@ -13,7 +13,7 @@ const t = useT(lang);
   import { shareIt } from '../../../lib/share';
   import { sb, guestSb, setGameClient } from '../../../lib/supabase';
   import { t, esc, href, pageLang } from '../../../lib/lang';
-  import { gate, me as getMe, avatar, toast, giftDialog, tokensOn, errText, type Me } from '../../../lib/social';
+  import { gate, me as getMe, avatar, toast, giftDialog, tokensOn, errText, reportDialog, type Me } from '../../../lib/social';
   import { RoomCtl, gameErr, type Ctx, type Engine } from '../../../lib/games/core';
   import { chess } from '../../../lib/games/chess';
   import { tavla } from '../../../lib/games/tavla';
@@ -131,11 +131,13 @@ const t = useT(lang);
   async function chatLoad() {
     const { data } = await c.from('game_chat').select('id, user_id, body, created_at').eq('room_id', rid).order('id', { ascending: false }).limit(60);
     const box = document.getElementById('g-msgs')!;
+    if (!box.dataset.rep) { box.dataset.rep = '1'; box.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rep]'); if (b) reportDialog('chat', b.dataset.rep!, b.dataset.u); }); }
     box.innerHTML = (data ?? []).reverse().map(chatRow).join('') || `<p class="muted small">${esc(t('gm.chatEmpty'))}</p>`;
     box.scrollTop = box.scrollHeight;
   }
   const chatRow = (m: any) => { const p = ctl.players.find((x) => x.user_id === m.user_id);
-    return `<div class="gm-msg ${m.user_id === ctl.me.id ? 'me' : ''}"><b>${esc(p?.display_name || p?.username || '?')}</b> ${esc(m.body)}</div>`; };
+    const rep = m.user_id !== ctl.me.id && !isGuest ? `<button class="gm-rep" type="button" data-rep="${m.id}" data-u="${esc(m.user_id)}" title="${esc(t('soc.report'))}">⚑</button>` : '';
+    return `<div class="gm-msg ${m.user_id === ctl.me.id ? 'me' : ''}"><b>${esc(p?.display_name || p?.username || '?')}</b> ${esc(m.body)}${rep}</div>`; };
 
   // Telefonda yatay oyun: dik tutulunca uyarı, tam ekran + yön kilidi
   function rotateHint() {
