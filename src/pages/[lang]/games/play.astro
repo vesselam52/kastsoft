@@ -82,7 +82,7 @@ const t = useT(lang);
     const seats = Array.from({ length: g.seats }, (_, s) => ctl.players.find((p) => p.seat === s));
     const stt = r.state as any;
     const scoreOf = (p: any) => (Array.isArray(stt?.totals) && r.status === 'playing' ? stt.totals[p.seat] : p.score) ?? 0;
-    const top = Math.max(0, ...ctl.players.map(scoreOf));
+    const all = ctl.players.map(scoreOf); const top = new Set(all).size > 1 ? Math.max(0, ...all) : Infinity;
     const rnd = r.status === 'playing' ? (stt?.parti && stt?.rounds > 1 ? `${t('gm.ok.parti').replace('{n}', String(stt.parti)).replace('{m}', String(stt.rounds))}` : stt?.rounds > 1 ? `${t('gm.hand')} ${stt.round ?? 1}/${stt.rounds}` : stt?.target > 1 ? `${t('gm.tv.points')}: ${stt.target}` : '') : '';
     document.getElementById('g-seats')!.innerHTML = (rnd ? `<span class="chip rnd">🎯 ${esc(rnd)}</span>` : '') + seats.map((p, s) => `<div class="seat ${r.status === 'playing' && r.turn === s ? 'turn' : ''} ${p?.user_id === me.id ? 'me' : ''}">
       ${p ? (p.is_bot ? '<span class="av av-txt" style="width:36px;height:36px;background:#555">🤖</span>' : avatar(p, 36)) : '<span class="av av-txt empty" style="width:36px;height:36px">+</span>'}
