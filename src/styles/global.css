@@ -802,3 +802,10 @@ html { color-scheme: dark only; }
 .okey .finpad.drop-over, .okey .deck.drop-over, .okey .ind.drop-over { outline: 3px solid #ffd166; outline-offset: 3px; }
 .okey .finpad.pulse { animation: bpulse 1s infinite alternate; }
 @media (orientation: landscape) and (max-height: 540px) { .okey .finpad { width: 36px; height: 48px; font-size: 1rem; } .okey .finpad small { display: none; } }
+.seat .sc { min-width: 2rem; padding: .1rem .45rem; border-radius: 999px; background: rgba(255,255,255,.08); font-weight: 800; text-align: center; }
+.seat .sc.lead { background: rgba(255,209,102,.2); color: #ffd166; }
+.gm-seats .chip.rnd { align-self: center; font-weight: 700; }
+.gm-set { max-width: 360px; width: calc(100% - 2rem); color: inherit; display: flex; flex-direction: column; gap: .8rem; }
+.gm-set::backdrop { background: rgba(0,0,0,.55); }
+.gm-set label { display: flex; flex-direction: column; gap: .4rem; font-weight: 600; }
+.gm-set label.row { flex-direction: row; align-items: center; font-weight: 400; }

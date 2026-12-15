@@ -781,5 +781,14 @@
   "gm.ok.ciftOkey": "Pairs with okey discard",
   "gm.ok.normal": "Normal finish",
   "gm.ok.finPad": "Drop your last tile here to finish; your hand is checked",
-  "gm.ok.showInd": "Show indicator (+1)"
+  "gm.ok.showInd": "Show indicator (+1)",
+  "gm.settings": "Settings",
+  "gm.hand": "Hand",
+  "gm.setSaved": "Setting saved, everyone sees it.",
+  "gm.setLive": "You can change it mid-game; the new value applies right away.",
+  "gm.setHost": "You set up the table, so you choose the settings.",
+  "gm.setGuest": "Only the table's host can change settings.",
+  "gm.setNone": "This game has no hand/match setting.",
+  "gm.setVib": "Vibrate when it's my turn",
+  "gm.setClose": "Done"
 }

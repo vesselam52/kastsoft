@@ -781,5 +781,14 @@
   "gm.ok.ciftOkey": "Çiftle okey atarak",
   "gm.ok.normal": "Normal bitiş",
   "gm.ok.finPad": "Bitirmek için son taşını buraya bırak; elin kontrol edilir",
-  "gm.ok.showInd": "Göstergeyi göster (+1)"
+  "gm.ok.showInd": "Göstergeyi göster (+1)",
+  "gm.settings": "Ayarlar",
+  "gm.hand": "El",
+  "gm.setSaved": "Ayar kaydedildi, herkes görüyor.",
+  "gm.setLive": "Oyun sürerken de değiştirebilirsin; yeni değer bu oyuna hemen uygulanır.",
+  "gm.setHost": "Masayı sen kurdun, ayarları sen seçersin.",
+  "gm.setGuest": "Ayarları masayı kuran kişi değiştirir.",
+  "gm.setNone": "Bu oyunun el/parti ayarı yok.",
+  "gm.setVib": "Sıra bana gelince titret",
+  "gm.setClose": "Tamam"
 }

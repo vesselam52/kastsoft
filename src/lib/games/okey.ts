@@ -218,6 +218,17 @@ export const ROW = 14, SLOTS = ROW * 2;
 const orderKey = (room: string, seat: number) => `okey2_${room}_${seat}`;
 let dropSlot = -1;
 const save = (room: string, seat: number, slots: (string | null)[]) => localStorage.setItem(orderKey(room, seat), JSON.stringify(slots));
+/** x'i j yuvasına koyar; j doluysa aynı sıradaki taşlar en yakın boşluğa doğru kayıp yer açar */
+function insertAt(slots: (string | null)[], j: number, x: string): boolean {
+  if (!slots[j]) { slots[j] = x; return true; }
+  const r0 = Math.floor(j / ROW) * ROW, r1 = r0 + ROW - 1;
+  let e = -1;
+  for (let k = j + 1; k <= r1; k++) if (!slots[k]) { e = k; break; }
+  if (e >= 0) { for (let k = e; k > j; k--) slots[k] = slots[k - 1]; slots[j] = x; return true; }
+  for (let k = j - 1; k >= r0; k--) if (!slots[k]) { e = k; break; }
+  if (e >= 0) { for (let k = e; k < j; k++) slots[k] = slots[k + 1]; slots[j] = x; return true; }
+  return false;
+}
 function arrange(room: string, seat: number, hand: string[]): (string | null)[] {
   let saved: (string | null)[] = [];
   try { saved = JSON.parse(localStorage.getItem(orderKey(room, seat)) || '[]'); } catch { /* yok */ }
@@ -225,7 +236,8 @@ function arrange(room: string, seat: number, hand: string[]): (string | null)[] 
   const left = [...hand];
   saved.slice(0, SLOTS).forEach((x, i) => { if (!x) return; const k = left.indexOf(x); if (k >= 0) { slots[i] = x; left.splice(k, 1); } });
   for (const x of left) {
-    let i = dropSlot >= 0 && !slots[dropSlot] ? dropSlot : slots.indexOf(null);
+    if (dropSlot >= 0 && insertAt(slots, dropSlot, x)) { dropSlot = -1; continue; }
+    let i = slots.indexOf(null);
     dropSlot = -1; if (i < 0) i = 0;
     slots[i] = x;
   }
@@ -335,7 +347,7 @@ export const okey: Engine = {
         if (src.matches('[data-take]')) return act(() => ctx.rpc('okey_draw', { src: 'discard' }));
         const i = Number(src.dataset.i);
         if (sel === -1) sel = i; else if (sel === i) sel = -1;
-        else { [slots[sel], slots[i]] = [slots[i], slots[sel]]; save(ctx.room.id, ctx.view, slots); sel = -1; }
+        else { const x = slots[sel]!; slots[sel] = null; if (!insertAt(slots, i, x)) { slots[sel] = slots[i]; slots[i] = x; } save(ctx.room.id, ctx.view, slots); sel = -1; }
         rerender();
       },
       onDrop: (src, dst) => {
@@ -350,7 +362,10 @@ export const okey: Engine = {
         // ortaya (bitirme yeri, deste ya da gösterge) atılan taş: bitirme denemesi, el kontrol edilir
         if (dst.matches('[data-finishzone], .deck, .ind')) { if (canThrow) throwTile(i, true); return; }
         const j = Number(dst.dataset.slot); if (i === j) return;
-        [slots[i], slots[j]] = [slots[j], slots[i]]; save(ctx.room.id, ctx.view, slots); sel = -1; rerender();
+        // araya bırakılan taş: diğerleri kayıp yer açar (sıra doluysa yer değiştirir)
+        const x = slots[i]!; slots[i] = null;
+        if (!insertAt(slots, j, x)) { slots[i] = slots[j]; slots[j] = x; }
+        save(ctx.room.id, ctx.view, slots); sel = -1; rerender();
       },
     });
     root.addEventListener('click', (e) => {
