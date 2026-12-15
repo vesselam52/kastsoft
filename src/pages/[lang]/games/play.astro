@@ -87,7 +87,7 @@ const t = useT(lang);
       <span class="small"><b>${p ? esc(ctl.seatName(s)) : esc(t('gm.empty'))}</b></span>${r.status !== 'waiting' && p ? `<span class="sc ${p.score > 0 && p.score === top ? 'lead' : ''}" title="${esc(t('gm.score'))}">${p.score > 0 && p.score === top ? '👑 ' : ''}${p.score}</span>` : ''}
       ${p && p.user_id && p.user_id !== me.id && tokensOn() ? `<button class="icon-btn" data-gift="${p.user_id}" data-n="${esc(p.display_name || p.username || '')}" title="${esc(t('soc.gift'))}">🎁</button>` : ''}</div>`).join('');
     // Tahta
-    const old = document.getElementById('g-board')!; const board = old.cloneNode(false) as HTMLElement; old.replaceWith(board);
+    const old = document.getElementById('g-board')!; const board = old.cloneNode(false) as HTMLElement; board.className = 'gm-board'; old.replaceWith(board);   // bitiş efektleri yeni oyuna taşınmasın
     const ctrl = document.getElementById('g-ctrl')!;
     const isHost = r.host === me.id;
     if (!rounds || r.host !== me.id) rounds = Number(r.settings?.rounds) || ROUND_DEF[r.game] || 1;
