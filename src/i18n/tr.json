@@ -700,7 +700,7 @@
   "gm.ok.autoRun": "Otomatik per",
   "gm.ok.drawHint2": "Ortadaki desteden ya da soldakinin attığı taştan çek: dokun veya ıstakana sürükle.",
   "gm.ok.throwHint2": "Atmak istediğin taşı sağ alttaki atma yerine sürükle (ya da seçip At'a bas).",
-  "gm.ok.canFinish": "Elin bitmeye hazır! Parlayan taşı seç ve Bitir'e bas 🏁",
+  "gm.ok.canFinish": "Elin bitmeye hazır! Parlayan taşı ortadaki 🏁 yerine bırak ya da seçip Bitir'e bas",
   "gm.ok.dragHint": "Taşları sürükleyerek istediğin yere diz. Otomatik per düğmesi perleri senin için dizer.",
   "gm.tv.points": "Kaç sayılık maç?",
   "gm.tv.match": "{n} sayılık maç",
@@ -777,5 +777,9 @@
   "panel.pf.buys": "Alışveriş",
   "panel.pf.spent": "Tutar",
   "rep.shareDefault": "KastSoft'ta beğendiğim uygulama ve oyunlara göz at, ücretsiz dene:",
-  "soc.dmKeep": "Mesajlar 7 gün sonra kendiliğinden silinir. Rahatsız eden bir mesajın yanındaki ⚑ ile şikayet edebilirsin."
+  "soc.dmKeep": "Mesajlar 7 gün sonra kendiliğinden silinir. Rahatsız eden bir mesajın yanındaki ⚑ ile şikayet edebilirsin.",
+  "gm.ok.ciftOkey": "Çiftle okey atarak",
+  "gm.ok.normal": "Normal bitiş",
+  "gm.ok.finPad": "Bitirmek için son taşını buraya bırak; elin kontrol edilir",
+  "gm.ok.showInd": "Göstergeyi göster (+1)"
 }

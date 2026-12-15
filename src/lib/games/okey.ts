@@ -3,7 +3,7 @@ import { t, esc } from '../lang';
 import { gameErr, sleep, type Ctx, type Engine } from './core';
 import { enableDrag } from './drag';
 
-export interface OS { phase: 'draw' | 'discard' | 'roundEnd'; round?: number; rounds?: number; totals?: number[]; dealer?: number; last?: { seat: number; how: string; pts: number } | null; discards: string[][]; indicator: string; deck_count: number; first: number; result?: string; winner?: number; how?: string; drew?: string }
+export interface OS { phase: 'draw' | 'discard' | 'roundEnd'; round?: number; rounds?: number; totals?: number[]; dealer?: number; last?: { seat: number; how: string; pts: number } | null; discards: string[][]; indicator: string; deck_count: number; first: number; result?: string; winner?: number; how?: string; drew?: string; shown?: number[] }
 const COLORS = ['r', 'y', 'b', 'k'];
 const col = (x: string) => x[0];
 const num = (x: string) => Number(x.slice(1));
@@ -113,20 +113,22 @@ async function discard(ctx: Ctx, s: OS, seat: number, tile: string, finish = fal
       n.result = tops > 1 && rounds > 1 ? 'draw' : rounds === 1 && winner === null ? 'draw' : 'win';
       n.winner = rounds === 1 ? winner ?? undefined : totals.indexOf(top); n.how = how;
       const fin = totals.map((x, i) => ({ seat: i, result: (n.result === 'draw' ? (x === top ? 'draw' : 'loss') : i === n.winner ? 'win' : 'loss') as 'win' | 'draw' | 'loss',
-        points: i === n.winner && n.result === 'win' ? (rounds === 1 ? (pts >= 2 ? 20 : 10) : 10 + top * 2) : 0 }));
+        points: i === n.winner && n.result === 'win' ? (rounds === 1 ? (pts >= 4 ? 20 : 10) : 10 + top) : 0 }));
       if (rounds === 1 && winner === null) fin.forEach((f) => { f.result = 'draw'; f.points = 0; });
       return ctx.move(n, next, [tile], fin, scores);
     }
     n.phase = 'roundEnd';
     return ctx.move(n, seat, [tile], null, scores);   // aynı koltuk yeni eli dağıtır
   };
-  if (finish) {
-    const rest = [...hand]; rest.splice(rest.indexOf(tile), 1);
-    const how = handDone(rest, okey);
-    if (!how) { ctx.toast(t('gm.ok.notDone'), 'err'); return false; }
+  // Her atışta el kontrol edilir: kalan 14 taş bitikse el kendiliğinden biter.
+  // Puan: normal 2, okey atarak 4, çift 4, çiftle okey atarak 8.
+  const rest = [...hand]; rest.splice(rest.indexOf(tile), 1);
+  const how = handDone(rest, okey);
+  if (how) {
     const byOkey = tile === okey;
-    return endRound(seat, byOkey ? 'okey' : how, (how === 'cift' ? 2 : 1) * (byOkey ? 2 : 1));
+    return endRound(seat, how === 'cift' ? (byOkey ? 'ciftOkey' : 'cift') : (byOkey ? 'okey' : 'seri'), (how === 'cift' ? 4 : 2) * (byOkey ? 2 : 1));
   }
+  if (finish) { ctx.toast(t('gm.ok.notDone'), 'err'); return false; }
   if (s.deck_count <= 0) return endRound(null, 'draw', 0);
   return ctx.move(n, next, [tile]);
 }
@@ -264,7 +266,7 @@ export const okey: Engine = {
   status(ctx) {
     const s = ctx.room.state as OS;
     if (s.result === 'win' && (s.rounds ?? 1) > 1) return t('gm.matchWon').replace('{n}', ctx.seatName(s.winner!)) + ` · ${(s.totals ?? [])[s.winner!] ?? 0} ${t('gm.pts')}`;
-    if (s.result === 'win') return t('gm.ok.won').replace('{n}', ctx.seatName(s.winner!)) + (s.how === 'cift' ? ' · ' + t('gm.ok.cift') : s.how === 'okey' ? ' · ' + t('gm.ok.okeyFinish') : '');
+    if (s.result === 'win') return t('gm.ok.won').replace('{n}', ctx.seatName(s.winner!)) + (s.how ? ' · ' + howTxt(s.how) : '');
     if (s.result === 'draw') return (s.rounds ?? 1) > 1 ? t('gm.matchDraw') : t('gm.ok.draw');
     const r = (s.rounds ?? 1) > 1 ? t('gm.bt.round').replace('{n}', String(s.round ?? 1)).replace('{m}', String(s.rounds)) + ' · ' : '';
     if (s.phase === 'roundEnd') return r + (s.last ? t('gm.ok.won').replace('{n}', ctx.seatName(s.last.seat)) + ` (+${s.last.pts})` : t('gm.ok.draw'));
@@ -295,7 +297,8 @@ export const okey: Engine = {
       ${pile(leftSeat, 'p-left', canDraw ? 'data-take' : 'disabled')}
       ${pile((ctx.view + 2) % 4, 'p-top', 'disabled')}${pile((ctx.view + 1) % 4, 'p-right', 'disabled')}
       <div class="center"><div class="ind"><small>${esc(t('gm.ok.indicator'))}</small>${tileHtml(s.indicator, '', 'disabled')}</div>
-        <button class="deck ${canDraw ? 'can' : ''}" data-deck ${canDraw && s.deck_count > 0 ? '' : 'disabled'}><span class="tile back"></span><b>${s.deck_count}</b></button></div>
+        <button class="deck ${canDraw ? 'can' : ''}" data-deck ${canDraw && s.deck_count > 0 ? '' : 'disabled'}><span class="tile back"></span><b>${s.deck_count}</b></button>
+        ${canThrow ? `<div class="finpad ${done ? 'pulse' : ''}" data-finishzone title="${esc(t('gm.ok.finPad'))}">🏁<small>${esc(t('gm.ok.finish'))}</small></div>` : ''}</div>
       <div class="dpile p-me drop-throw ${canThrow ? 'can' : ''}" data-throwzone>${top(ctx.view) ? tileHtml(top(ctx.view)!, ok, 'disabled') : `<span class="tile empty">${canThrow ? '⬇' : ''}</span>`}</div>
     </div>
       <div class="istaka ${turn === ctx.view && playing ? 'turn' : ''}">${[0, 1].map((row) => `<div class="shelf">${slots.slice(row * ROW, row * ROW + ROW).map((x, k) => {
@@ -304,12 +307,14 @@ export const okey: Engine = {
       <div class="ok-act">
         <button class="btn btn-sm" data-auto="seri">✨ ${esc(t('gm.ok.autoRun'))}</button>
         <button class="btn btn-sm btn-ghost" data-auto="cift">👯 ${esc(t('gm.ok.sortPair'))}</button>
+        ${myTurn && !s.result && s.phase !== 'roundEnd' && hand.includes(s.indicator) && !(s.shown ?? []).includes(ctx.view) && !(s.discards[ctx.view] ?? []).length
+          ? `<button class="btn btn-sm btn-gold" data-show>🀄 ${esc(t('gm.ok.showInd'))}</button>` : ''}
         ${canThrow ? `<button class="btn btn-primary btn-sm" data-throw ${sel < 0 ? 'disabled' : ''}>⬇ ${esc(t('gm.ok.throw'))}</button>
           <button class="btn btn-sm btn-gold ${done ? 'pulse' : ''}" data-finish ${sel < 0 ? 'disabled' : ''}>🏁 ${esc(t('gm.ok.finish'))}</button>` : ''}
         <span class="muted small">${esc(canDraw ? t('gm.ok.drawHint2') : canThrow ? (done ? t('gm.ok.canFinish') : t('gm.ok.throwHint2')) : t('gm.ok.dragHint'))}</span>
       </div></div>`;
     if (s.phase === 'roundEnd') {
-      root0().insertAdjacentHTML('afterbegin', `<div class="ok-round">${s.last ? `🏁 <b>${esc(ctx.seatName(s.last.seat))}</b> ${esc(t('gm.ok.finished'))} <b>+${s.last.pts}</b>` : esc(t('gm.ok.draw'))}
+      root0().insertAdjacentHTML('afterbegin', `<div class="ok-round">${s.last ? `🏁 <b>${esc(ctx.seatName(s.last.seat))}</b> ${esc(t('gm.ok.finished'))} (${esc(howTxt(s.last.how))}) <b>+${s.last.pts}</b>` : esc(t('gm.ok.draw'))}
         <div class="small">${[0, 1, 2, 3].map((i) => `${esc(ctx.seatName(i))}: <b>${(s.totals ?? [])[i] ?? 0}</b>`).join(' · ')}</div><div class="muted small">${esc(t('gm.ok.nextHand'))}</div></div>`);
       if (ctx.controls(turn)) nextRound(ctx, s);
       return;
@@ -324,7 +329,7 @@ export const okey: Engine = {
     });
     enableDrag(root, {
       handle: '.slot .tile, [data-deck]:not([disabled]), [data-take]',
-      target: '.slot, [data-throwzone]',
+      target: '.slot, [data-throwzone], [data-finishzone], .okey .center .deck, .okey .center .ind',
       onTap: (src) => {
         if (src.matches('[data-deck]')) return act(() => ctx.rpc('okey_draw', { src: 'deck' }));
         if (src.matches('[data-take]')) return act(() => ctx.rpc('okey_draw', { src: 'discard' }));
@@ -342,6 +347,8 @@ export const okey: Engine = {
         }
         const i = Number(src.dataset.i);
         if (dst.matches('[data-throwzone]')) { if (canThrow) throwTile(i); return; }
+        // ortaya (bitirme yeri, deste ya da gösterge) atılan taş: bitirme denemesi, el kontrol edilir
+        if (dst.matches('[data-finishzone], .deck, .ind')) { if (canThrow) throwTile(i, true); return; }
         const j = Number(dst.dataset.slot); if (i === j) return;
         [slots[i], slots[j]] = [slots[j], slots[i]]; save(ctx.room.id, ctx.view, slots); sel = -1; rerender();
       },
@@ -350,6 +357,8 @@ export const okey: Engine = {
       const el = e.target as HTMLElement;
       const au = el.closest<HTMLElement>('[data-auto]');
       if (au) { const r = au.dataset.auto === 'seri' ? autoMelds(hand, ok) : autoPairs(hand, ok); save(ctx.room.id, ctx.view, layout(r.melds, r.rest)); sel = -1; return rerender(); }
+      if (el.closest('[data-show]')) return act(() => ctx.move({ ...s, shown: [...(s.shown ?? []), ctx.view],
+        totals: (s.totals ?? [0, 0, 0, 0]).map((x, i) => (i === ctx.view ? x + 1 : x)) }, turn));
       if (el.closest('[data-throw]') && sel >= 0) return throwTile(sel);
       if (el.closest('[data-finish]') && sel >= 0) return throwTile(sel, true);
     });
@@ -379,4 +388,5 @@ export const okey: Engine = {
     await discard(ctx, s, seat, scored[0]?.x ?? hand[0]);
   },
 };
+const howTxt = (h: string) => h === 'cift' ? t('gm.ok.cift') : h === 'okey' ? t('gm.ok.okeyFinish') : h === 'ciftOkey' ? t('gm.ok.ciftOkey') : t('gm.ok.normal');
 const isBot = (ctx: Ctx, seat: number) => { const p = ctx.players.find((x) => x.seat === seat); return !!p && (p.is_bot || p.left_game); };
