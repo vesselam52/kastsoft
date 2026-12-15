@@ -805,7 +805,7 @@
   "gm.ok.start": "Starting points for each match (5–20)",
   "gm.ok.othersDrop": "others lose {n}",
   "gm.ok.partiWon": "won the match",
-  "gm.autoMove": "15 seconds passed, the system played for you.",
+  "gm.autoMove": "30 seconds passed, the system played for you.",
   "gm.backTo": "Back to game:",
   "gm.tables": "Tables",
   "gm.table": "Table",

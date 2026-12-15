@@ -226,7 +226,7 @@ const t = useT(lang);
   document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-settings]')) openSettings(); });
 
   // ─── Hamle süresi: 15 sn içinde oynamayanın yerine sistem kurallara uygun bir hamle yapar ─
-  const TURN_SEC = 15;
+  const TURN_SEC = 30;
   let turnKey = '', turnAt = 0, autoVer = -1;
   function turnTimer() {
     const r = ctl?.room; let el = document.getElementById('g-timer');
