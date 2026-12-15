@@ -82,7 +82,7 @@ const t = useT(lang);
     const seats = Array.from({ length: g.seats }, (_, s) => ctl.players.find((p) => p.seat === s));
     const top = Math.max(0, ...ctl.players.map((p) => p.score || 0));
     const stt = r.state as any;
-    const rnd = r.status === 'playing' ? (stt?.rounds > 1 ? `${t('gm.hand')} ${stt.round ?? 1}/${stt.rounds}` : stt?.target > 1 ? `${t('gm.tv.points')}: ${stt.target}` : '') : '';
+    const rnd = r.status === 'playing' ? (stt?.parti && stt?.rounds > 1 ? `${t('gm.ok.parti').replace('{n}', String(stt.parti)).replace('{m}', String(stt.rounds))}` : stt?.rounds > 1 ? `${t('gm.hand')} ${stt.round ?? 1}/${stt.rounds}` : stt?.target > 1 ? `${t('gm.tv.points')}: ${stt.target}` : '') : '';
     document.getElementById('g-seats')!.innerHTML = (rnd ? `<span class="chip rnd">🎯 ${esc(rnd)}</span>` : '') + seats.map((p, s) => `<div class="seat ${r.status === 'playing' && r.turn === s ? 'turn' : ''} ${p?.user_id === me.id ? 'me' : ''}">
       ${p ? (p.is_bot ? '<span class="av av-txt" style="width:36px;height:36px;background:#555">🤖</span>' : avatar(p, 36)) : '<span class="av av-txt empty" style="width:36px;height:36px">+</span>'}
       <span class="small"><b>${p ? esc(ctl.seatName(s)) : esc(t('gm.empty'))}</b></span>${r.status !== 'waiting' && p ? `<span class="sc ${p.score > 0 && p.score === top ? 'lead' : ''}" title="${esc(t('gm.score'))}">${p.score > 0 && p.score === top ? '👑 ' : ''}${p.score}</span>` : ''}
@@ -95,8 +95,8 @@ const t = useT(lang);
     if (r.status === 'waiting') {
       const full = ctl.players.length >= g.seats;
       board.innerHTML = `<div class="card gm-wait"><h2>⏳ ${esc(t('gm.waitTitle'))}</h2><p class="muted">${esc(t(isHost ? 'gm.waitHost' : 'gm.waitGuest'))}</p>
-        ${ROUND_OPTS[r.game] ? (isHost ? `<label class="gm-rsel">${esc(t(r.game === 'tavla' ? 'gm.tv.points' : 'gm.bt.rounds'))} <select id="g-rounds">${ROUND_OPTS[r.game].map((x) => `<option ${x === rounds ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`
-          : `<p class="small">${esc(t(r.game === 'tavla' ? 'gm.tv.points' : 'gm.bt.rounds'))} <b>${rounds}</b></p>`) : ''}</div>`;
+        ${ROUND_OPTS[r.game] ? (isHost ? `<label class="gm-rsel">${esc(t(r.game === 'tavla' ? 'gm.tv.points' : r.game === 'okey' ? 'gm.ok.partis' : 'gm.bt.rounds'))} <select id="g-rounds">${ROUND_OPTS[r.game].map((x) => `<option ${x === rounds ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`
+          : `<p class="small">${esc(t(r.game === 'tavla' ? 'gm.tv.points' : r.game === 'okey' ? 'gm.ok.partis' : 'gm.bt.rounds'))} <b>${rounds}</b></p>`) : ''}</div>`;
       ctrl.innerHTML = isHost ? `${g.bots ? `<button class="btn btn-ghost" data-bot="1" ${full ? 'disabled' : ''}>🤖 ${esc(t('gm.addBot'))}</button>
           <button class="btn btn-ghost" data-bot="0" ${ctl.players.some((p) => p.is_bot) ? '' : 'disabled'}>➖ ${esc(t('gm.removeBot'))}</button>` : ''}
           <button class="btn btn-primary" data-start ${full ? '' : 'disabled'}>▶ ${esc(t('gm.start'))}</button> <button class="btn btn-ghost" data-leave>${esc(t('gm.leave'))}</button>`
@@ -170,14 +170,16 @@ const t = useT(lang);
     const r = ctl.room; const isHost = r.host === ctl.me.id; const opts = ROUND_OPTS[r.game];
     const st = r.state as any;
     const cur = Number(r.settings?.rounds) || st?.rounds || st?.target || ROUND_DEF[r.game] || 1;
-    const lbl = t(r.game === 'tavla' ? 'gm.tv.points' : 'gm.bt.rounds');
+    const lbl = t(r.game === 'tavla' ? 'gm.tv.points' : r.game === 'okey' ? 'gm.ok.partis' : 'gm.bt.rounds');
     const vib = localStorage.getItem('ks-vib') !== '0';
     document.getElementById('gm-set')?.remove();
     const d = document.createElement('dialog'); d.id = 'gm-set'; d.className = 'card gm-set';
     d.innerHTML = `<h3>⚙ ${esc(t('gm.settings'))} · ${esc(ctl.game.name[L] || ctl.game.name.tr)}</h3>
       ${opts ? `<label>${esc(lbl)}
         <div class="chips">${opts.map((x) => `<button type="button" class="chip" data-r="${x}" aria-pressed="${x === cur}" ${isHost ? '' : 'disabled'}>${x}</button>`).join('')}</div></label>
-        ${r.game === 'okey' ? `<label>${esc(t('gm.ok.okeyPts'))}
+        ${r.game === 'okey' ? `<label>${esc(t('gm.ok.start'))}
+          <select data-start-pts ${isHost ? '' : 'disabled'}>${Array.from({ length: 16 }, (_, k) => k + 5).map((x) => `<option ${x === (Number(r.settings?.start) || st?.start || 20) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          <label>${esc(t('gm.ok.okeyPts'))}
           <div class="chips">${[4, 5, 6, 8].map((x) => `<button type="button" class="chip" data-op="${x}" aria-pressed="${x === (Number(r.settings?.okeyPts) || st?.okeyPts || 4)}" ${isHost ? '' : 'disabled'}>${x}</button>`).join('')}</div></label>
           <p class="muted small">${esc(t('gm.ok.okeyPtsHint'))}</p>` : ''}
         <p class="muted small">${esc(t(isHost ? (r.status === 'playing' ? 'gm.setLive' : 'gm.setHost') : 'gm.setGuest'))}</p>` : `<p class="muted small">${esc(t('gm.setNone'))}</p>`}
@@ -194,6 +196,8 @@ const t = useT(lang);
       if (el.closest('[data-upd]')) { (el.closest('[data-upd]') as HTMLButtonElement).disabled = true; hardUpdate(); return; }
       if (el.closest('[data-close]') || el === d) d.close();
     });
+    const sp = d.querySelector<HTMLSelectElement>('[data-start-pts]');
+    if (sp) sp.onchange = () => saveRounds(cur, { start: Number(sp.value) });
     d.querySelector<HTMLInputElement>('[data-vib]')!.onchange = (e) => localStorage.setItem('ks-vib', (e.target as HTMLInputElement).checked ? '1' : '0');
     d.addEventListener('close', () => d.remove());
   }

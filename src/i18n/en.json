@@ -781,7 +781,7 @@
   "gm.ok.ciftOkey": "Pairs with okey discard",
   "gm.ok.normal": "Normal finish",
   "gm.ok.finPad": "Drop your last tile here to finish; your hand is checked. Drop the okey here to finish with the okey.",
-  "gm.ok.showInd": "Show indicator (+1)",
+  "gm.ok.showInd": "Show indicator (others lose 1)",
   "gm.settings": "Settings",
   "gm.hand": "Hand",
   "gm.setSaved": "Setting saved, everyone sees it.",
@@ -796,7 +796,13 @@
   "gm.fx.handWon": "won the hand",
   "gm.fx.handOver": "Hand over",
   "gm.ok.okeyPts": "Points for finishing with the okey",
-  "gm.ok.okeyPtsHint": "Normal finish 2, pairs 4 points. Pairs finished by discarding the okey: twice the okey points.",
+  "gm.ok.okeyPtsHint": "Everyone except the finisher loses points: 2 for a normal finish, 4 for pairs, twice the okey points for pairs with the okey. Showing the indicator costs the others 1. When someone hits 0 the match ends and the highest score wins it.",
   "gm.upd": "Update game",
-  "gm.updHint": "Loads the latest version now. The game continues where it left off."
+  "gm.updHint": "Loads the latest version now. The game continues where it left off.",
+  "gm.ok.partis": "How many matches?",
+  "gm.ok.parti": "Match {n}/{m}",
+  "gm.ok.partiN": "matches",
+  "gm.ok.start": "Starting points for each match (5–20)",
+  "gm.ok.othersDrop": "others lose {n}",
+  "gm.ok.partiWon": "won the match"
 }

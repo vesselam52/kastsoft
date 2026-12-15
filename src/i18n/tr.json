@@ -781,7 +781,7 @@
   "gm.ok.ciftOkey": "Çiftle okey atarak",
   "gm.ok.normal": "Normal bitiş",
   "gm.ok.finPad": "Bitirmek için son taşını buraya bırak; elin kontrol edilir. Okeyi buraya atarsan okeyle bitersin.",
-  "gm.ok.showInd": "Göstergeyi göster (+1)",
+  "gm.ok.showInd": "Göstergeyi göster (diğerleri 1 düşer)",
   "gm.settings": "Ayarlar",
   "gm.hand": "El",
   "gm.setSaved": "Ayar kaydedildi, herkes görüyor.",
@@ -796,7 +796,13 @@
   "gm.fx.handWon": "eli kazandı",
   "gm.fx.handOver": "El bitti",
   "gm.ok.okeyPts": "Okeyle bitiş kaç puan?",
-  "gm.ok.okeyPtsHint": "Normal bitiş 2, çift bitiş 4 puan. Çiftle okey atarak bitiş, okey puanının 2 katı.",
+  "gm.ok.okeyPtsHint": "Eli bitiren dışındakiler düşer: normal bitişte 2, çift bitişte 4. Çiftle okey atarak bitişte okey puanının 2 katı. Göstergeyi gösteren için diğerleri 1 düşer. Biri 0'a inince parti biter, en yüksek puanlı partiyi alır.",
   "gm.upd": "Oyunu güncelle",
-  "gm.updHint": "En son sürümü hemen yükler. Oyun kaldığı yerden devam eder."
+  "gm.updHint": "En son sürümü hemen yükler. Oyun kaldığı yerden devam eder.",
+  "gm.ok.partis": "Kaç parti oynansın?",
+  "gm.ok.parti": "Parti {n}/{m}",
+  "gm.ok.partiN": "parti",
+  "gm.ok.start": "Her parti kaç sayıdan düşsün? (5–20)",
+  "gm.ok.othersDrop": "diğerleri {n} düştü",
+  "gm.ok.partiWon": "partiyi aldı"
 }
