@@ -823,3 +823,9 @@ html { color-scheme: dark only; }
 @keyframes fxFall { to { transform: translateY(110vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { .gm-scatter * , .gm-burst, .gm-burst * { animation: none !important; } }
 .gm-set .gm-upd { display: flex; flex-direction: column; gap: .25rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.gm-timer { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: .35rem; padding: .25rem .7rem; border-radius: 999px; background: rgba(15,20,40,.9); border: 1px solid var(--line); font-size: .85rem; pointer-events: none; }
+.gm-timer b { font-size: 1rem; min-width: 1.3rem; text-align: center; }
+.gm-timer span { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+.gm-timer.mine { border-color: #ffd166; }
+.gm-timer.warn { border-color: var(--accent); color: #ff8a7a; animation: bpulse .5s infinite alternate; }
+body.in-game .gm-timer { top: 6px; }
