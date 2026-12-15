@@ -796,5 +796,7 @@
   "gm.fx.handWon": "won the hand",
   "gm.fx.handOver": "Hand over",
   "gm.ok.okeyPts": "Points for finishing with the okey",
-  "gm.ok.okeyPtsHint": "Normal finish 2, pairs 4 points. Pairs finished by discarding the okey: twice the okey points."
+  "gm.ok.okeyPtsHint": "Normal finish 2, pairs 4 points. Pairs finished by discarding the okey: twice the okey points.",
+  "gm.upd": "Update game",
+  "gm.updHint": "Loads the latest version now. The game continues where it left off."
 }

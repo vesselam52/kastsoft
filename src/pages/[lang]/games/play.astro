@@ -11,6 +11,7 @@ const t = useT(lang);
 </Base>
 <script>
   import { shareIt } from '../../../lib/share';
+  import { hardUpdate } from '../../../lib/update';
   import { sb, guestSb, setGameClient } from '../../../lib/supabase';
   import { t, esc, href, pageLang } from '../../../lib/lang';
   import { gate, me as getMe, avatar, toast, giftDialog, tokensOn, errText, reportDialog, type Me } from '../../../lib/social';
@@ -181,6 +182,7 @@ const t = useT(lang);
           <p class="muted small">${esc(t('gm.ok.okeyPtsHint'))}</p>` : ''}
         <p class="muted small">${esc(t(isHost ? (r.status === 'playing' ? 'gm.setLive' : 'gm.setHost') : 'gm.setGuest'))}</p>` : `<p class="muted small">${esc(t('gm.setNone'))}</p>`}
       <label class="row"><input type="checkbox" data-vib ${vib ? 'checked' : ''}> ${esc(t('gm.setVib'))}</label>
+      <div class="gm-upd"><button type="button" class="btn btn-ghost btn-sm" data-upd>🔄 ${esc(t('gm.upd'))}</button><span class="muted small">${esc(t('gm.updHint'))}</span></div>
       <div class="row" style="justify-content:flex-end"><button class="btn btn-primary btn-sm" data-close>${esc(t('gm.setClose'))}</button></div>`;
     document.body.appendChild(d); d.showModal();
     d.addEventListener('click', (e) => {
@@ -189,6 +191,7 @@ const t = useT(lang);
       if (b && isHost) { d.querySelectorAll('[data-r]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); saveRounds(Number(b.dataset.r)); }
       const op = el.closest<HTMLElement>('[data-op]');
       if (op && isHost) { d.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', String(x === op))); saveRounds(cur, { okeyPts: Number(op.dataset.op) }); }
+      if (el.closest('[data-upd]')) { (el.closest('[data-upd]') as HTMLButtonElement).disabled = true; hardUpdate(); return; }
       if (el.closest('[data-close]') || el === d) d.close();
     });
     d.querySelector<HTMLInputElement>('[data-vib]')!.onchange = (e) => localStorage.setItem('ks-vib', (e.target as HTMLInputElement).checked ? '1' : '0');

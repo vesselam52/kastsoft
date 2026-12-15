@@ -822,3 +822,4 @@ html { color-scheme: dark only; }
 @keyframes fxBounce { to { transform: translateY(-8px) scale(1.08); } }
 @keyframes fxFall { to { transform: translateY(110vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { .gm-scatter * , .gm-burst, .gm-burst * { animation: none !important; } }
+.gm-set .gm-upd { display: flex; flex-direction: column; gap: .25rem; padding-top: .6rem; border-top: 1px solid var(--line); }

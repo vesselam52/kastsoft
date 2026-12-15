@@ -28,3 +28,11 @@ export function watchUpdates() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   navigator.serviceWorker?.addEventListener('controllerchange', () => { /* yeni sw devraldı */ });
 }
+
+/** Önbelleği temizleyip sayfayı en son sürümle yeniden açar (oyun sunucuda kayıtlı, kaldığı yerden devam eder). */
+export async function hardUpdate() {
+  try { for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) await r.update().catch(() => {}); } catch { /* yok */ }
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* yok */ }
+  const u = new URL(location.href); u.searchParams.set('u', String(Date.now()));
+  location.replace(u.toString());
+}
