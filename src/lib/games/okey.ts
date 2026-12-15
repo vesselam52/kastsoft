@@ -3,7 +3,7 @@ import { t, esc } from '../lang';
 import { gameErr, sleep, type Ctx, type Engine } from './core';
 import { enableDrag } from './drag';
 
-export interface OS { phase: 'draw' | 'discard' | 'roundEnd'; round?: number; rounds?: number; totals?: number[]; dealer?: number; last?: { seat: number; how: string; pts: number } | null; discards: string[][]; indicator: string; deck_count: number; first: number; result?: string; winner?: number; how?: string; drew?: string; shown?: number[] }
+export interface OS { phase: 'draw' | 'discard' | 'roundEnd'; round?: number; rounds?: number; totals?: number[]; dealer?: number; last?: { seat: number; how: string; pts: number } | null; discards: string[][]; indicator: string; deck_count: number; first: number; result?: string; winner?: number; how?: string; drew?: string; shown?: number[]; okeyPts?: number }
 const COLORS = ['r', 'y', 'b', 'k'];
 const col = (x: string) => x[0];
 const num = (x: string) => Number(x.slice(1));
@@ -120,15 +120,17 @@ async function discard(ctx: Ctx, s: OS, seat: number, tile: string, finish = fal
     n.phase = 'roundEnd';
     return ctx.move(n, seat, [tile], null, scores);   // aynı koltuk yeni eli dağıtır
   };
-  // Her atışta el kontrol edilir: kalan 14 taş bitikse el kendiliğinden biter.
-  // Puan: normal 2, okey atarak 4, çift 4, çiftle okey atarak 8.
-  const rest = [...hand]; rest.splice(rest.indexOf(tile), 1);
-  const how = handDone(rest, okey);
-  if (how) {
-    const byOkey = tile === okey;
-    return endRound(seat, how === 'cift' ? (byOkey ? 'ciftOkey' : 'cift') : (byOkey ? 'okey' : 'seri'), (how === 'cift' ? 4 : 2) * (byOkey ? 2 : 1));
+  // Bitirmek isteyen taşı ortadaki 🏁 yerine atar; el orada kontrol edilir.
+  // Normal atma yerine atılan taş, el bitik olsa bile oyunu sürdürür (okeyle bitmeyi beklemek için).
+  // Puan: normal 2, çift 4, okey atarak = ayar (varsayılan 4), çiftle okey atarak = okey puanının 2 katı.
+  if (finish) {
+    const rest = [...hand]; rest.splice(rest.indexOf(tile), 1);
+    const how = handDone(rest, okey);
+    if (!how) { ctx.toast(t('gm.ok.notDone'), 'err'); return false; }
+    const byOkey = tile === okey; const op = s.okeyPts ?? 4;
+    return endRound(seat, how === 'cift' ? (byOkey ? 'ciftOkey' : 'cift') : (byOkey ? 'okey' : 'seri'),
+      how === 'cift' ? (byOkey ? op * 2 : 4) : (byOkey ? op : 2));
   }
-  if (finish) { ctx.toast(t('gm.ok.notDone'), 'err'); return false; }
   if (s.deck_count <= 0) return endRound(null, 'draw', 0);
   return ctx.move(n, next, [tile]);
 }
@@ -270,11 +272,11 @@ async function nextRound(ctx: Ctx, s: OS) {
   redealing.add(ctx.room.version);
   await sleep(3500);
   const d = ((s.dealer ?? ctx.room.turn) + 1) % 4;
-  await ctx.redeal({ phase: 'discard', discards: [[], [], [], []], round: (s.round ?? 1) + 1, rounds: s.rounds, totals: s.totals, first: s.first, dealer: d, last: null }, d);
+  await ctx.redeal({ phase: 'discard', discards: [[], [], [], []], round: (s.round ?? 1) + 1, rounds: s.rounds, totals: s.totals, first: s.first, dealer: d, last: null, okeyPts: s.okeyPts }, d);
 }
 
 export const okey: Engine = {
-  init: (_n, settings) => ({ phase: 'discard', discards: [[], [], [], []], rounds: Math.min(Math.max(Number(settings?.rounds) || 1, 1), 15), totals: [0, 0, 0, 0] }),
+  init: (_n, settings) => ({ phase: 'discard', discards: [[], [], [], []], rounds: Math.min(Math.max(Number(settings?.rounds) || 1, 1), 15), totals: [0, 0, 0, 0], okeyPts: Math.min(Math.max(Number(settings?.okeyPts) || 4, 2), 10) }),
   status(ctx) {
     const s = ctx.room.state as OS;
     if (s.result === 'win' && (s.rounds ?? 1) > 1) return t('gm.matchWon').replace('{n}', ctx.seatName(s.winner!)) + ` · ${(s.totals ?? [])[s.winner!] ?? 0} ${t('gm.pts')}`;

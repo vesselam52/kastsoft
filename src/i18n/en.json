@@ -700,7 +700,7 @@
   "gm.ok.autoRun": "Auto-arrange",
   "gm.ok.drawHint2": "Draw from the deck or the tile your left neighbour discarded: tap it or drag it onto your rack.",
   "gm.ok.throwHint2": "Drag the tile you want to discard onto the discard spot at the bottom right (or select it and press Discard).",
-  "gm.ok.canFinish": "Your hand can finish! Drop the glowing tile on the 🏁 spot in the middle or select it and press Finish",
+  "gm.ok.canFinish": "Your hand can finish! Drop the tile on the 🏁 spot in the middle to finish. Discarding normally keeps the game going (you can wait to finish with the okey).",
   "gm.ok.dragHint": "Drag tiles to arrange them anywhere. Auto-arrange groups your sets for you.",
   "gm.tv.points": "Match to how many points?",
   "gm.tv.match": "Match to {n}",
@@ -780,7 +780,7 @@
   "soc.dmKeep": "Messages are deleted automatically after 7 days. Use ⚑ next to a message to report it.",
   "gm.ok.ciftOkey": "Pairs with okey discard",
   "gm.ok.normal": "Normal finish",
-  "gm.ok.finPad": "Drop your last tile here to finish; your hand is checked",
+  "gm.ok.finPad": "Drop your last tile here to finish; your hand is checked. Drop the okey here to finish with the okey.",
   "gm.ok.showInd": "Show indicator (+1)",
   "gm.settings": "Settings",
   "gm.hand": "Hand",
@@ -794,5 +794,7 @@
   "gm.fx.over": "Game over!",
   "gm.fx.won": "won",
   "gm.fx.handWon": "won the hand",
-  "gm.fx.handOver": "Hand over"
+  "gm.fx.handOver": "Hand over",
+  "gm.ok.okeyPts": "Points for finishing with the okey",
+  "gm.ok.okeyPtsHint": "Normal finish 2, pairs 4 points. Pairs finished by discarding the okey: twice the okey points."
 }

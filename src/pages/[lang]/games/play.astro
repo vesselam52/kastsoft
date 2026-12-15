@@ -160,8 +160,8 @@ const t = useT(lang);
   }
 
   // ─── Masadaki ayarlar: oyundan kalkmadan değiştirilebilir ───────────────
-  async function saveRounds(n: number) {
-    const { error } = await c.rpc('game_settings', { r: rid, s: { rounds: n } });
+  async function saveRounds(n: number, extra: Record<string, number> = {}) {
+    const { error } = await c.rpc('game_settings', { r: rid, s: { rounds: n, ...extra } });
     if (error) return toast(gameErr(error), 'err');
     rounds = n; await ctl.load(); draw(); toast(t('gm.setSaved'), 'ok');
   }
@@ -176,6 +176,9 @@ const t = useT(lang);
     d.innerHTML = `<h3>⚙ ${esc(t('gm.settings'))} · ${esc(ctl.game.name[L] || ctl.game.name.tr)}</h3>
       ${opts ? `<label>${esc(lbl)}
         <div class="chips">${opts.map((x) => `<button type="button" class="chip" data-r="${x}" aria-pressed="${x === cur}" ${isHost ? '' : 'disabled'}>${x}</button>`).join('')}</div></label>
+        ${r.game === 'okey' ? `<label>${esc(t('gm.ok.okeyPts'))}
+          <div class="chips">${[4, 5, 6, 8].map((x) => `<button type="button" class="chip" data-op="${x}" aria-pressed="${x === (Number(r.settings?.okeyPts) || st?.okeyPts || 4)}" ${isHost ? '' : 'disabled'}>${x}</button>`).join('')}</div></label>
+          <p class="muted small">${esc(t('gm.ok.okeyPtsHint'))}</p>` : ''}
         <p class="muted small">${esc(t(isHost ? (r.status === 'playing' ? 'gm.setLive' : 'gm.setHost') : 'gm.setGuest'))}</p>` : `<p class="muted small">${esc(t('gm.setNone'))}</p>`}
       <label class="row"><input type="checkbox" data-vib ${vib ? 'checked' : ''}> ${esc(t('gm.setVib'))}</label>
       <div class="row" style="justify-content:flex-end"><button class="btn btn-primary btn-sm" data-close>${esc(t('gm.setClose'))}</button></div>`;
@@ -184,6 +187,8 @@ const t = useT(lang);
       const el = e.target as HTMLElement;
       const b = el.closest<HTMLElement>('[data-r]');
       if (b && isHost) { d.querySelectorAll('[data-r]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); saveRounds(Number(b.dataset.r)); }
+      const op = el.closest<HTMLElement>('[data-op]');
+      if (op && isHost) { d.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', String(x === op))); saveRounds(cur, { okeyPts: Number(op.dataset.op) }); }
       if (el.closest('[data-close]') || el === d) d.close();
     });
     d.querySelector<HTMLInputElement>('[data-vib]')!.onchange = (e) => localStorage.setItem('ks-vib', (e.target as HTMLInputElement).checked ? '1' : '0');

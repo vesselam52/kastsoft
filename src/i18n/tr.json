@@ -700,7 +700,7 @@
   "gm.ok.autoRun": "Otomatik per",
   "gm.ok.drawHint2": "Ortadaki desteden ya da soldakinin attığı taştan çek: dokun veya ıstakana sürükle.",
   "gm.ok.throwHint2": "Atmak istediğin taşı sağ alttaki atma yerine sürükle (ya da seçip At'a bas).",
-  "gm.ok.canFinish": "Elin bitmeye hazır! Parlayan taşı ortadaki 🏁 yerine bırak ya da seçip Bitir'e bas",
+  "gm.ok.canFinish": "Elin bitmeye hazır! Bitirmek için taşı ortadaki 🏁 yerine bırak. Normal yere atarsan oyun devam eder (okeyle bitmeyi bekleyebilirsin).",
   "gm.ok.dragHint": "Taşları sürükleyerek istediğin yere diz. Otomatik per düğmesi perleri senin için dizer.",
   "gm.tv.points": "Kaç sayılık maç?",
   "gm.tv.match": "{n} sayılık maç",
@@ -780,7 +780,7 @@
   "soc.dmKeep": "Mesajlar 7 gün sonra kendiliğinden silinir. Rahatsız eden bir mesajın yanındaki ⚑ ile şikayet edebilirsin.",
   "gm.ok.ciftOkey": "Çiftle okey atarak",
   "gm.ok.normal": "Normal bitiş",
-  "gm.ok.finPad": "Bitirmek için son taşını buraya bırak; elin kontrol edilir",
+  "gm.ok.finPad": "Bitirmek için son taşını buraya bırak; elin kontrol edilir. Okeyi buraya atarsan okeyle bitersin.",
   "gm.ok.showInd": "Göstergeyi göster (+1)",
   "gm.settings": "Ayarlar",
   "gm.hand": "El",
@@ -794,5 +794,7 @@
   "gm.fx.over": "Oyun bitti!",
   "gm.fx.won": "kazandı",
   "gm.fx.handWon": "eli kazandı",
-  "gm.fx.handOver": "El bitti"
+  "gm.fx.handOver": "El bitti",
+  "gm.ok.okeyPts": "Okeyle bitiş kaç puan?",
+  "gm.ok.okeyPtsHint": "Normal bitiş 2, çift bitiş 4 puan. Çiftle okey atarak bitiş, okey puanının 2 katı."
 }
