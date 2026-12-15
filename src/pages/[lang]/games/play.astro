@@ -140,6 +140,7 @@ const t = useT(lang);
       const seat = s.last?.seat ?? s.gameEnd?.seat;
       big = '🏁'; who = seat != null ? `${ctl.seatName(seat)} ${t('gm.fx.handWon')}` : t('gm.fx.handOver');
     }
+    if (key && (s?.gameEnd?.mars || s?.mars)) who += ` · ${t('gm.tv.mars')} (+2)`;
     if (r.status === 'finished') board.classList.add('gm-done');
     if (!key) { lastEnd = ''; return; }
     if (lastEnd === null) { lastEnd = key; return; }   // sayfa açılışında tekrar oynatma
