@@ -80,12 +80,13 @@ const t = useT(lang);
     document.body.classList.toggle('my-turn', mine2);
     // Koltuklar
     const seats = Array.from({ length: g.seats }, (_, s) => ctl.players.find((p) => p.seat === s));
-    const top = Math.max(0, ...ctl.players.map((p) => p.score || 0));
     const stt = r.state as any;
+    const scoreOf = (p: any) => (Array.isArray(stt?.totals) && r.status === 'playing' ? stt.totals[p.seat] : p.score) ?? 0;
+    const top = Math.max(0, ...ctl.players.map(scoreOf));
     const rnd = r.status === 'playing' ? (stt?.parti && stt?.rounds > 1 ? `${t('gm.ok.parti').replace('{n}', String(stt.parti)).replace('{m}', String(stt.rounds))}` : stt?.rounds > 1 ? `${t('gm.hand')} ${stt.round ?? 1}/${stt.rounds}` : stt?.target > 1 ? `${t('gm.tv.points')}: ${stt.target}` : '') : '';
     document.getElementById('g-seats')!.innerHTML = (rnd ? `<span class="chip rnd">🎯 ${esc(rnd)}</span>` : '') + seats.map((p, s) => `<div class="seat ${r.status === 'playing' && r.turn === s ? 'turn' : ''} ${p?.user_id === me.id ? 'me' : ''}">
       ${p ? (p.is_bot ? '<span class="av av-txt" style="width:36px;height:36px;background:#555">🤖</span>' : avatar(p, 36)) : '<span class="av av-txt empty" style="width:36px;height:36px">+</span>'}
-      <span class="small"><b>${p ? esc(ctl.seatName(s)) : esc(t('gm.empty'))}</b></span>${r.status !== 'waiting' && p ? `<span class="sc ${p.score > 0 && p.score === top ? 'lead' : ''}" title="${esc(t('gm.score'))}">${p.score > 0 && p.score === top ? '👑 ' : ''}${p.score}</span>` : ''}
+      <span class="small"><b>${p ? esc(ctl.seatName(s)) : esc(t('gm.empty'))}</b></span>${r.status !== 'waiting' && p ? ((sc: number) => `<span class="sc ${sc > 0 && sc === top ? 'lead' : ''}" title="${esc(t('gm.score'))}">${sc > 0 && sc === top ? '👑 ' : ''}${sc}</span>`)(scoreOf(p)) : ''}
       ${p && p.user_id && p.user_id !== me.id && tokensOn() ? `<button class="icon-btn" data-gift="${p.user_id}" data-n="${esc(p.display_name || p.username || '')}" title="${esc(t('soc.gift'))}">🎁</button>` : ''}</div>`).join('');
     // Tahta
     const old = document.getElementById('g-board')!; const board = old.cloneNode(false) as HTMLElement; board.className = 'gm-board'; old.replaceWith(board);   // bitiş efektleri yeni oyuna taşınmasın
