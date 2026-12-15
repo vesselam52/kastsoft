@@ -126,6 +126,17 @@ import { BUILD_ID } from '../lib/build';
     // Telefona kurulabilir uygulama
     initPwa();
     import('../lib/update').then((m) => m.watchUpdates());
+    // Süren bir oyun varsa (başka sayfaya geçilmişse) "Oyuna dön" düğmesi
+    import('../lib/lang').then(({ t, esc }) => {
+      try {
+        const gm = JSON.parse(localStorage.getItem('ks-game') || 'null');
+        if (!gm?.u || location.pathname.includes('/games/play') || Date.now() - gm.ts > 3 * 3600e3) return;
+        const a = document.createElement('div'); a.className = 'back-game';
+        a.innerHTML = `<a href="${esc(gm.u)}">🎮 ${esc(t('gm.backTo'))} <b>${esc(gm.n)}</b></a><button aria-label="×">×</button>`;
+        a.querySelector('button')!.onclick = () => { localStorage.removeItem('ks-game'); a.remove(); };
+        document.body.appendChild(a);
+      } catch { /* yok */ }
+    });
     import('../lib/share').then((m) => m.initShare());
     const refreshApp = () => {
       const inApp = isStandalone();

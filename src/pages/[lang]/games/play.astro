@@ -121,6 +121,12 @@ const t = useT(lang);
       ctl.runBots(engine, () => ctx(document.getElementById('g-board')!));
     }
     endFx(board);
+    // Başka sayfaya geçen oyuncu her sayfada "Oyuna dön" düğmesini görsün
+    try {
+      const seated = ctl.players.find((p) => p.user_id === me.id && !p.is_bot);
+      if (r.status !== 'finished' && seated) localStorage.setItem('ks-game', JSON.stringify({ u: location.pathname + location.search, n: `${g.icon} ${g.name[L] || g.name.tr}`, ts: Date.now() }));
+      else if (JSON.parse(localStorage.getItem('ks-game') || '{}').u?.includes(r.id)) localStorage.removeItem('ks-game');
+    } catch { /* yok */ }
   }
 
   // ─── Bitiş animasyonu: taşlar/kartlar dağılır, kazanan büyük gösterilir ─

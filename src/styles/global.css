@@ -834,3 +834,6 @@ body.in-game .gm-timer { top: 6px; }
 .bar-in { gap: 0; padding: 0; min-width: 0; }
 .bar-in .chip-c { width: min(34px, 94%); flex: none; }
 .bar-in .chip-c + .chip-c { margin-top: -35%; }
+.back-game { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: .3rem; padding: .35rem .4rem .35rem .9rem; border-radius: 999px; background: var(--accent, #ff5b45); color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.45); animation: bpulse 1.2s infinite alternate; }
+.back-game a { color: #fff; text-decoration: none; font-weight: 600; white-space: nowrap; }
+.back-game button { border: 0; background: rgba(0,0,0,.25); color: #fff; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; }

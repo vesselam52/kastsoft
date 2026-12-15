@@ -805,5 +805,6 @@
   "gm.ok.start": "Her parti kaç sayıdan düşsün? (5–20)",
   "gm.ok.othersDrop": "diğerleri {n} düştü",
   "gm.ok.partiWon": "partiyi aldı",
-  "gm.autoMove": "15 saniye doldu, senin yerine sistem oynadı."
+  "gm.autoMove": "15 saniye doldu, senin yerine sistem oynadı.",
+  "gm.backTo": "Oyuna dön:"
 }
