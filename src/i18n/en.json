@@ -790,5 +790,9 @@
   "gm.setGuest": "Only the table's host can change settings.",
   "gm.setNone": "This game has no hand/match setting.",
   "gm.setVib": "Vibrate when it's my turn",
-  "gm.setClose": "Done"
+  "gm.setClose": "Done",
+  "gm.fx.over": "Game over!",
+  "gm.fx.won": "won",
+  "gm.fx.handWon": "won the hand",
+  "gm.fx.handOver": "Hand over"
 }

@@ -118,6 +118,45 @@ const t = useT(lang);
       }
       ctl.runBots(engine, () => ctx(document.getElementById('g-board')!));
     }
+    endFx(board);
+  }
+
+  // ─── Bitiş animasyonu: taşlar/kartlar dağılır, kazanan büyük gösterilir ─
+  let lastEnd: string | null = null;
+  function endFx(board: HTMLElement) {
+    const r = ctl.room; const s = r.state as any;
+    let key = '', big = '', who = '';
+    if (r.status === 'finished') {
+      key = 'F' + r.id + r.version;
+      const res = (Array.isArray(r.result) ? r.result : []) as any[];
+      const w = res.filter((x) => x.result === 'win');
+      const mine = res.find((x) => x.seat === ctl.mySeat());
+      big = mine?.result === 'win' ? '🏆' : w.length ? '🏁' : '🤝';
+      who = w.length ? `${w.map((x) => ctl.seatName(x.seat)).join(', ')} ${t('gm.fx.won')}` : t('gm.draw');
+    } else if (r.status === 'playing' && (s?.phase === 'roundEnd' || s?.gameEnd)) {
+      key = `R${r.id}:${s.round ?? s.game ?? 0}`;
+      const seat = s.last?.seat ?? s.gameEnd?.seat;
+      big = '🏁'; who = seat != null ? `${ctl.seatName(seat)} ${t('gm.fx.handWon')}` : t('gm.fx.handOver');
+    }
+    if (r.status === 'finished') board.classList.add('gm-done');
+    if (!key) { lastEnd = ''; return; }
+    if (lastEnd === null) { lastEnd = key; return; }   // sayfa açılışında tekrar oynatma
+    if (key === lastEnd) return;
+    lastEnd = key;
+    board.classList.add('gm-scatter');
+    board.querySelectorAll<HTMLElement>('.tile, .pcard, .pc, .chip-c, .die').forEach((el, i) => {
+      const a = (i * 137.5) % 360 * Math.PI / 180, d = 160 + (i * 53) % 220;
+      el.style.setProperty('--fx', `${Math.cos(a) * d}px`); el.style.setProperty('--fy', `${Math.sin(a) * d}px`);
+      el.style.setProperty('--fr', `${((i * 97) % 540) - 270}deg`); el.style.animationDelay = `${(i % 12) * 25}ms`;
+    });
+    document.querySelector('.gm-burst')?.remove();
+    const o = document.createElement('div'); o.className = 'gm-burst' + (r.status === 'finished' ? ' final' : '');
+    o.innerHTML = `<div class="b-in"><div class="b-ic">${big}</div><b>${esc(r.status === 'finished' ? t('gm.fx.over') : t('gm.fx.handOver'))}</b><span>${esc(who)}</span></div>`
+      + Array.from({ length: 24 }, (_, i) => `<i style="--x:${(i * 41) % 100}vw;--d:${(i % 6) * 0.15}s;--c:${['#ff5b45', '#ffd166', '#4cc9f0', '#80ed99'][i % 4]}"></i>`).join('');
+    document.body.appendChild(o);
+    try { if (localStorage.getItem('ks-vib') !== '0') navigator.vibrate?.([60, 40, 120]); } catch { /* yok */ }
+    o.onclick = () => o.remove();
+    setTimeout(() => o.remove(), r.status === 'finished' ? 4000 : 2600);
   }
 
   // ─── Masadaki ayarlar: oyundan kalkmadan değiştirilebilir ───────────────

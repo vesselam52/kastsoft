@@ -790,5 +790,9 @@
   "gm.setGuest": "Ayarları masayı kuran kişi değiştirir.",
   "gm.setNone": "Bu oyunun el/parti ayarı yok.",
   "gm.setVib": "Sıra bana gelince titret",
-  "gm.setClose": "Tamam"
+  "gm.setClose": "Tamam",
+  "gm.fx.over": "Oyun bitti!",
+  "gm.fx.won": "kazandı",
+  "gm.fx.handWon": "eli kazandı",
+  "gm.fx.handOver": "El bitti"
 }
