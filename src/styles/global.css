@@ -829,3 +829,8 @@ html { color-scheme: dark only; }
 .gm-timer.mine { border-color: #ffd166; }
 .gm-timer.warn { border-color: var(--accent); color: #ff8a7a; animation: bpulse .5s infinite alternate; }
 body.in-game .gm-timer { top: 6px; }
+/* Tavla: kırılan pul ortada (bar) normal boyutta görünsün; bar da bir hane genişliğinde */
+.tv-row { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, .9fr) repeat(6, minmax(0, 1fr)) !important; }
+.bar-in { gap: 0; padding: 0; min-width: 0; }
+.bar-in .chip-c { width: min(34px, 94%); flex: none; }
+.bar-in .chip-c + .chip-c { margin-top: -35%; }
