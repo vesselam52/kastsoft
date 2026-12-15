@@ -13,6 +13,7 @@ const t = useT(lang);
       <form id="join" class="row"><input name="code" maxlength="6" placeholder={t('gm.codePh')} style="width:9rem;text-transform:uppercase"><button class="btn btn-ghost">{t('gm.join')}</button></form></div>
     <div id="mine"></div>
     <div class="gm-cards" id="games"><div class="skeleton"></div><div class="skeleton"></div></div>
+    <div id="tables"></div>
     <div id="tourn"></div>
     <div class="gm-2"><div><h2>🏆 {t('gm.board')}</h2>
       <div class="chips" id="lb-g"></div><div class="chips" id="lb-p" style="margin-top:.5rem">
@@ -45,7 +46,8 @@ const t = useT(lang);
       <p class="muted small">${esc(g.description?.[L] || g.description?.tr || '')}</p><p class="small muted">👥 ${g.seats} ${esc(t('gm.players'))}</p>
       ${ROUND_OPTS[g.slug] ? `<div class="gm-rounds" data-rfor="${g.slug}"><span class="small muted">${esc(t(g.slug === 'tavla' ? 'gm.tv.points' : 'gm.bt.rounds'))}</span>
         ${ROUND_OPTS[g.slug].opts.map((x) => `<button class="chip" data-rv="${x}" aria-pressed="${x === ROUND_OPTS[g.slug].def}">${x}</button>`).join('')}</div>` : ''}
-      <div class="gm-btns"><button class="btn btn-primary" data-quick="${g.slug}">⚡ ${esc(t('gm.quick'))}</button>
+      <div class="gm-btns"><button class="btn btn-primary" data-tables="${g.slug}">🪑 ${esc(t('gm.tables'))}</button>
+        <button class="btn btn-ghost" data-quick="${g.slug}">⚡ ${esc(t('gm.quick'))}</button>
         <button class="btn btn-ghost" data-room="${g.slug}">👥 ${esc(t('gm.withFriends'))}</button>
         ${g.bots ? `<button class="btn btn-ghost" data-bots="${g.slug}">🤖 ${esc(t('gm.vsBots'))}</button>` : ''}</div></div>`).join('');
     document.getElementById('lb-g')!.innerHTML = `<button class="chip" data-g="" aria-pressed="true">${esc(t('gm.allGames'))}</button>` +
@@ -102,6 +104,46 @@ const t = useT(lang);
         <a class="btn btn-sm btn-primary" href="${esc(playUrl(r.id))}">${esc(t('gm.join'))}</a></div>`; }).join('') || `<p class="muted small">${esc(t('gm.noRooms'))}</p>`;
   }
 
+  // ─── Sade lobi: seçilen oyunun masaları, oturanlar, boş sandalyeye otur ─
+  let tblGame = ''; let tblTimer = 0; let meCache: any = undefined;
+  async function tables() {
+    const g = games.find((x) => x.slug === tblGame); if (!g) return;
+    if (meCache === undefined) meCache = await getMe();
+    if (!meCache) { document.getElementById('tables')!.innerHTML = `<div class="card tbls"><p>${esc(t('gm.tablesLogin'))} <a class="link" href="${esc(loginUrl())}">${esc(t('nav.login'))} →</a></p></div>`; return; }
+    const admin = meCache?.role === 'admin';
+    let q = c.from('game_rooms').select('id, game, code, status, host, is_private, settings, updated_at, game_players(seat, user_id, is_bot, left_game)')
+      .eq('game', tblGame).neq('status', 'finished').gte('updated_at', new Date(Date.now() - (admin ? 864e5 : 9e5)).toISOString()).order('created_at', { ascending: false }).limit(30);
+    if (!admin) q = q.eq('is_private', false);
+    const { data } = await q;
+    const rs = (data ?? []) as any[];
+    const ids = [...new Set(rs.flatMap((r) => [r.host, ...r.game_players.map((p: any) => p.user_id)]).filter(Boolean))];
+    const { data: pr } = ids.length ? await c.from('pub_profiles').select('id, username, display_name, avatar_url, is_verified, gold').in('id', ids) : { data: [] as any[] };
+    const by: Record<string, any> = Object.fromEntries((pr ?? []).map((x: any) => [x.id, x]));
+    const nm = (id: string) => by[id]?.display_name || by[id]?.username || t('gm.guest');
+    const card = (r: any) => {
+      const seats = Array.from({ length: g.seats }, (_, s) => r.game_players.find((p: any) => p.seat === s));
+      const canSit = r.status === 'waiting';
+      return `<div class="card tbl ${r.status}">
+        <div class="tbl-h"><b>${g.icon} ${esc(t('gm.table'))} ${esc(r.code)}</b>${r.is_private ? ' <span class="badge">🔒</span>' : ''}
+          <span class="badge ${r.status === 'playing' ? 'badge-accent' : ''}">${esc(t(r.status === 'playing' ? 'gm.playing' : 'gm.waiting'))}</span>
+          ${r.settings?.music ? '<span title="♪">🎵</span>' : ''}<span class="sp"></span><span class="muted small">👑 ${esc(nm(r.host))}</span></div>
+        <div class="tbl-seats">${seats.map((p, s) => p && !p.is_bot
+          ? `<div class="tseat on">${avatar(by[p.user_id] ?? { username: '?' }, 34)}<span>${esc(nm(p.user_id))}${p.left_game ? ' 🤖' : ''}</span></div>`
+          : p?.is_bot ? `<div class="tseat bot"><span class="av av-txt" style="width:34px;height:34px">🤖</span><span>${esc(t('gm.bot'))}</span>${canSit ? `<button class="btn btn-sm btn-primary" data-sit="${r.id}" data-seat="${s}">${esc(t('gm.sit'))}</button>` : ''}</div>`
+          : `<div class="tseat empty"><span class="av av-txt empty" style="width:34px;height:34px">🪑</span>${canSit ? `<button class="btn btn-sm btn-primary" data-sit="${r.id}" data-seat="${s}">${esc(t('gm.sit'))}</button>` : `<span class="muted small">—</span>`}</div>`).join('')}</div>
+        <div class="tbl-f">${r.status === 'playing' ? `<a class="btn btn-sm btn-ghost" href="${esc(playUrl(r.id))}">👀 ${esc(t('gm.watch'))}</a>` : ''}
+          ${admin ? `<a class="btn btn-sm btn-ghost" href="${esc(playUrl(r.id))}&ghost=1">👻 ${esc(t('gm.ghost'))}</a>` : ''}</div></div>`;
+    };
+    document.getElementById('tables')!.innerHTML = `<div class="card tbls"><div class="row"><h2 style="margin:0">${g.icon} ${esc(g.name[L] || g.name.tr)} · ${esc(t('gm.tables'))}</h2><span class="sp"></span>
+        <button class="btn btn-primary" data-newtable="${g.slug}">➕ ${esc(t('gm.newTable'))}</button><button class="btn btn-ghost btn-sm" data-closetables>✕</button></div>
+      ${admin ? `<p class="small muted">👻 ${esc(t('gm.ghostHint'))}</p>` : ''}
+      <div class="tbl-list">${rs.map(card).join('') || `<p class="muted">${esc(t('gm.noTables'))}</p>`}</div></div>`;
+  }
+  function openTables(slug: string) {
+    tblGame = slug; clearInterval(tblTimer); tables().then(() => document.getElementById('tables')!.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    tblTimer = window.setInterval(() => { if (!document.hidden) tables(); }, 5000);
+  }
+
   async function webPlay() {
     const { data } = await c.from('products').select('slug, title, cover_url, play_url').eq('published', true).not('play_url', 'is', null).neq('play_url', '').order('sort');
     if (!data?.length) return;
@@ -118,6 +160,24 @@ const t = useT(lang);
     const lg = el.closest<HTMLElement>('#lb-g [data-g]'), lp = el.closest<HTMLElement>('#lb-p [data-p]');
     if (lg) { lbGame = lg.dataset.g!; document.querySelectorAll('#lb-g [data-g]').forEach((x) => x.setAttribute('aria-pressed', String(x === lg))); return leaderboard(); }
     if (lp) { lbP = lp.dataset.p!; document.querySelectorAll('#lb-p [data-p]').forEach((x) => x.setAttribute('aria-pressed', String(x === lp))); return leaderboard(); }
+    const tb = el.closest<HTMLElement>('[data-tables]');
+    if (tb) return openTables(tb.dataset.tables!);
+    if (el.closest('[data-closetables]')) { clearInterval(tblTimer); tblGame = ''; document.getElementById('tables')!.innerHTML = ''; return; }
+    const sit = el.closest<HTMLElement>('[data-sit]');
+    if (sit) {
+      if (!(await needMe())) return;
+      (sit as HTMLButtonElement).disabled = true;
+      const { error } = await c.rpc('game_sit', { r: sit.dataset.sit, seat: Number(sit.dataset.seat) });
+      if (error) { toast(gameErr(error), 'err'); tables(); return; }
+      location.href = playUrl(sit.dataset.sit!); return;
+    }
+    const nt = el.closest<HTMLElement>('[data-newtable]');
+    if (nt) {
+      if (!(await needMe())) return;
+      const { data, error } = await c.rpc('game_create', { g: nt.dataset.newtable, priv: false, opts: optsFor(nt.dataset.newtable!) });
+      if (error) return toast(gameErr(error), 'err');
+      location.href = playUrl(data); return;
+    }
     if (!q && !rm && !bt) return;
     // Üye değilse botlara karşı misafir olarak oynar; diğerleri için giriş gerekir
     if (bt && !(await getMe())) {

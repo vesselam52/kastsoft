@@ -12,6 +12,9 @@ const t = useT(lang);
 <script>
   import { shareIt } from '../../../lib/share';
   import { hardUpdate } from '../../../lib/update';
+  import * as yt from '../../../lib/games/ytmusic';
+  import { tileHtml, okeyOf } from '../../../lib/games/okey';
+  import { cardHtml } from '../../../lib/games/core';
   import { sb, guestSb, setGameClient } from '../../../lib/supabase';
   import { t, esc, href, pageLang } from '../../../lib/lang';
   import { gate, me as getMe, avatar, toast, giftDialog, tokensOn, errText, reportDialog, type Me } from '../../../lib/social';
@@ -29,6 +32,7 @@ const t = useT(lang);
   const params = new URLSearchParams(location.search);
   const rid = params.get('r') || '';
   let ctl: RoomCtl; let engine: Engine;
+  const ghost = new URLSearchParams(location.search).get('ghost') === '1';
   let autoBots = params.get('bots') === '1';
   let rounds = 0;
   let wasMine = false;
@@ -121,6 +125,7 @@ const t = useT(lang);
       ctl.runBots(engine, () => ctx(document.getElementById('g-board')!));
     }
     endFx(board);
+    musicSync(); if (ghost) ghostPanel();
     // Başka sayfaya geçen oyuncu her sayfada "Oyuna dön" düğmesini görsün
     try {
       const seated = ctl.players.find((p) => p.user_id === me.id && !p.is_bot);
@@ -191,6 +196,11 @@ const t = useT(lang);
           <div class="chips">${[4, 5, 6, 8].map((x) => `<button type="button" class="chip" data-op="${x}" aria-pressed="${x === (Number(r.settings?.okeyPts) || st?.okeyPts || 4)}" ${isHost ? '' : 'disabled'}>${x}</button>`).join('')}</div></label>
           <p class="muted small">${esc(t('gm.ok.okeyPtsHint'))}</p>` : ''}
         <p class="muted small">${esc(t(isHost ? (r.status === 'playing' ? 'gm.setLive' : 'gm.setHost') : 'gm.setGuest'))}</p>` : `<p class="muted small">${esc(t('gm.setNone'))}</p>`}
+      <div class="mu-set"><b>🎵 ${esc(t('gm.mu.title'))}</b>
+        ${isHost ? `<div class="row"><input data-mlink placeholder="${esc(t('gm.mu.ph'))}" value="" style="flex:1;min-width:0"><button type="button" class="btn btn-primary btn-sm" data-mset>▶</button>
+          ${r.settings?.music ? `<button type="button" class="btn btn-ghost btn-sm" data-moff>⏹</button>` : ''}</div><p class="muted small">${esc(t('gm.mu.hostHint'))}</p>`
+          : `<p class="muted small">${esc(t(r.settings?.music ? 'gm.mu.guestOn' : 'gm.mu.guestOff'))}</p>`}
+        <label class="row">🔈 <input type="range" min="0" max="100" value="${yt.getVol()}" data-mvol style="flex:1"> <input type="checkbox" data-mmute ${yt.isMuted() ? 'checked' : ''}> ${esc(t('gm.mu.mute'))}</label></div>
       <label class="row"><input type="checkbox" data-vib ${vib ? 'checked' : ''}> ${esc(t('gm.setVib'))}</label>
       <div class="gm-upd"><button type="button" class="btn btn-ghost btn-sm" data-upd>🔄 ${esc(t('gm.upd'))}</button><span class="muted small">${esc(t('gm.updHint'))}</span></div>
       <div class="row" style="justify-content:flex-end"><button class="btn btn-primary btn-sm" data-close>${esc(t('gm.setClose'))}</button></div>`;
@@ -201,9 +211,13 @@ const t = useT(lang);
       if (b && isHost) { d.querySelectorAll('[data-r]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); saveRounds(Number(b.dataset.r)); }
       const op = el.closest<HTMLElement>('[data-op]');
       if (op && isHost) { d.querySelectorAll('[data-op]').forEach((x) => x.setAttribute('aria-pressed', String(x === op))); saveRounds(cur, { okeyPts: Number(op.dataset.op) }); }
+      if (el.closest('[data-mset]')) return setMusic(d.querySelector<HTMLInputElement>('[data-mlink]')!.value);
+      if (el.closest('[data-moff]')) return setMusic('');
       if (el.closest('[data-upd]')) { (el.closest('[data-upd]') as HTMLButtonElement).disabled = true; hardUpdate(); return; }
       if (el.closest('[data-close]') || el === d) d.close();
     });
+    d.querySelector<HTMLInputElement>('[data-mvol]')!.oninput = (e) => yt.setVol(Number((e.target as HTMLInputElement).value));
+    d.querySelector<HTMLInputElement>('[data-mmute]')!.onchange = (e) => { yt.setMuted((e.target as HTMLInputElement).checked); musicSync(); };
     const sp = d.querySelector<HTMLSelectElement>('[data-start-pts]');
     if (sp) sp.onchange = () => saveRounds(cur, { start: Number(sp.value) });
     d.querySelector<HTMLInputElement>('[data-vib]')!.onchange = (e) => localStorage.setItem('ks-vib', (e.target as HTMLInputElement).checked ? '1' : '0');
@@ -231,6 +245,42 @@ const t = useT(lang);
       toast(t('gm.autoMove'), 'ok');
       engine.bot(ctx(document.getElementById('g-board')!), r.turn).catch((e) => console.warn('auto', e));
     }
+  }
+
+  // ─── Yönetici hayalet izleme: masada görünmez, herkesin elini görür ───
+  let ghostVer = -1;
+  async function ghostPanel() {
+    const r = ctl.room; if (ghostVer === r.version) return; ghostVer = r.version;
+    let el = document.getElementById('g-ghost');
+    if (!el) { el = document.createElement('div'); el.id = 'g-ghost'; el.className = 'card gm-ghost'; document.getElementById('g-ctrl')!.after(el); }
+    if (!['okey', 'batak'].includes(r.game)) { el.innerHTML = `<b>👻 ${esc(t('gm.ghostOn'))}</b> <span class="muted small">${esc(t('gm.ghostOpen'))}</span>`; return; }
+    const { data, error } = await c.rpc('admin_hands', { r: r.id });
+    if (error) { el.innerHTML = `<b>👻</b> ${esc(gameErr(error))}`; return; }
+    const ok = r.game === 'okey' && (r.state as any)?.indicator ? okeyOf((r.state as any).indicator) : '';
+    el.innerHTML = `<b>👻 ${esc(t('gm.ghostOn'))}</b><p class="muted small">${esc(t('gm.ghostNote'))}</p>` + (data ?? []).map((h: any) =>
+      `<div class="gh-row"><b>${esc(ctl.seatName(h.seat))}</b><div class="gh-hand ${r.game}">${(h.hand ?? []).map((x: string) => r.game === 'okey' ? tileHtml(x, ok, 'disabled') : cardHtml(x, 'disabled')).join('')}</div></div>`).join('');
+  }
+
+  // ─── Masa müziği: masa sahibi YouTube linki açar, herkes sesini kendi ayarlar ─
+  let musicWarned = '';
+  function musicSync() {
+    const r = ctl.room; const m = String(r.settings?.music ?? '');
+    yt.sync(r.status === 'finished' ? '' : m, Number(r.settings?.musicAt) || Date.now(), (code) => {
+      if (musicWarned === m) return; musicWarned = m;
+      toast(t(code === 101 || code === 150 ? 'gm.mu.noEmbed' : 'gm.mu.err'), 'err');
+    });
+    let b = document.getElementById('g-mbtn');
+    if (!m || r.status === 'finished') { b?.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'g-mbtn'; b.className = 'mu-btn'; document.body.appendChild(b); b.onclick = () => { yt.setMuted(!yt.isMuted()); musicSync(); }; }
+    b.textContent = yt.isMuted() ? '🔇' : '🎵'; b.title = t(yt.isMuted() ? 'gm.mu.on' : 'gm.mu.off');
+  }
+  document.addEventListener('pointerdown', () => yt.kick(), { once: false, passive: true });
+  async function setMusic(link: string) {
+    const v = yt.parseYt(link);
+    if (link.trim() && !v) return toast(t('gm.mu.bad'), 'err');
+    const { error } = await c.rpc('game_music', { r: rid, ch: v });
+    if (error) return toast(gameErr(error), 'err');
+    await ctl.load(); draw(); toast(t(v ? 'gm.mu.set' : 'gm.mu.offAll'), 'ok');
   }
 
   async function fillBotsAndStart() {
@@ -282,7 +332,7 @@ const t = useT(lang);
     engine = ENGINES[ctl.room.game];
     // davet linkiyle gelen: odaya katıl; geri dönen: koltuğu geri al
     const mine = ctl.players.find((p) => p.user_id === me.id);
-    if ((!mine && ctl.room.status === 'waiting') || mine?.left_game) {
+    if (!ghost && ((!mine && ctl.room.status === 'waiting') || mine?.left_game)) {
       const { error } = await c.rpc('game_join', { r: rid });
       if (error && !mine) toast(gameErr(error), 'err');
       await ctl.load();

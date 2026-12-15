@@ -837,3 +837,24 @@ body.in-game .gm-timer { top: 6px; }
 .back-game { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: .3rem; padding: .35rem .4rem .35rem .9rem; border-radius: 999px; background: var(--accent, #ff5b45); color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.45); animation: bpulse 1.2s infinite alternate; }
 .back-game a { color: #fff; text-decoration: none; font-weight: 600; white-space: nowrap; }
 .back-game button { border: 0; background: rgba(0,0,0,.25); color: #fff; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; }
+/* Lobi masaları */
+.tbls { margin: 1rem 0; display: flex; flex-direction: column; gap: .8rem; }
+.tbl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .8rem; }
+.tbl { display: flex; flex-direction: column; gap: .6rem; padding: .8rem; }
+.tbl.playing { border-color: rgba(255,91,69,.35); }
+.tbl-h { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.tbl-seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .4rem; }
+.tseat { display: flex; align-items: center; gap: .4rem; padding: .35rem .5rem; border-radius: 10px; background: rgba(255,255,255,.04); min-width: 0; font-size: .85rem; }
+.tseat span:not(.av) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.tseat.empty { border: 1px dashed var(--line); }
+.tbl-f { display: flex; gap: .4rem; flex-wrap: wrap; }
+/* Hayalet izleme ve masa müziği */
+.gm-ghost { margin-top: .8rem; display: flex; flex-direction: column; gap: .5rem; border: 1px dashed #b388ff; }
+.gh-row { display: flex; flex-direction: column; gap: .25rem; }
+.gh-hand { display: flex; flex-wrap: wrap; gap: 3px; }
+.gh-hand .tile, .gh-hand .pcard { transform: scale(.8); transform-origin: left top; margin: 0 -6px -10px 0; pointer-events: none; }
+.yt-box { position: fixed; right: 10px; bottom: 10px; z-index: 70; width: 200px; height: 113px; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,.5); border: 1px solid var(--line); background: #000; }
+.yt-box iframe { width: 100%; height: 100%; display: block; }
+.mu-btn { position: fixed; right: 14px; bottom: 130px; z-index: 71; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(15,20,40,.92); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.mu-set { display: flex; flex-direction: column; gap: .4rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+@media (orientation: landscape) and (max-height: 540px) { .yt-box { width: 120px; height: 68px; right: 6px; bottom: 6px; } .mu-btn { bottom: 80px; right: 8px; width: 34px; height: 34px; } }
