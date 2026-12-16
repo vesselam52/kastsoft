@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="tr" data-astro-cid-lcdefpme><head><meta charset="utf-8"><title>KastSoft</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="/kastsoft/favicon.svg"><script>(function(){const base = "/kastsoft/";
+const languages = ["tr","en"];
+const defaultLang = "tr";
+
+    // Kayıtlı dil > tarayıcı dili > Türkçe
+    var saved = localStorage.getItem('ks_lang');
+    var nav = (navigator.language || '').slice(0, 2).toLowerCase();
+    var lang = languages.indexOf(saved) >= 0 ? saved : (languages.indexOf(nav) >= 0 ? nav : defaultLang);
+    location.replace(base + lang + '/' + location.search + location.hash);
+  })();</script><style>body{color:#fff;background:#1b1f3b;place-items:center;min-height:100vh;margin:0;font-family:system-ui;display:grid}a[data-astro-cid-lcdefpme]{color:#ff5b45}
+</style></head><body data-astro-cid-lcdefpme><p data-astro-cid-lcdefpme><a href="/kastsoft/tr/" style="margin:0 .5rem" data-astro-cid-lcdefpme>TR</a><a href="/kastsoft/en/" style="margin:0 .5rem" data-astro-cid-lcdefpme>EN</a></p></body></html>

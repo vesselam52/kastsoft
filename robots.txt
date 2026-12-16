@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /kastsoft/tr/admin/
+Disallow: /kastsoft/en/admin/
+Sitemap: https://vesselam52.github.io/kastsoft/sitemap.xml

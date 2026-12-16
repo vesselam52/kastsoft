@@ -1,0 +1,9 @@
+import{a as e}from"./supabase.D2HrAXtq.js";import{a as t,n,o as r,r as i,s as a}from"./lang.CPdG4mnu.js";import{t as o}from"./types.D8Lrx1lm.js";import{t as s}from"./md.aDBogjIr.js";import{o as c}from"./store.CMyZnnyp.js";var l=t(),u=document.getElementById(`list`);(async()=>{let{data:t,error:d}=await e().rpc(`event_list`);if(d){u.innerHTML=`<p class="notice err">${n(d.message)}</p>`;return}let f={live:`🔴`,early:`⚡`,beta:`🧪`,other:`📅`};u.innerHTML=(t??[]).map(e=>{let t=Date.now(),c=new Date(e.starts_at).getTime(),u=e.ends_at?new Date(e.ends_at).getTime():c+864e5,d=t<c?`soon`:t<=u?`now`:`past`;return`<article class="card event ${d}">
+        ${e.cover_url?`<img src="${n(e.cover_url)}" alt="" loading="lazy">`:``}
+        <div><span class="badge ">${f[e.kind]??``} ${n(a(`ev.k.`+e.kind))}</span>
+          <h2>${n(o(e.title,l))}</h2>
+          <p class="muted small">📅 ${n(new Date(e.starts_at).toLocaleString(l,{dateStyle:`full`,timeStyle:`short`}))}
+            ${d===`soon`?`</p><div class="countdown" data-end="${n(e.starts_at)}"></div><p class="hidden">`:d===`now`?` · <b class="live">● ${n(a(`ev.now`))}</b>`:``}</p>
+          <div class="muted">${s(o(e.description,l))}</div>
+          ${e.product_slug?`<a class="link" href="${i(`${l}/product/${encodeURIComponent(e.product_slug)}/`)}">${n(a(`ev.product`))} →</a>`:``}
+          <div class="ev-act">${e.can_join?r(e.link)&&d!==`past`?`<a class="btn btn-primary" href="${n(e.link)}" target="_blank" rel="noopener">${n(a(`ev.join`))}</a>`:`<span class="muted small">${n(a(d===`past`?`ev.ended`:`ev.linkSoon`))}</span>`:`<a class="btn btn-primary" href="${i(`${l}/login/?next=${encodeURIComponent(location.pathname)}`)}">${n(a(`nav.login`))}</a>`}</div></div></article>`}).join(``)||`<p class="notice">${n(a(`ev.empty`))}</p>`,c(u)})();

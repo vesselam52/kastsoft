@@ -1,0 +1,16 @@
+import{a as e}from"./supabase.D2HrAXtq.js";import{a as t,n,r,s as i}from"./lang.CPdG4mnu.js";import{a,c as o,f as s,g as c,h as l,i as u,l as d,n as f,o as p}from"./social.QeBliHF_.js";var m=document.getElementById(`app`),h=e(),g=[`friends`,`chat`,`gaming`,`meet`],_=``,v=``;async function y(e){let{data:a}=await h.from(`social_profiles`).select(`meet_enabled`).eq(`user_id`,e.id).maybeSingle();if(!a?.meet_enabled){m.innerHTML=`<div class="card gate"><h2>👋 ${n(i(`soc.meet.joinTitle`))}</h2><p class="muted">${n(i(`soc.meet.joinText`))}</p>
+        <button class="btn btn-primary" data-join>💞 ${n(i(`soc.meet.join`))}</button>
+        <a class="btn btn-ghost" href="${n(r(`${t()}/u/`))}">✏️ ${n(i(`soc.editProfile`))}</a></div>`,m.querySelector(`[data-join]`).addEventListener(`click`,async()=>{let{error:t}=await h.from(`social_profiles`).upsert({user_id:e.id,meet_enabled:!0});if(t)return l(u(t),`err`);y(e)});return}m.innerHTML=`<div class="row filt">
+      <select id="gf"><option value="">${n(i(`soc.meet.everyone`))}</option>${[`female`,`male`,`other`].map(e=>`<option value="${e}" ${_===e?`selected`:``}>${n(i(`soc.g.`+e))}</option>`).join(``)}</select>
+      <select id="lf"><option value="">${n(i(`soc.meet.anyGoal`))}</option>${g.map(e=>`<option value="${e}" ${v===e?`selected`:``}>${n(i(`soc.look.`+e))}</option>`).join(``)}</select>
+      <span class="sp"></span><button class="btn btn-ghost btn-sm" data-off>${n(i(`soc.meet.hideMe`))}</button></div>
+      <div class="meet-grid" id="grid"><div class="skeleton"></div></div>`;let b=document.getElementById(`grid`),{data:x,error:S}=await h.rpc(`meet_suggestions`,{lim:40,gender_f:_,looking_f:v});S?b.innerHTML=`<p class="notice err">${n(u(S))}</p>`:(b.innerHTML=(x??[]).map(e=>`<div class="card mcard">
+      <a href="${n(s(e.username))}" class="mtop">${f(e,84)}<span class="score" style="--s:${e.score}">${e.score}%</span></a>
+      <div>${d(e)}${e.age?`, ${e.age}`:``}</div>
+      <div class="muted small">${e.city?`📍 `+n(e.city)+` · `:``}${n(i(`soc.look.`+e.meet_looking))}</div>
+      <div class="compat small">💞 ${n(i(`soc.compat`).replace(`{n}`,String(e.score)))}</div>
+      ${(e.common??[]).length?`<div class="chips small">${e.common.map(e=>`<span class="chip">${n(e.replace(/^p:/,`📦 `))}</span>`).join(``)}</div>`:``}
+      ${e.bio?`<p class="small">${n(e.bio.slice(0,120))}</p>`:``}
+      <div class="row"><a class="btn btn-primary btn-sm" href="${n(o(e.username))}">👋 ${n(i(`soc.meet.hi`))}</a>
+        ${c()?`<button class="btn btn-ghost btn-sm" data-gift="${e.id}" data-n="${n(e.display_name||e.username)}">🎁</button>`:``}
+        <a class="btn btn-ghost btn-sm" href="${n(s(e.username))}">${n(i(`soc.profile`))}</a></div></div>`).join(``)||`<p class="notice">${n(i(`soc.meet.none`))}</p>`,b.addEventListener(`click`,e=>{let t=e.target.closest(`[data-gift]`);t&&p(t.dataset.gift,t.dataset.n,`profile`)}),document.getElementById(`gf`).addEventListener(`change`,t=>{_=t.target.value,y(e)}),document.getElementById(`lf`).addEventListener(`change`,t=>{v=t.target.value,y(e)}),m.querySelector(`[data-off]`).addEventListener(`click`,async()=>{confirm(i(`soc.meet.hideConfirm`))&&(await h.from(`social_profiles`).update({meet_enabled:!1}).eq(`user_id`,e.id),y(e))}))}a(m).then(e=>{e&&y(e)});

@@ -1,0 +1,1 @@
+function e(e,t){return e&&(e[t]||e.tr||e.en||Object.values(e)[0])||``}export{e as t};

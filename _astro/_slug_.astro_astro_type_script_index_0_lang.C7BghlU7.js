@@ -1,0 +1,1 @@
+import{t as e}from"./blog-client.V5XLJpH5.js";var t=JSON.parse(document.getElementById(`blog-post`).textContent);e(t);
